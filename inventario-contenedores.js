@@ -77,6 +77,8 @@
   // La hoja solo dice qué colores trae; cuántos de cada color se cuenta en la revisión.
   function tipoDe(m){ return /^mototaxi/i.test(m && m.nombre || '') ? 'Mototaxi' : 'Motocarro' }
   var TIPOS = ['Motocarro', 'Mototaxi'];
+  // Dibujo de lado del vehículo (siluetas.js), en la lista y en lo escogido (pedido del usuario, 28-nov-2026)
+  function icoTipo(t){ return window.Siluetas ? Siluetas.imagen(Siluetas.figura(t)) : '' }
   function carsContenedor(modeloId){
     return H.opcionesDeModelo(modeloId).map(function(x){
       return {car: x.car, opciones: x.opciones.filter(function(o){ return !o.solo_orden })};
@@ -98,7 +100,7 @@
   function formVehiculo(){
     var f = W.form, html = '';
     var modelo = f.modelo_id!=null ? I.porId(E.cat.modelos, f.modelo_id) : null;
-    html += desplegable('Vehículo', 'tipo', f.tipo ? esc(f.tipo) : '');
+    html += desplegable('Vehículo', 'tipo', f.tipo ? icoTipo(f.tipo)+esc(f.tipo) : '');
     if(f.tipo) html += desplegable('Modelo', 'modelo', modelo ? esc(modelo.nombre) : '');
     if(modelo){
       carsContenedor(f.modelo_id).forEach(function(x){
@@ -125,7 +127,7 @@
     if(k==='tipo'){
       H.abrirLista({titulo: 'Vehículo', grupos: [{opciones: TIPOS.filter(function(t){
         return activos(E.cat.modelos).some(function(m){ return tipoDe(m)===t });
-      }).map(function(t){ return {valor: t, nombre: t} })}], elegido: f.tipo}).then(function(v){
+      }).map(function(t){ return {valor: t, nombre: t, ico: icoTipo(t)} })}], elegido: f.tipo}).then(function(v){
         if(v && v!==f.tipo){ f.tipo = v; f.modelo_id = null; f.sel = {}; } listo();
       });
       return;
@@ -232,7 +234,7 @@
         }).join('')+'</div>'+
         (W.observaciones ? '<div class="nota-tit">Nota</div><p class="nota-obs">'+esc(W.observaciones)+'</p>' : '')+
       '</div>'+
-        '<div class="acciones" style="margin-top:14px"><button type="button" class="btn ancho" data-r="agregar">+ Agregar vehículo</button></div>'+
+        '<div class="acciones" style="margin-top:14px"><button type="button" class="btn ancho" data-r="agregar">+ Agregar vehículos</button></div>'+
         '<div class="acciones"><button type="button" class="btn" data-r="editar">Editar</button>'+
         '<button type="button" class="btn prin der" data-r="guardar">'+(corrigiendo ? 'Guardar cambios' : 'Guardar contenedor')+'</button></div>';
     }
@@ -328,14 +330,29 @@
 
   // Dos columnas, Por revisar y Revisados, con tarjetas cortas (pedido del usuario, 28-nov-2026).
   // Cada tarjeta: el número (abre la ficha), sus datos y los botones Revisar y Editar (Corregir o Pedir anulación).
+  var ICO_MAS = '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="15.5" cy="10" r="1.7"/></svg>';
+  function cerrarMenus(salvo){
+    document.querySelectorAll('.tc-pop:not([hidden])').forEach(function(m){ if(m!==salvo){ m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', 'false'); } });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-tc-menu]');
+    if(!b){ if(!e.target.closest('.tc-pop')) cerrarMenus(); return; }
+    var m = b.nextElementSibling; cerrarMenus(m);
+    m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden));
+    if(!m.hidden) m.querySelector('button').focus();
+  });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && document.querySelector('.tc-pop:not([hidden])')){ e.stopPropagation(); cerrarMenus(); } }, true);
   function tarjetaCont(c){
     var anulado = c.estado==='anulado', revisado = c.estado==='revisado', btns = '';
     if(!anulado){
       if(revisado || H.puedeEscribir()) btns += '<button type="button" class="btn'+(revisado ? '' : ' prin')+'" data-revisar="'+c.id+'">'+(revisado ? 'Ver revisión' : 'Revisar')+'</button>';
-      if(H.puedeEscribir()) btns += '<button type="button" class="btn" data-editar="'+c.id+'"'+(c.anulacion_pendiente ? ' data-pend="1"' : '')+'>Editar</button>';
     }
+    // Menú de la esquina (pedido del usuario, 28-nov-2026): Corregir y Pedir anulación
+    var menu = !anulado && H.puedeEscribir() ? '<span class="tc-menu"><button type="button" class="tc-mas" data-tc-menu aria-haspopup="true" aria-expanded="false" aria-label="Opciones del contenedor">'+ICO_MAS+'</button>'+
+      '<span class="tc-pop" role="menu" hidden><button type="button" role="menuitem" data-editar="'+c.id+'" data-que="corregir">Corregir</button>'+
+      (c.anulacion_pendiente ? '' : '<button type="button" role="menuitem" class="peligro" data-editar="'+c.id+'" data-que="anular">Pedir anulación</button>')+'</span></span>' : '';
     return '<div class="tc">'+
-      '<button type="button" class="tc-num" data-ir-ficha="'+c.id+'"><b>'+esc(c.numero)+'</b><span class="fl">'+H.ICO.flecha+'</span></button>'+
+      '<span class="tc-arriba"><button type="button" class="tc-num" data-ir-ficha="'+c.id+'"><b>'+esc(c.numero)+'</b></button>'+menu+'</span>'+
       '<small>'+esc(H.fechaLarga(c.llegada))+' · '+c.vehiculos+(c.vehiculos===1 ? ' vehículo' : ' vehículos')+
         (E.rol!=='bodega' && !E.verBodega ? ' · '+esc(H.nombreBodega(c.bodega)) : '')+'</small>'+
       ((+c.danos || anulado || c.anulacion_pendiente) ? '<span class="tc-etq">'+(+c.danos ? '<span class="etq rojo">'+c.danos+(+c.danos===1 ? ' daño' : ' daños')+'</span>' : '')+
@@ -420,12 +437,9 @@
     if((b = e.target.closest('[data-ir-ficha]'))){ abrirFicha(+b.dataset.irFicha); return; }
     if((b = e.target.closest('[data-ir-sec]'))){ if(b.dataset.irSec==='recibir') W = null; H.ir(b.dataset.irSec); return; }
     if((b = e.target.closest('[data-editar]'))){
-      var idE = +b.dataset.editar;
-      H.abrirLista({titulo: 'Editar contenedor', grupos: [{opciones: [{valor: 'corregir', nombre: 'Corregir', detalle: 'Cambiar lo que trae'}]
-        .concat(b.dataset.pend ? [] : [{valor: 'anular', nombre: 'Pedir anulación', detalle: 'El administrador la autoriza'}])}]}).then(function(v){
-        if(v==='corregir') H.rpc('inv_contenedor', {p_id: idE}).then(corregir).catch(function(err){ H.avisar(H.mensaje(err)) });
-        else if(v==='anular') pedirAnulacion(idE, false);
-      });
+      var idE = +b.dataset.editar; cerrarMenus();
+      if(b.dataset.que==='corregir') H.rpc('inv_contenedor', {p_id: idE}).then(corregir).catch(function(err){ H.avisar(H.mensaje(err)) });
+      else pedirAnulacion(idE, false);
       return;
     }
     if((b = e.target.closest('[data-corregir]'))){ corregir(H.fichaActual); return; }

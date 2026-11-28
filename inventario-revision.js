@@ -336,7 +336,7 @@
     var hoja = R.renglones.reduce(function(t, r){ return t + r.cantidad }, 0);
     var cont = R.renglones.reduce(function(t, r, i){ return t + (contados(i)||0) }, 0);
     var html = '<div class="nota">'+
-      '<div class="nota-cab"><span>Revisión del contenedor</span><b>'+esc(R.c.numero)+'</b></div>'+
+      '<div class="nota-cab"><span>Revisión</span><b>Contenedor: '+esc(R.c.numero)+'</b></div>'+
       '<div class="nota-datos">'+
         '<div><span>Llegó el</span><b>'+esc(H.fechaLarga(R.c.llegada))+'</b></div>'+
         '<div><span>Vehículos</span><b>'+cont+(cont!==hoja ? ' de '+hoja : '')+'</b></div>'+

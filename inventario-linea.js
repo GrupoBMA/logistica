@@ -155,8 +155,7 @@
     var g = el('g', {class: 'ln-veh', 'data-veh': h.id, filter: 'url(#lnSombraVeh)'}, L.capaVeh);
     el('rect', {x: -2.5, y: -1.2, width: 5, height: 2.4, rx: .5, fill: '#3a3a3d'}, g);
     el('rect', {x: -2.4, y: -1.15, width: 2.9, height: 2.3, rx: .35, fill: h.especial ? '#f7f7f4' : c, stroke: 'rgba(0,0,0,.18)', 'stroke-width': .12}, g);
-    el('rect', {x: .7, y: -1, width: 1.75, height: 2, rx: .55, fill: c, stroke: 'rgba(0,0,0,.18)', 'stroke-width': .12}, g);
-    el('rect', {x: 1.95, y: -.75, width: .32, height: 1.5, rx: .15, fill: '#cfe4ff'}, g);
+    // Sin cabina (pedido del usuario, 28-nov-2026): se quitó la cabina con su parabrisas; queda el chasis al frente
     el('circle', {class: 'ln-aro', r: 3.3, fill: 'none', stroke: '#e5533d', 'stroke-width': .4, 'stroke-dasharray': '1 .6', opacity: 0}, g);
     return g;
   }

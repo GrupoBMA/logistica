@@ -553,10 +553,22 @@ svg.linea{display:block;width:100%;height:auto}
 .tc{display:flex;flex-direction:column;gap:6px;padding:14px 16px;margin-bottom:10px;border-radius:16px;background:var(--surface)}
 .tc-num{display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;text-align:left;color:var(--text);cursor:pointer}
 .tc-num b{font-size:19px;font-weight:700}
-.tc-num .fl{margin-left:auto;color:var(--muted)}
 .tc small{color:var(--muted);font-size:14px}
 .tc-etq{display:flex;flex-wrap:wrap;gap:6px}
 .tc-btns{display:flex;gap:8px;margin-top:4px}
 .tc-btns .btn{flex:1;min-height:44px}
 .tc-vacio{margin:0;padding:14px 16px;border-radius:16px;background:var(--raised);color:var(--muted);font-size:15px}
 @media (max-width:640px){ .tc-cols{grid-template-columns:minmax(0,1fr)} }
+/* Dibujo del vehículo en la lista de Vehículo y en lo escogido (28-nov-2026) */
+.h-ico:has(.sil-c){width:56px;height:36px;background:none}
+.h-ico .sil-c,.elegir .va .sil-c{width:56px}
+.elegir .va:has(.sil-c){display:flex;align-items:center;gap:10px}
+/* Menú de la esquina de la tarjeta del contenedor: Corregir y Pedir anulación */
+.tc-arriba{display:flex;align-items:center;gap:8px}
+.tc-menu{position:relative;margin-left:auto}
+.tc-mas{width:36px;height:36px;border:0;border-radius:10px;background:var(--raised);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.tc-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:5;display:flex;flex-direction:column;min-width:190px;padding:6px;border-radius:14px;background:var(--surface);box-shadow:0 12px 32px rgba(0,0,0,.18),0 0 0 1px var(--border)}
+.tc-pop[hidden]{display:none}
+.tc-pop button{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;text-align:left;font-size:16px;color:var(--text);cursor:pointer}
+.tc-pop button:hover,.tc-pop button:focus-visible{background:var(--raised)}
+.tc-pop button.peligro{color:var(--neg)}
