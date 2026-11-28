@@ -79,6 +79,15 @@
 
   // Plegado por omisión, para que el mapa y las pantallas tengan más espacio; se recuerda en el navegador
   function menuChico(){ try { return localStorage.getItem('logistica.menuChico')!=='0' } catch(e){ return true } }
+  function sinMenu(){ return E.rol==='bodega' && !!(H.mapaCabe && H.mapaCabe()) }
+  // Para las bodegas, su nombre y "Salir" van en la barra de arriba (ya no hay menú donde ponerlos)
+  function barraBodega(){
+    var bar = document.querySelector('header.bar'), x = document.querySelector('.inv-bar-bodega');
+    if(E.rol!=='bodega' || !bar){ if(x) x.remove(); return; }
+    if(!x){ x = document.createElement('div'); x.className = 'inv-bar-bodega'; bar.appendChild(x); }
+    x.innerHTML = '<span>'+esc(nombreBodega(E.bodega))+'</span><button type="button">Salir</button>';
+    q('button', x).onclick = function(){ if(E.salir) E.salir(); };
+  }
   function secciones(){ return SECCIONES.filter(function(s){ return s.roles.indexOf(E.rol) > -1 && (!s.solo || E.sesion && E.sesion[s.solo]) }) }
 
   function dibujarMenu(){
@@ -87,6 +96,8 @@
     // El menú se pliega a una columna de íconos para dar más espacio (pedido del usuario, 26-nov-2026)
     var chico = menuChico(), inv = q('.inv', E.raiz);
     if(inv) inv.classList.toggle('menu-chico', chico);
+    // Las bodegas en computadora no llevan menú: el mapa es el menú (pedido del usuario, 28-nov-2026)
+    if(inv) inv.classList.toggle('sin-menu', sinMenu());
     var html = '<div class="inv-quien"><span class="iq-txt">Inventario<b>'+esc(quien)+'</b></span>'+
       '<button type="button" class="inv-plegar" data-accion="plegar" aria-expanded="'+(!chico)+'" aria-label="'+(chico ? 'Abrir el menú' : 'Plegar el menú')+'" title="'+(chico ? 'Abrir el menú' : 'Plegar el menú')+'">'+ICO.plegar+'</button></div>';
     if(E.rol!=='bodega'){
@@ -101,7 +112,6 @@
         '<span class="ic" title="'+esc(s.nombre)+'">'+ICO[s.id]+(nuevo ? '<span class="punto-nuevo" title="Entró algo nuevo"></span>' : '')+'</span><span><b>'+esc(s.nombre)+'</b><small>'+esc(s.sub)+'</small></span>'+
         '<span class="c">'+(n ? '<span class="burbuja">'+n+'</span>' : '')+'</span></button>';
     });
-    if(E.rol==='bodega') html += '<div class="inv-pie"><button type="button" data-accion="salir">Salir</button></div>';
     m.innerHTML = html;
   }
 
@@ -170,8 +180,9 @@
         var filas = (g.opciones||[]).map(function(op){
           var i = vals.push(op.valor) - 1;
           var ico = op.color ? '<span class="h-punto" style="background:'+esc(op.color)+'"></span>' : (op.ico ? '<span class="h-ico">'+op.ico+'</span>' : '');
-          return '<button type="button" class="h-op'+(op.valor===o.elegido ? ' sel' : '')+'" data-hoja-i="'+i+'">'+ico+
-            '<span class="h-nom">'+esc(op.nombre)+(op.detalle ? '<small>'+esc(op.detalle)+'</small>' : '')+'</span>'+
+          // op.apagado: no se puede escoger (p. ej. "No va con Cabina cerrada"); sale gris con el motivo abajo
+          return '<button type="button" class="h-op'+(op.valor===o.elegido ? ' sel' : '')+'" data-hoja-i="'+i+'"'+(op.apagado ? ' disabled' : '')+'>'+ico+
+            '<span class="h-nom">'+esc(op.nombre)+(op.apagado || op.detalle ? '<small>'+esc(op.apagado || op.detalle)+'</small>' : '')+'</span>'+
             (op.n!=null && op.n!=='' ? '<span class="h-n">'+esc(op.n)+'</span>' : '')+'</button>';
         }).join('');
         if(filas) html += '<div class="h-grupo">'+(g.titulo ? '<div class="h-tit-grupo">'+esc(g.titulo)+'</div>' : '')+filas+'</div>';
@@ -179,7 +190,7 @@
       abrirHoja(cabHoja(o.titulo, o.ayuda)+'<div class="hoja-lista">'+html+'</div>', res);
       hojaEl().onclick = function(e){
         if(e.target.closest('[data-hoja-cerrar]')){ cerrarHoja(null); return; }
-        var b = e.target.closest('[data-hoja-i]'); if(b) cerrarHoja(vals[+b.dataset.hojaI]);
+        var b = e.target.closest('[data-hoja-i]'); if(b && !b.disabled) cerrarHoja(vals[+b.dataset.hojaI]);
       };
     });
   }
@@ -340,7 +351,6 @@
   function alClic(e){
     var s = e.target.closest('[data-sec]'); if(s){ ir(s.dataset.sec); return; }
     var a = e.target.closest('[data-accion]'); if(!a) return;
-    if(a.dataset.accion==='salir'){ if(E.salir) E.salir(); return; }
     if(a.dataset.accion==='plegar'){
       try { localStorage.setItem('logistica.menuChico', menuChico() ? '0' : '1') } catch(e){}
       dibujarMenu(); window.dispatchEvent(new Event('resize')); return;
@@ -365,6 +375,7 @@
     return listo.then(function(s){
       E.rol = s.rol; E.bodega = s.bodega || null; E.sesion = s;
       E.verBodega = E.rol==='bodega' ? E.bodega : null;
+      barraBodega();
       H.alIniciar.forEach(function(f){ try { f() } catch(e){} });
       // Las bodegas empiezan en el mapa en computadora; en pantallas chicas, en la línea de producción
       ir(E.rol==='bodega' ? (H.mapaCabe && H.mapaCabe() ? 'mapa' : 'produccion') : 'contenedores');
@@ -373,13 +384,14 @@
   function cerrar(){
     cerrarHoja(null);
     if(E.raiz){ E.raiz.innerHTML = ''; E.raiz.hidden = true; }
+    var bb = document.querySelector('.inv-bar-bodega'); if(bb) bb.remove();
     E.iniciado = false; E.cat = null; E.rol = null; E.sesion = null; E.bodega = null; E.verBodega = null; E.seccion = null;
     Object.keys(CUENTA).forEach(function(k){ delete CUENTA[k] });
   }
 
   // Lo que usan las secciones (Tareas 4-6)
   var H = {E: E, I: I, esc: esc, q: q, rpc: rpc, mensaje: mensaje, ir: ir, dibujarMenu: dibujarMenu, cargarCatalogo: cargarCatalogo,
-    abrirLista: abrirLista, escogerVarios: escogerVarios, escogerTabla: escogerTabla, pedirTexto: pedirTexto, pedirCantidad: pedirCantidad, confirmar: confirmar, contador: contador, valorContador: valorContador,
+    abrirLista: abrirLista, sinMenu: sinMenu, escogerVarios: escogerVarios, escogerTabla: escogerTabla, pedirTexto: pedirTexto, pedirCantidad: pedirCantidad, confirmar: confirmar, contador: contador, valorContador: valorContador,
     abrirHoja: abrirHoja, cerrarHoja: cerrarHoja, cabHoja: cabHoja, hojaEl: hojaEl,
     nombreBodega: nombreBodega, puedeEscribir: puedeEscribir, fechaLarga: fechaLarga, hoyISO: hoyISO, ICO: ICO, BODEGAS: BODEGAS,
     DIBUJAR: DIBUJAR, CUENTA: CUENTA, alIniciar: [], alIr: [], avisar: avisar, marcarNuevo: marcarNuevo, secciones: secciones};

@@ -26,8 +26,6 @@ body.modo-bodega .inv{margin-top:0}
 .inv-menu .mi .c .burbuja{min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:var(--neg);color:#fff;font-size:13px;line-height:24px;text-align:center}
 .inv-quien{padding:4px 12px 10px;color:var(--muted);font-size:14px}
 .inv-quien b{display:block;color:var(--text);font-size:18px;line-height:24px}
-.inv-pie{margin-top:16px;padding:14px 12px 0;border-top:1px solid var(--border)}
-.inv-pie button{border:0;background:none;color:var(--muted);text-decoration:underline;padding:4px 0;font-size:15px}
 
 /* Botón para escoger (abre la lista): se ve como una tarjeta, nunca como un desplegable */
 .elegir{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border-radius:12px;
@@ -124,6 +122,8 @@ html.hoja-on,html.hoja-on body{overflow:hidden}
 .h-op:hover{background:var(--raised)}
 .h-op.sel{background:var(--work-bg)}
 .h-op.sel .h-nom{color:var(--work);font-weight:700}
+.h-op:disabled{cursor:not-allowed;background:none}
+.h-op:disabled .h-nom{color:var(--faint)}
 .h-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--raised);flex:none;font-weight:700;font-size:14px}
 .h-punto{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .h-casilla{width:26px;height:26px;border-radius:7px;border:2px solid var(--control);flex:none;position:relative;transition:background-color .12s ease,border-color .12s ease}
@@ -155,7 +155,6 @@ html.hoja-on,html.hoja-on body{overflow:hidden}
   .inv-menu{position:static;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}
   .inv-menu .mi{flex:0 0 auto;width:auto;grid-template-columns:36px auto auto}
   .inv-menu .mi small,.inv-quien{display:none}
-  .inv-pie{margin:0;padding:0 8px;border:0;align-self:center;flex:none}
 }
 @media (max-width:640px){
   .hoja-caja{left:0;right:0;top:auto;bottom:0;width:auto;max-height:86vh;border-radius:20px 20px 0 0;
@@ -408,8 +407,6 @@ svg.linea{display:block;width:100%;height:auto}
 .inv.menu-chico .inv-menu .mi > span:nth-child(2){display:none}
 .inv.menu-chico .inv-menu .mi .c{position:absolute;top:2px;right:0}
 .inv.menu-chico .inv-menu .mi .c .burbuja{min-width:20px;height:18px;padding:0 5px;font-size:11px;line-height:18px}
-.inv.menu-chico .inv-pie{padding:10px 0 0;text-align:center}
-.inv.menu-chico .inv-pie button{font-size:13px}
 
 .inv.menu-chico.sobre-mapa .inv-panel{width:min(980px,calc(100vw - 130px))}
 @media (max-width:900px){
@@ -424,14 +421,6 @@ svg.linea{display:block;width:100%;height:auto}
 /* Recibir contenedor (26-nov-2026): título del campo grande, pista de adentro chica */
 .campo.grande > span{font-size:19px;font-weight:600;line-height:26px}
 .campo input::placeholder,.campo textarea::placeholder{font-size:14px}
-/* Contenido en dos columnas, sin deslizar */
-.vf-dos{max-width:none}
-.vf-cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 32px}
-.vf-dos .vf-sec{padding:10px 0 14px}
-.vf-dos .vf-tabla{gap:6px}
-.vf-dos .pild{min-height:42px;padding:0 16px}
-.vf-dos .elegir .va .col-et{margin-right:10px}
-@media (max-width:760px){ .vf-cols{grid-template-columns:minmax(0,1fr)} }
 /* Revisar y guardar como una nota */
 .nota{max-width:640px;border-radius:18px;background:var(--surface);border:1px solid var(--border);padding:22px 24px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .nota-cab span{display:block;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
@@ -526,3 +515,28 @@ svg.linea{display:block;width:100%;height:auto}
 /* 6 pestañas cuando se ve Showrooms */
 #tabs .tab[hidden]{display:none}
 @media (min-width:761px){ #tabs.tabs.con-sr{grid-template-columns:repeat(6,minmax(0,1fr))} }
+
+/* Bodegas en computadora: sin menú; el mapa es el menú (28-nov-2026). Su nombre y "Salir" van en la barra de arriba */
+.inv.sin-menu{grid-template-columns:minmax(0,1fr)}
+.inv.sin-menu .inv-menu{display:none}
+.inv.sin-menu.con-mapa .inv-mapa{grid-column:1}
+.inv.sin-menu.sobre-mapa .inv-panel{width:min(920px,calc(100vw - 80px))}
+.inv-bar-bodega{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:15px;color:var(--muted)}
+.inv-bar-bodega span{font-weight:600;color:var(--text)}
+.inv-bar-bodega button{border:0;border-radius:10px;background:var(--raised);color:var(--text);padding:8px 14px;font-size:15px;cursor:pointer}
+
+/* Recibir contenedor encima del mapa: el panel solo mide lo que ocupa (pedido del usuario, 28-nov-2026: los espacios vacíos distraen) */
+.inv.sobre-mapa.sec-recibir .inv-panel{width:min(640px,calc(100vw - 80px));bottom:auto;max-height:calc(100vh - 32px)}
+/* Una sola columna de listas desplegables con su título arriba, en rejilla de dos */
+.rc-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.rc-campos .campo{margin:0;max-width:none}
+.rc-campos .campo.ancho{grid-column:1 / -1}
+.rc-campos .campo > span{font-size:16px;font-weight:600;line-height:22px}
+.rc-campos .elegir{min-height:52px}
+.rc-campos .elegir:disabled{opacity:.5;cursor:not-allowed}
+.rc-tit{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:18px;font-weight:600}
+.rc-form{margin-top:10px;padding:16px;border-radius:16px;background:var(--raised)}
+.rc-form .elegir{background:var(--surface)}
+.rc-form .acciones{margin-top:14px}
+.rc-form .contador input{background:var(--surface)}
+@media (max-width:560px){ .rc-campos{grid-template-columns:minmax(0,1fr)} }

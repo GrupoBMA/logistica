@@ -69,44 +69,49 @@
     return '<span class="etq pend">Por revisar</span>';
   }
 
-  // ---------------------------------------------------------------- Formulario de un vehículo (una sola pantalla)
-  // 1. Modelo · 2. Características · 3. Colores (todos los que dice la hoja) · 4. ¿Cuántos en total?
-  // Como en Nueva venta (pedido del usuario, 26-nov-2026). La hoja solo dice qué colores trae;
-  // cuántos de cada color se cuenta en la revisión. Nada viene escogido de antemano (candado).
+  // ---------------------------------------------------------------- Formulario de un vehículo
+  // Todo con listas desplegables, nada de botones regados (pedido del usuario, 28-nov-2026):
+  // Vehículo (Motocarro / Mototaxi) → Modelo → lo de fábrica → Colores → ¿Cuántos? Cada lista aparece cuando toca.
+  // Lo que solo se pide en la orden (En chasis) no sale: de fábrica todos los motocarros vienen en pick up.
+  // Una característica con una sola opción se pone sola y no se pregunta. Lo que se contradice sale apagado.
+  // La hoja solo dice qué colores trae; cuántos de cada color se cuenta en la revisión.
+  function tipoDe(m){ return /^mototaxi/i.test(m && m.nombre || '') ? 'Mototaxi' : 'Motocarro' }
+  var TIPOS = ['Motocarro', 'Mototaxi'];
+  function carsContenedor(modeloId){
+    return H.opcionesDeModelo(modeloId).map(function(x){
+      return {car: x.car, opciones: x.opciones.filter(function(o){ return !o.solo_orden })};
+    }).filter(function(x){ return x.opciones.length });
+  }
   function nuevoForm(i){
     var p = i==null ? null : W.renglones[i];
-    var f = {i: i, modelo_id: p ? p.modelo_id : null, sel: {}, colores: p ? p.colores.slice() : [], cantidad: p ? p.cantidad : 1, error: ''};
-    if(p) H.opcionesDeModelo(p.modelo_id).forEach(function(x){
+    var f = {i: i, tipo: p ? tipoDe(I.porId(E.cat.modelos, p.modelo_id)) : null, modelo_id: p ? p.modelo_id : null, sel: {},
+      colores: p ? p.colores.slice() : [], cantidad: p ? p.cantidad : 1, error: ''};
+    if(p) carsContenedor(p.modelo_id).forEach(function(x){
       var o = x.opciones.filter(function(o){ return (p.opciones||[]).indexOf(o.id) > -1 })[0]; if(o) f.sel[x.car.id] = o.id;
     });
     return f;
   }
-  function pild(attrs, on, contenido){
-    return '<button type="button" class="pild'+(on ? ' sel' : '')+'" aria-pressed="'+on+'" data-r="vf" '+attrs+'>'+contenido+'</button>';
+  function desplegable(titulo, k, valor, attrs){
+    return '<label class="campo"><span>'+esc(titulo)+'</span><button type="button" class="elegir" data-r="vf" data-k="'+k+'" '+(attrs||'')+'>'+
+      '<span><span class="va'+(valor ? '' : ' vacio')+'">'+(valor || 'Escoge')+'</span></span><span class="fl">'+H.ICO.flecha+'</span></button></label>';
   }
-  // En una sola pantalla sin deslizar (pedido del usuario, 26-nov-2026): a la izquierda Modelo y Características;
-  // a la derecha Colores (en una lista para escoger, ya no como botones) y ¿Cuántos?
   function formVehiculo(){
-    var f = W.form, n = 0, izq = '', der = '';
-    izq += '<section class="vf-sec"><h3>'+(++n)+'. Modelo</h3><div class="pilds">'+
-      activos(E.cat.modelos).map(function(x){ return pild('data-k="modelo" data-val="'+x.id+'"', f.modelo_id===x.id, esc(x.nombre)) }).join('')+'</div></section>';
-    if(f.modelo_id!=null){
-      var cars = H.opcionesDeModelo(f.modelo_id);
-      if(cars.length){
-        var bloq = I.bloqueadas(H.valores(f.sel), E.cat);
-        izq += '<section class="vf-sec"><h3>'+(++n)+'. Características</h3><div class="vf-tabla">'+cars.map(function(x){
-          return H.filaOpciones(x, f.sel, bloq, 'data-r="vf" data-k="op"');
-        }).join('')+'</div></section>';
-      }
-      der += '<section class="vf-sec"><h3>'+(++n)+'. Colores</h3>'+
-        '<button type="button" class="elegir" data-r="vf" data-k="colores"><span><span class="va'+(f.colores.length ? '' : ' vacio')+'">'+
-        (f.colores.length ? coloresHTML(f.colores) : 'Escoge los colores')+'</span></span><span class="fl">'+H.ICO.flecha+'</span></button></section>';
-      der += '<section class="vf-sec"><h3>'+(++n)+'. '+(f.colores.length > 1 ? '¿Cuántos en total?' : '¿Cuántos?')+'</h3>'+H.contador('vfCant', f.cantidad, 1)+'</section>';
+    var f = W.form, html = '';
+    var modelo = f.modelo_id!=null ? I.porId(E.cat.modelos, f.modelo_id) : null;
+    html += desplegable('Vehículo', 'tipo', f.tipo ? esc(f.tipo) : '');
+    if(f.tipo) html += desplegable('Modelo', 'modelo', modelo ? esc(modelo.nombre) : '');
+    if(modelo){
+      carsContenedor(f.modelo_id).forEach(function(x){
+        if(x.opciones.length < 2) return;
+        var o = x.opciones.filter(function(o){ return o.id===f.sel[x.car.id] })[0];
+        html += desplegable(x.car.nombre, 'op', o ? esc(o.nombre) : '', 'data-car="'+x.car.id+'"');
+      });
+      html += '<label class="campo ancho"><span>Colores</span><button type="button" class="elegir" data-r="vf" data-k="colores"><span><span class="va'+(f.colores.length ? '' : ' vacio')+'">'+
+        (f.colores.length ? coloresHTML(f.colores) : 'Escoge los colores')+'</span></span><span class="fl">'+H.ICO.flecha+'</span></button></label>';
+      html += '<div class="campo"><span>'+(f.colores.length > 1 ? '¿Cuántos en total?' : '¿Cuántos?')+'</span>'+H.contador('vfCant', f.cantidad, 1)+'</div>';
     }
-    return '<div class="vf vf-dos">'+(f.error ? '<p class="inv-error">'+esc(f.error)+'</p>' : '')+
-      '<div class="vf-cols"><div>'+izq+'</div><div>'+der+'</div></div>'+
-      '<div class="acciones">'+(W.renglones.length || f.i!=null ? '<button type="button" class="btn" data-r="vf" data-k="cancelar">Cancelar</button>'
-                                                               : '<button type="button" class="btn" data-r="atras">Atrás</button>')+
+    return '<div class="rc-form">'+(f.error ? '<p class="inv-error">'+esc(f.error)+'</p>' : '')+'<div class="rc-campos">'+html+'</div>'+
+      '<div class="acciones">'+(W.renglones.length || f.i!=null ? '<button type="button" class="btn" data-r="vf" data-k="cancelar">Cancelar</button>' : '')+
       '<button type="button" class="btn prin der" data-r="vf" data-k="listo">'+(f.i==null ? 'Agregar' : 'Listo')+'</button></div></div>';
   }
   function leerForm(main){
@@ -114,20 +119,47 @@
     var c = q('[data-contador="vfCant"]', main); if(c) f.cantidad = H.valorContador(c);
   }
   function clicForm(b, main){
-    var f = W.form, k = b.dataset.k, val = +b.dataset.val;
-    leerForm(main); f.error = '';
-    if(k==='modelo'){ if(f.modelo_id!==val){ f.modelo_id = val; f.sel = {}; } }
-    else if(k==='op') H.escogerOpcion(f.sel, +b.dataset.car, val);
-    else if(k==='colores'){
-      H.escogerVarios({titulo: 'Colores', ayuda: 'Marca todos los colores que dice la hoja',
-        opciones: activos(E.cat.colores).map(function(c){ return {valor: c.id, nombre: c.nombre, color: hexColor(c.nombre)} }),
-        elegidos: f.colores, boton: 'Listo', falta: 'Marca al menos un color.'}).then(function(v){ if(v) f.colores = v; dibujarRecibir(main); });
+    var f = W.form, k = b.dataset.k;
+    leerForm(main); leerPaso1(main); f.error = '';
+    var listo = function(){ dibujarRecibir(main) };
+    if(k==='tipo'){
+      H.abrirLista({titulo: 'Vehículo', grupos: [{opciones: TIPOS.filter(function(t){
+        return activos(E.cat.modelos).some(function(m){ return tipoDe(m)===t });
+      }).map(function(t){ return {valor: t, nombre: t} })}], elegido: f.tipo}).then(function(v){
+        if(v && v!==f.tipo){ f.tipo = v; f.modelo_id = null; f.sel = {}; } listo();
+      });
       return;
     }
-    else if(k==='cancelar') W.form = null;
+    if(k==='modelo'){
+      H.abrirLista({titulo: 'Modelo', grupos: [{opciones: activos(E.cat.modelos).filter(function(m){ return tipoDe(m)===f.tipo })
+        .map(function(m){ return {valor: m.id, nombre: m.nombre} })}], elegido: f.modelo_id}).then(function(v){
+        if(v!=null && v!==f.modelo_id){ f.modelo_id = v; f.sel = {}; }
+        // Lo que tiene una sola opción se pone solo (Atrás: Pick up)
+        if(f.modelo_id!=null) carsContenedor(f.modelo_id).forEach(function(x){ if(x.opciones.length===1) f.sel[x.car.id] = x.opciones[0].id });
+        listo();
+      });
+      return;
+    }
+    if(k==='op'){
+      var carId = +b.dataset.car, x = carsContenedor(f.modelo_id).filter(function(y){ return y.car.id===carId })[0];
+      var otras = {}; Object.keys(f.sel).forEach(function(kk){ if(+kk!==carId) otras[kk] = f.sel[kk] });
+      var bloq = I.bloqueadas(H.valores(otras), E.cat);
+      H.abrirLista({titulo: x.car.nombre, grupos: [{opciones: x.opciones.map(function(o){
+        return {valor: o.id, nombre: o.nombre, apagado: bloq[o.id]!=null ? 'No va con '+(nombreLegible(bloq[o.id]) || 'lo que escogiste') : ''};
+      })}], elegido: f.sel[carId]}).then(function(v){ if(v!=null) H.escogerOpcion(f.sel, carId, v); listo(); });
+      return;
+    }
+    if(k==='colores'){
+      H.escogerVarios({titulo: 'Colores', ayuda: 'Marca todos los colores que dice la hoja',
+        opciones: activos(E.cat.colores).map(function(c){ return {valor: c.id, nombre: c.nombre, color: hexColor(c.nombre)} }),
+        elegidos: f.colores, boton: 'Listo', falta: 'Marca al menos un color.'}).then(function(v){ if(v) f.colores = v; listo(); });
+      return;
+    }
+    if(k==='cancelar') W.form = null;
     else if(k==='listo'){
-      var cars = f.modelo_id==null ? [] : H.opcionesDeModelo(f.modelo_id), faltan = [];
-      if(f.modelo_id==null) faltan.push('el modelo');
+      var cars = f.modelo_id==null ? [] : carsContenedor(f.modelo_id), faltan = [];
+      if(!f.tipo) faltan.push('el vehículo');
+      else if(f.modelo_id==null) faltan.push('el modelo');
       cars.forEach(function(x){ if(f.sel[x.car.id]==null) faltan.push(x.car.nombre) });
       if(f.modelo_id!=null && !f.colores.length) faltan.push('al menos un color');
       if(faltan.length) f.error = 'Falta escoger: '+faltan.join(', ')+'.';
@@ -140,19 +172,18 @@
         juntar(); W.form = null;
       }
     }
-    var arriba = window.scrollY;
-    dibujarRecibir(main);
-    window.scrollTo({top: W.form && !f.error ? arriba : 0});
+    listo();
   }
 
   // ---------------------------------------------------------------- Recibir contenedor (y corregir)
+  // Dos pasos (pedido del usuario, 28-nov-2026): 1. Contenedor (número, fecha y lo que trae) · 2. Revisar y guardar, con "Editar"
   var W = null;   // el contenedor que se está llenando
-  function nuevoW(){ return {paso: 1, id: null, bodega: E.rol==='bodega' ? E.bodega : E.verBodega, numero: '', llegada: H.hoyISO(), observaciones: '', renglones: [], error: ''} }
+  function nuevoW(){ return {paso: 1, id: null, bodega: E.rol==='bodega' ? E.bodega : E.verBodega, numero: '', llegada: H.hoyISO(), observaciones: '', renglones: [], form: null, error: ''} }
 
   function dibujarRecibir(main){
-    if(!W || W.terminado) W = nuevoW();
+    if(!W || W.terminado){ W = nuevoW(); W.form = nuevoForm(null); }
     var corrigiendo = !!W.id;
-    var titulos = ['Contenedor', 'Contenido', 'Revisar y guardar'];
+    var titulos = ['Contenedor', 'Revisar y guardar'];
     var html = '<header class="inv-cab"><h1>'+(corrigiendo ? 'Corregir contenedor '+esc(W.numeroOriginal) : 'Recibir contenedor')+'</h1>'+
       (corrigiendo ? '<p>Cambia lo que haga falta y guarda. Se te pedirá el motivo.</p>' : '')+'</header>'+
       '<ol class="pasos">'+titulos.map(function(t, i){
@@ -162,29 +193,22 @@
       (W.error ? '<p class="inv-error">'+esc(W.error)+'</p>' : '');
 
     if(W.paso===1){
-      if(E.rol==='admin'){
-        html += '<div class="campo grande"><span>Bodega</span><button type="button" class="elegir" data-r="bodega">'+
-          '<span><span class="va'+(W.bodega ? '' : ' vacio')+'">'+esc(W.bodega ? H.nombreBodega(W.bodega) : 'Escoge la bodega')+'</span></span><span class="fl">'+H.ICO.flecha+'</span></button></div>';
-      }
-      // El título de cada campo en grande y la pista de adentro en chiquito (pedido del usuario, 26-nov-2026)
-      html += '<label class="campo grande"><span>Número de contenedor</span><input id="rNum" autocomplete="off" value="'+esc(W.numero)+'" placeholder="Como viene en la hoja"></label>'+
-        '<label class="campo grande"><span>Fecha en que llegó</span><input id="rFecha" type="date" value="'+esc(W.llegada)+'"></label>'+
-        '<div class="acciones">'+(corrigiendo ? '<button type="button" class="btn" data-r="cancelar">Cancelar</button>' : '')+
-        '<button type="button" class="btn prin der" data-r="sig">Siguiente</button></div>';
-    } else if(W.paso===2 && W.form){
-      html += formVehiculo();
-    } else if(W.paso===2){
-      html += '<div class="tarjetas">'+W.renglones.map(function(r, i){
-        return '<div class="tarjeta"><span class="cant">'+r.cantidad+'</span><span class="txt">'+txtVehiculo(r)+'</span>'+
-          '<span class="btns"><button type="button" class="btn" data-r="cambiar" data-i="'+i+'">Cambiar</button>'+
-          '<button type="button" class="btn" data-r="quitar" data-i="'+i+'" aria-label="Quitar">Quitar</button></span></div>';
-      }).join('')+'</div>'+
-        (W.renglones.length ? '' : '<div class="inv-vacio"><b>Todavía no agregas vehículos</b>Agrega cada tipo de vehículo que dice la hoja del contenedor.</div>')+
-        '<div class="acciones" style="margin-top:16px"><button type="button" class="btn ancho" data-r="agregar">+ Agregar vehículos</button></div>'+
+      html += '<div class="rc-campos">'+
+        (E.rol==='admin' ? '<label class="campo ancho"><span>Bodega</span><button type="button" class="elegir" data-r="bodega">'+
+          '<span><span class="va'+(W.bodega ? '' : ' vacio')+'">'+esc(W.bodega ? H.nombreBodega(W.bodega) : 'Escoge la bodega')+'</span></span><span class="fl">'+H.ICO.flecha+'</span></button></label>' : '')+
+        '<label class="campo"><span>Número de contenedor</span><input id="rNum" autocomplete="off" value="'+esc(W.numero)+'" placeholder="Como viene en la hoja"></label>'+
+        '<label class="campo"><span>Fecha en que llegó</span><input id="rFecha" type="date" value="'+esc(W.llegada)+'"></label></div>'+
+        '<div class="rc-tit">Lo que trae</div>'+
+        (W.renglones.length ? '<div class="tarjetas">'+W.renglones.map(function(r, i){
+          return '<div class="tarjeta"><span class="cant">'+r.cantidad+'</span><span class="txt">'+txtVehiculo(r)+'</span>'+
+            '<span class="btns"><button type="button" class="btn" data-r="cambiar" data-i="'+i+'">Cambiar</button>'+
+            '<button type="button" class="btn" data-r="quitar" data-i="'+i+'" aria-label="Quitar">Quitar</button></span></div>';
+        }).join('')+'</div>' : '')+
+        (W.form ? formVehiculo() : '<div class="acciones" style="margin-top:12px"><button type="button" class="btn ancho" data-r="agregar">+ Agregar vehículos</button></div>')+
         '<p style="margin:18px 0 0">'+(W.observaciones
           ? 'Nota: '+esc(W.observaciones)+' <button type="button" class="btn-link" data-r="nota">Cambiar nota</button>'
           : '<button type="button" class="btn-link" data-r="nota">Agregar una nota</button>')+'</p>'+
-        '<div class="acciones"><button type="button" class="btn" data-r="atras">Atrás</button>'+
+        '<div class="acciones">'+(corrigiendo ? '<button type="button" class="btn" data-r="cancelar">Cancelar</button>' : '')+
         '<button type="button" class="btn prin der" data-r="sig">Siguiente</button></div>';
     } else {
       // Revisar y guardar: como una nota, con la información separada (pedido del usuario, 26-nov-2026)
@@ -203,11 +227,11 @@
         }).join('')+'</div>'+
         (W.observaciones ? '<div class="nota-tit">Nota</div><p class="nota-obs">'+esc(W.observaciones)+'</p>' : '')+
       '</div>'+
-        '<div class="acciones"><button type="button" class="btn" data-r="atras">Atrás</button>'+
+        '<div class="acciones"><button type="button" class="btn" data-r="editar">Editar</button>'+
         '<button type="button" class="btn prin der" data-r="guardar">'+(corrigiendo ? 'Guardar cambios' : 'Guardar contenedor')+'</button></div>';
     }
     main.innerHTML = html;
-    var foco = q('#rNum', main); if(foco && !W.numero) foco.focus();
+    var foco = q('#rNum', main); if(foco && !W.numero && !W.enfocado){ W.enfocado = true; foco.focus(); }
   }
 
   function leerPaso1(main){
@@ -244,26 +268,21 @@
     var a = b.dataset.r;
     W.error = '';
     if(a==='vf'){ clicForm(b, main); return; }
+    if(W.paso===1){ leerPaso1(main); leerForm(main); }
     if(a==='bodega'){
-      leerPaso1(main);
       H.abrirLista({titulo: 'Bodega', grupos: [{opciones: H.BODEGAS}], elegido: W.bodega}).then(function(v){ if(v){ W.bodega = v; } dibujarRecibir(main); });
     } else if(a==='sig'){
-      if(W.paso===1){
-        leerPaso1(main);
-        if(E.rol==='admin' && !W.bodega){ W.error = 'Escoge la bodega'; }
-        else if(!W.numero.trim()){ W.error = 'Escribe el número de contenedor'; }
-        else if(!W.llegada){ W.error = 'Escribe la fecha de llegada'; }
-        else { W.paso = 2; if(!W.renglones.length) W.form = nuevoForm(null); }
-      } else if(W.paso===2){
-        if(!W.renglones.length) W.error = 'Agrega al menos un vehículo';
-        else W.paso = 3;
-      }
+      if(E.rol==='admin' && !W.bodega){ W.error = 'Escoge la bodega'; }
+      else if(!W.numero.trim()){ W.error = 'Escribe el número de contenedor'; }
+      else if(!W.llegada){ W.error = 'Escribe la fecha de llegada'; }
+      else if(W.form && W.form.tipo){ W.error = 'Termina de agregar el vehículo (Agregar) o da Cancelar.'; }
+      else if(!W.renglones.length){ W.error = 'Agrega al menos un vehículo'; }
+      else { W.form = null; W.paso = 2; }
       dibujarRecibir(main);
-    } else if(a==='atras'){ W.form = null; W.paso = Math.max(1, W.paso-1); dibujarRecibir(main); }
-    else if(a==='agregar'){ agregar(main); }
-    else if(a==='cambiar'){
-      W.form = nuevoForm(+b.dataset.i); dibujarRecibir(main); window.scrollTo({top: 0});
-    } else if(a==='quitar'){ W.renglones.splice(+b.dataset.i, 1); dibujarRecibir(main); }
+    } else if(a==='editar'){ W.paso = 1; dibujarRecibir(main); }
+    else if(a==='agregar'){ W.form = nuevoForm(null); dibujarRecibir(main); }
+    else if(a==='cambiar'){ W.form = nuevoForm(+b.dataset.i); dibujarRecibir(main); }
+    else if(a==='quitar'){ W.renglones.splice(+b.dataset.i, 1); if(!W.renglones.length && !W.form) W.form = nuevoForm(null); dibujarRecibir(main); }
     else if(a==='nota'){
       H.pedirTexto({titulo: 'Nota del contenedor', ayuda: 'Algo que valga la pena recordar (opcional)', etiqueta: 'Nota', largo: true, valor: W.observaciones,
         falta: 'Escribe la nota o da Cancelar.'}).then(function(t){ if(t!=null) W.observaciones = t; dibujarRecibir(main); });
@@ -275,7 +294,6 @@
       }).catch(function(){ guardarContenedor(main, []); });
     }
   }
-  function agregar(main){ W.form = nuevoForm(null); dibujarRecibir(main); window.scrollTo({top: 0}); }
   // Si se agrega dos veces el mismo modelo con las mismas opciones, se suman y se juntan sus colores
   function juntar(){
     var res = [];

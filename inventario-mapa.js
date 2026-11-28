@@ -3,7 +3,8 @@
    (Recibir contenedor), adentro los contenedores por contar, el inventario y el mostrador (órdenes), con datos reales y su conteo.
    Abajo, grande, la línea de producción TAL CUAL es en Producción (inventario-linea.js, con su panel y sus botones).
    Al picar un área, su pantalla de siempre se abre ENCIMA del mapa, en un panel con pestañas (no saca de la pantalla
-   principal; ✕, el fondo, Esc o "atrás" regresan al mapa). Solo en pantallas de 900 px o más; en chicas, el menú normal. */
+   principal; ✕, el fondo, Esc o "atrás" regresan al mapa). Solo en pantallas de 900 px o más; en chicas, el menú normal.
+   Las bodegas en computadora no tienen menú: el mapa es el menú (28-nov-2026). */
 (function(){
   var H = window.InventarioApp._h, E = H.E, esc = H.esc, q = H.q;
   var NS = 'http://www.w3.org/2000/svg';
@@ -54,6 +55,9 @@
     p.inv.classList.toggle('en-mapa', id==='mapa');
     p.inv.classList.toggle('sobre-mapa', encima);
     p.inv.classList.toggle('con-mapa', id==='mapa' || encima);
+    // El panel de cada pantalla puede tener su propio tamaño (Recibir contenedor, más chico)
+    Array.prototype.slice.call(p.inv.classList).forEach(function(c){ if(c.indexOf('sec-')===0) p.inv.classList.remove(c) });
+    p.inv.classList.add('sec-'+id);
     if(encima){
       pestanas(id);
       // "Atrás" del navegador regresa al mapa
@@ -114,6 +118,9 @@
     if(!E.raiz) return; medir();
     // Si la ventana se achica con una pantalla encima del mapa, se queda la pantalla sola
     if(q('.inv.sobre-mapa', E.raiz) && !cabe()){ var p = partes(); p.inv.classList.remove('sobre-mapa', 'con-mapa'); M.sobre = false; }
+    // Sin menú (bodegas en computadora) la única forma de moverse es el mapa: al agrandar la ventana se regresa a él
+    var tenia = !!q('.inv.sin-menu', E.raiz); H.dibujarMenu();
+    if(!tenia && H.sinMenu() && E.seccion!=='mapa' && !M.sobre) H.ir('mapa');
   });
 
   function conteos(d){
