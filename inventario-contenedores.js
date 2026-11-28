@@ -85,7 +85,7 @@
   function nuevoForm(i){
     var p = i==null ? null : W.renglones[i];
     var f = {i: i, tipo: p ? tipoDe(I.porId(E.cat.modelos, p.modelo_id)) : null, modelo_id: p ? p.modelo_id : null, sel: {},
-      colores: p ? p.colores.slice() : [], cantidad: p ? p.cantidad : 1, error: ''};
+      colores: p ? p.colores.slice() : [], cantidad: p ? p.cantidad : 0, error: ''};
     if(p) carsContenedor(p.modelo_id).forEach(function(x){
       var o = x.opciones.filter(function(o){ return (p.opciones||[]).indexOf(o.id) > -1 })[0]; if(o) f.sel[x.car.id] = o.id;
     });
@@ -110,9 +110,9 @@
         (f.colores.length ? coloresHTML(f.colores) : 'Escoge los colores')+'</span></span><span class="fl">'+H.ICO.flecha+'</span></button></label>';
       html += '<div class="campo"><span>'+(f.colores.length > 1 ? '¿Cuántos en total?' : '¿Cuántos?')+'</span>'+H.contador('vfCant', f.cantidad, 1)+'</div>';
     }
+    // Sin botón propio: el único botón de la pantalla es "Agregar" (abajo), para no confundir (pedido del usuario, 28-nov-2026)
     return '<div class="rc-form">'+(f.error ? '<p class="inv-error">'+esc(f.error)+'</p>' : '')+'<div class="rc-campos">'+html+'</div>'+
-      '<div class="acciones">'+(W.renglones.length || f.i!=null ? '<button type="button" class="btn" data-r="vf" data-k="cancelar">Cancelar</button>' : '')+
-      '<button type="button" class="btn prin der" data-r="vf" data-k="listo">'+(f.i==null ? 'Agregar' : 'Listo')+'</button></div></div>';
+      (W.renglones.length || f.i!=null ? '<button type="button" class="btn-link rc-cancelar" data-r="vf" data-k="cancelar">Cancelar este vehículo</button>' : '')+'</div>';
   }
   function leerForm(main){
     var f = W.form; if(!f) return;
@@ -157,19 +157,23 @@
     }
     if(k==='cancelar') W.form = null;
     else if(k==='listo'){
+      // Primero lo del contenedor (número, fecha, bodega)
+      var mal = faltaContenedor(); if(mal){ W.error = mal; listo(); return; }
       var cars = f.modelo_id==null ? [] : carsContenedor(f.modelo_id), faltan = [];
       if(!f.tipo) faltan.push('el vehículo');
       else if(f.modelo_id==null) faltan.push('el modelo');
       cars.forEach(function(x){ if(f.sel[x.car.id]==null) faltan.push(x.car.nombre) });
       if(f.modelo_id!=null && !f.colores.length) faltan.push('al menos un color');
       if(faltan.length) f.error = 'Falta escoger: '+faltan.join(', ')+'.';
-      else if(!(f.cantidad >= 1)) f.error = 'La cantidad debe ser 1 o más.';
+      else if(!(f.cantidad >= 1)) f.error = 'Escribe cuántos vehículos llegaron.';
+      // Candado (pedido del usuario, 28-nov-2026): no puede haber más colores que vehículos
+      else if(f.colores.length > f.cantidad) f.error = 'Pusiste '+f.colores.length+' colores para '+f.cantidad+(f.cantidad===1 ? ' vehículo' : ' vehículos')+': no puede haber más colores que vehículos.';
       else {
         var orden = activos(E.cat.colores).map(function(c){ return c.id });
         var r = {modelo_id: f.modelo_id, opciones: cars.map(function(x){ return f.sel[x.car.id] }),
           colores: f.colores.slice().sort(function(a, b){ return orden.indexOf(a) - orden.indexOf(b) }), cantidad: f.cantidad};
         if(f.i==null) W.renglones.push(r); else W.renglones[f.i] = r;
-        juntar(); W.form = null;
+        juntar(); W.form = null; W.paso = 2;
       }
     }
     listo();
@@ -204,12 +208,13 @@
             '<span class="btns"><button type="button" class="btn" data-r="cambiar" data-i="'+i+'">Cambiar</button>'+
             '<button type="button" class="btn" data-r="quitar" data-i="'+i+'" aria-label="Quitar">Quitar</button></span></div>';
         }).join('')+'</div>' : '')+
-        (W.form ? formVehiculo() : '<div class="acciones" style="margin-top:12px"><button type="button" class="btn ancho" data-r="agregar">+ Agregar vehículos</button></div>')+
+        (W.form ? formVehiculo() : '')+
         '<p style="margin:18px 0 0">'+(W.observaciones
           ? 'Nota: '+esc(W.observaciones)+' <button type="button" class="btn-link" data-r="nota">Cambiar nota</button>'
           : '<button type="button" class="btn-link" data-r="nota">Agregar una nota</button>')+'</p>'+
         '<div class="acciones">'+(corrigiendo ? '<button type="button" class="btn" data-r="cancelar">Cancelar</button>' : '')+
-        '<button type="button" class="btn prin der" data-r="sig">Siguiente</button></div>';
+        (W.form ? '<button type="button" class="btn prin der" data-r="vf" data-k="listo">'+(W.form.i==null ? 'Agregar' : 'Listo')+'</button>'
+                : '<button type="button" class="btn prin der" data-r="sig">Siguiente</button>')+'</div>';
     } else {
       // Revisar y guardar: como una nota, con la información separada (pedido del usuario, 26-nov-2026)
       var n = totalVehiculos(W.renglones);
@@ -227,6 +232,7 @@
         }).join('')+'</div>'+
         (W.observaciones ? '<div class="nota-tit">Nota</div><p class="nota-obs">'+esc(W.observaciones)+'</p>' : '')+
       '</div>'+
+        '<div class="acciones" style="margin-top:14px"><button type="button" class="btn ancho" data-r="agregar">+ Agregar vehículo</button></div>'+
         '<div class="acciones"><button type="button" class="btn" data-r="editar">Editar</button>'+
         '<button type="button" class="btn prin der" data-r="guardar">'+(corrigiendo ? 'Guardar cambios' : 'Guardar contenedor')+'</button></div>';
     }
@@ -234,6 +240,12 @@
     var foco = q('#rNum', main); if(foco && !W.numero && !W.enfocado){ W.enfocado = true; foco.focus(); }
   }
 
+  function faltaContenedor(){
+    if(E.rol==='admin' && !W.bodega) return 'Escoge la bodega';
+    if(!W.numero.trim()) return 'Escribe el número de contenedor';
+    if(!W.llegada) return 'Escribe la fecha de llegada';
+    return '';
+  }
   function leerPaso1(main){
     var n = q('#rNum', main), f = q('#rFecha', main);
     if(n) W.numero = n.value; if(f) W.llegada = f.value;
@@ -272,15 +284,13 @@
     if(a==='bodega'){
       H.abrirLista({titulo: 'Bodega', grupos: [{opciones: H.BODEGAS}], elegido: W.bodega}).then(function(v){ if(v){ W.bodega = v; } dibujarRecibir(main); });
     } else if(a==='sig'){
-      if(E.rol==='admin' && !W.bodega){ W.error = 'Escoge la bodega'; }
-      else if(!W.numero.trim()){ W.error = 'Escribe el número de contenedor'; }
-      else if(!W.llegada){ W.error = 'Escribe la fecha de llegada'; }
-      else if(W.form && W.form.tipo){ W.error = 'Termina de agregar el vehículo (Agregar) o da Cancelar.'; }
+      var mal = faltaContenedor();
+      if(mal){ W.error = mal; }
       else if(!W.renglones.length){ W.error = 'Agrega al menos un vehículo'; }
       else { W.form = null; W.paso = 2; }
       dibujarRecibir(main);
     } else if(a==='editar'){ W.paso = 1; dibujarRecibir(main); }
-    else if(a==='agregar'){ W.form = nuevoForm(null); dibujarRecibir(main); }
+    else if(a==='agregar'){ W.paso = 1; W.form = nuevoForm(null); dibujarRecibir(main); }
     else if(a==='cambiar'){ W.form = nuevoForm(+b.dataset.i); dibujarRecibir(main); }
     else if(a==='quitar'){ W.renglones.splice(+b.dataset.i, 1); if(!W.renglones.length && !W.form) W.form = nuevoForm(null); dibujarRecibir(main); }
     else if(a==='nota'){
@@ -316,25 +326,34 @@
   }
   H.actualizarCuenta = actualizarCuenta;
 
+  // Dos columnas, Por revisar y Revisados, con tarjetas cortas (pedido del usuario, 28-nov-2026).
+  // Cada tarjeta: el número (abre la ficha), sus datos y los botones Revisar y Editar (Corregir o Pedir anulación).
+  function tarjetaCont(c){
+    var anulado = c.estado==='anulado', revisado = c.estado==='revisado', btns = '';
+    if(!anulado){
+      if(revisado || H.puedeEscribir()) btns += '<button type="button" class="btn'+(revisado ? '' : ' prin')+'" data-revisar="'+c.id+'">'+(revisado ? 'Ver revisión' : 'Revisar')+'</button>';
+      if(H.puedeEscribir()) btns += '<button type="button" class="btn" data-editar="'+c.id+'"'+(c.anulacion_pendiente ? ' data-pend="1"' : '')+'>Editar</button>';
+    }
+    return '<div class="tc">'+
+      '<button type="button" class="tc-num" data-ir-ficha="'+c.id+'"><b>'+esc(c.numero)+'</b><span class="fl">'+H.ICO.flecha+'</span></button>'+
+      '<small>'+esc(H.fechaLarga(c.llegada))+' · '+c.vehiculos+(c.vehiculos===1 ? ' vehículo' : ' vehículos')+
+        (E.rol!=='bodega' && !E.verBodega ? ' · '+esc(H.nombreBodega(c.bodega)) : '')+'</small>'+
+      ((+c.danos || anulado || c.anulacion_pendiente) ? '<span class="tc-etq">'+(+c.danos ? '<span class="etq rojo">'+c.danos+(+c.danos===1 ? ' daño' : ' daños')+'</span>' : '')+
+        (anulado || c.anulacion_pendiente ? etiquetaEstado(c) : '')+'</span>' : '')+
+      (btns ? '<span class="tc-btns">'+btns+'</span>' : '')+'</div>';
+  }
   function dibujarContenedores(main){
     H.rpc('inv_contenedores', {p_bodega: E.verBodega}).then(function(lista){
       if(E.seccion!=='contenedores') return;
-      var porRevisar = lista.filter(function(c){ return c.estado==='recibido' }).length;
-      if(H.puedeEscribir()){ H.CUENTA.contenedores = porRevisar || ''; H.dibujarMenu(); }
-      var html = '<header class="inv-cab"><h1>Contenedores</h1><p>'+
-        (porRevisar ? porRevisar+(porRevisar===1 ? ' contenedor espera' : ' contenedores esperan')+' su revisión.' : 'Los contenedores que han llegado, del más reciente al más antiguo.')+'</p></header>';
-      if(!lista.length){
-        html += '<div class="inv-vacio"><b>Todavía no hay contenedores</b>'+(H.puedeEscribir() ? 'Cuando llegue uno, regístralo en "Recibir contenedor".' : '')+'</div>';
-      } else {
-        html += '<div class="tarjetas">'+lista.map(function(c){
-          return '<button type="button" class="tarjeta clic" data-ir-ficha="'+c.id+'"><span class="txt"><b>'+esc(c.numero)+'</b>'+
-            '<small>'+esc(H.fechaLarga(c.llegada))+' · '+c.vehiculos+(c.vehiculos===1 ? ' vehículo' : ' vehículos')+
-            (E.rol!=='bodega' && !E.verBodega ? ' · '+esc(H.nombreBodega(c.bodega)) : '')+'</small></span>'+
-            (+c.danos ? '<span class="etq rojo">'+c.danos+(+c.danos===1 ? ' daño' : ' daños')+'</span>' : '')+etiquetaEstado(c)+
-            '<span class="fl" style="color:var(--muted)">'+H.ICO.flecha+'</span></button>';
-        }).join('')+'</div>';
+      var por = lista.filter(function(c){ return c.estado==='recibido' });
+      // Los anulados van al final de Revisados
+      var rev = lista.filter(function(c){ return c.estado==='revisado' }).concat(lista.filter(function(c){ return c.estado==='anulado' }));
+      if(H.puedeEscribir()){ H.CUENTA.contenedores = por.length || ''; H.dibujarMenu(); }
+      function col(titulo, l, vacio){
+        return '<section class="tc-col"><h2>'+titulo+' <span class="tc-n">'+l.length+'</span></h2>'+
+          (l.length ? l.map(tarjetaCont).join('') : '<p class="tc-vacio">'+vacio+'</p>')+'</section>';
       }
-      main.innerHTML = html;
+      main.innerHTML = '<div class="tc-cols">'+col('Por revisar', por, 'Nada por revisar')+col('Revisados', rev, 'Todavía no hay revisados')+'</div>';
     }).catch(function(err){ main.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   }
 
@@ -400,35 +419,47 @@
     var b;
     if((b = e.target.closest('[data-ir-ficha]'))){ abrirFicha(+b.dataset.irFicha); return; }
     if((b = e.target.closest('[data-ir-sec]'))){ if(b.dataset.irSec==='recibir') W = null; H.ir(b.dataset.irSec); return; }
-    if((b = e.target.closest('[data-corregir]'))){
-      var f = H.fichaActual, c = f.contenedor;
-      var seguir = c.estado==='revisado'
-        ? H.confirmar({titulo: '¿Corregir lo que trae?', ayuda: 'Si cambias los vehículos, el contenedor tendrá que revisarse otra vez.', si: 'Sí, corregir'})
-        : Promise.resolve(true);
-      seguir.then(function(ok){
-        if(!ok) return;
-        W = {paso: 1, id: c.id, numeroOriginal: c.numero, bodega: c.bodega, numero: c.numero, llegada: c.llegada, observaciones: c.observaciones||'',
-          renglones: f.renglones.map(function(r){ return {modelo_id: r.modelo_id, opciones: r.opciones||[], colores: r.colores||[], cantidad: r.cantidad} }), error: ''};
-        E.seccion = 'recibir'; H.dibujarMenu(); dibujarRecibir(q('.inv-main', E.raiz));
+    if((b = e.target.closest('[data-editar]'))){
+      var idE = +b.dataset.editar;
+      H.abrirLista({titulo: 'Editar contenedor', grupos: [{opciones: [{valor: 'corregir', nombre: 'Corregir', detalle: 'Cambiar lo que trae'}]
+        .concat(b.dataset.pend ? [] : [{valor: 'anular', nombre: 'Pedir anulación', detalle: 'El administrador la autoriza'}])}]}).then(function(v){
+        if(v==='corregir') H.rpc('inv_contenedor', {p_id: idE}).then(corregir).catch(function(err){ H.avisar(H.mensaje(err)) });
+        else if(v==='anular') pedirAnulacion(idE, false);
       });
       return;
     }
-    if((b = e.target.closest('[data-anular]'))){
-      var id = +b.dataset.anular;
-      H.pedirTexto({titulo: 'Pedir anulación', ayuda: 'El administrador tiene que autorizarla. Mientras, el contenedor sigue contando.', etiqueta: '¿Por qué se debe anular?',
-        largo: true, boton: 'Pedir anulación', falta: 'Escribe el motivo.'}).then(function(m){
-        if(m==null) return;
-        H.rpc('inv_anulacion_pedir', {p_contenedor: id, p_motivo: m}).then(function(){ abrirFicha(id) })
-          .catch(function(err){ q('.inv-main', E.raiz).insertAdjacentHTML('afterbegin', '<p class="inv-error">'+esc(H.mensaje(err))+'</p>') });
-      });
-      return;
-    }
+    if((b = e.target.closest('[data-corregir]'))){ corregir(H.fichaActual); return; }
+    if((b = e.target.closest('[data-anular]'))){ pedirAnulacion(+b.dataset.anular, true); return; }
     if((b = e.target.closest('[data-revisar]'))){ if(H.abrirRevision) H.abrirRevision(+b.dataset.revisar); return; }
+  }
+  // Corregir lo que trae (desde la ficha o desde Editar en la lista)
+  function corregir(f){
+    var c = f.contenedor;
+    var seguir = c.estado==='revisado'
+      ? H.confirmar({titulo: '¿Corregir lo que trae?', ayuda: 'Si cambias los vehículos, el contenedor tendrá que revisarse otra vez.', si: 'Sí, corregir'})
+      : Promise.resolve(true);
+    seguir.then(function(ok){
+      if(!ok) return;
+      W = {paso: 1, id: c.id, numeroOriginal: c.numero, bodega: c.bodega, numero: c.numero, llegada: c.llegada, observaciones: c.observaciones||'',
+        renglones: f.renglones.map(function(r){ return {modelo_id: r.modelo_id, opciones: r.opciones||[], colores: r.colores||[], cantidad: r.cantidad} }), form: null, error: '', abriendo: true};
+      H.ir('recibir');
+    });
+  }
+  // Pedir anulación; al terminar regresa a la ficha o a la lista
+  function pedirAnulacion(id, desdeFicha){
+    H.pedirTexto({titulo: 'Pedir anulación', ayuda: 'El administrador tiene que autorizarla. Mientras, el contenedor sigue contando.', etiqueta: '¿Por qué se debe anular?',
+      largo: true, boton: 'Pedir anulación', falta: 'Escribe el motivo.'}).then(function(m){
+      if(m==null) return;
+      H.rpc('inv_anulacion_pedir', {p_contenedor: id, p_motivo: m}).then(function(){
+        H.avisar('Se pidió la anulación. Falta que el administrador la autorice.');
+        if(desdeFicha) abrirFicha(id); else H.ir('contenedores');
+      }).catch(function(err){ q('.inv-main', E.raiz).insertAdjacentHTML('afterbegin', '<p class="inv-error">'+esc(H.mensaje(err))+'</p>') });
+    });
   }
 
   document.addEventListener('click', alClicRecibir);
-  // Al picar "Recibir contenedor" en el menú, una corrección a medias se descarta y empieza uno nuevo
-  document.addEventListener('click', function(e){ var s = e.target.closest('[data-sec="recibir"]'); if(s && W && W.id) W = null; }, true);
+  // Al volver a "Recibir contenedor" (menú, mapa o pestaña), una corrección a medias se descarta y empieza uno nuevo
+  H.alIr.push(function(id){ if(id==='recibir' && W && W.id && !W.abriendo) W = null; if(W) delete W.abriendo; });
   document.addEventListener('click', alClicGeneral);
   H.DIBUJAR.recibir = dibujarRecibir;
   H.DIBUJAR.contenedores = dibujarContenedores;

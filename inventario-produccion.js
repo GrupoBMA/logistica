@@ -176,7 +176,7 @@
   function nuevoForm(i){
     var p = i==null ? null : V.vehiculos[i];
     var f = {i: i, modelo_id: p ? p.modelo_id : null, sel: {}, adit: {}, color_id: p ? p.color_id : null,
-      nota: p ? (p.nota||'') : '', cantidad: p ? p.cantidad : 1, error: ''};
+      nota: p ? (p.nota||'') : '', cantidad: p ? p.cantidad : 0, error: ''};
     if(p){
       H.opcionesDeModelo(p.modelo_id).forEach(function(x){
         var o = x.opciones.filter(function(o){ return (p.opciones||[]).indexOf(o.id) > -1 })[0]; if(o) f.sel[x.car.id] = o.id; });
@@ -246,7 +246,7 @@
       cars.forEach(function(x){ if(f.sel[x.car.id]==null) faltan.push(x.car.nombre) });
       if(f.modelo_id!=null && f.color_id==null) faltan.push('el color');
       if(faltan.length) f.error = 'Falta escoger: '+faltan.join(', ')+'.';
-      else if(!(f.cantidad >= 1)) f.error = 'La cantidad debe ser 1 o más.';
+      else if(!(f.cantidad >= 1)) f.error = 'Escribe cuántos.';
       else {
         var adit = H.valores(f.adit);
         var r = {modelo_id: f.modelo_id, opciones: cars.map(function(x){ return f.sel[x.car.id] }), aditamentos: adit, nota: f.nota,
@@ -614,7 +614,7 @@
                     return {valor: p.id, nombre: p.nombre, ico: H.icoPieza(p.nombre)} })}]})
                   .then(function(p){ if(p==null) return null; d.pieza_id = p; return true; });
               })
-              .then(function(ok){ if(!ok) return null; return H.pedirCantidad({titulo: '¿Cuántas piezas?', valor: 1, boton: 'Agregar'}); })
+              .then(function(ok){ if(!ok) return null; return H.pedirCantidad({titulo: '¿Cuántas piezas?', boton: 'Agregar'}); })
               .then(function(n){ if(n!=null){ d.cantidad = n; delete d.sinGrado; danos.push(d); } enLista = false; abrir(); });
           }
         };

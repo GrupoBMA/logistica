@@ -67,6 +67,7 @@
     else {
       if(d.renglones.some(function(r){ return !(r.cantidad >= 1) })) e.push('La cantidad debe ser 1 o más');
       if(d.renglones.some(function(r){ return !(r.colores && r.colores.length) })) e.push('Escoge al menos un color');
+      if(d.renglones.some(function(r){ return r.colores && r.colores.length > r.cantidad })) e.push('No puede haber más colores que vehículos');
     }
     return e;
   }

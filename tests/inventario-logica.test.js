@@ -81,6 +81,12 @@ test('validar contenedor: campos que faltan y cantidades', () => {
   assert.ok(e2.includes('La cantidad debe ser 1 o más'));
 });
 
+test('validar contenedor: no puede haber más colores que vehículos', () => {
+  const base = {numero: 'X', llegada: '2026-11-28'};
+  assert.ok(I.validarContenedor(Object.assign({renglones: [{modelo_id: 1, opciones: [], colores: [1, 2], cantidad: 1}]}, base), []).includes('No puede haber más colores que vehículos'));
+  assert.deepEqual(I.validarContenedor(Object.assign({renglones: [{modelo_id: 1, opciones: [], colores: [1, 2], cantidad: 2}]}, base), []), []);
+});
+
 test('validar pieza: dañadas y negativos', () => {
   assert.ok(I.validarPieza({esperadas: 4, llegaron: 3, danadas: 4}).includes('No puede haber más dañadas que las que llegaron'));
   assert.ok(I.validarPieza({esperadas: 4, llegaron: -1, danadas: 0}).includes('Las cantidades no pueden ser negativas'));

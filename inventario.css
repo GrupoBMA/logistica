@@ -526,7 +526,8 @@ svg.linea{display:block;width:100%;height:auto}
 .inv-bar-bodega button{border:0;border-radius:10px;background:var(--raised);color:var(--text);padding:8px 14px;font-size:15px;cursor:pointer}
 
 /* Recibir contenedor encima del mapa: el panel solo mide lo que ocupa (pedido del usuario, 28-nov-2026: los espacios vacíos distraen) */
-.inv.sobre-mapa.sec-recibir .inv-panel{width:min(640px,calc(100vw - 80px));bottom:auto;max-height:calc(100vh - 32px)}
+.inv.sobre-mapa.sec-recibir .inv-panel{width:min(640px,calc(100vw - 80px))}
+.inv.sobre-mapa.sec-recibir .inv-panel,.inv.sobre-mapa.sec-contenedores .inv-panel{bottom:auto;max-height:calc(100vh - 32px)}
 /* Una sola columna de listas desplegables con su título arriba, en rejilla de dos */
 .rc-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
 .rc-campos .campo{margin:0;max-width:none}
@@ -540,3 +541,22 @@ svg.linea{display:block;width:100%;height:auto}
 .rc-form .acciones{margin-top:14px}
 .rc-form .contador input{background:var(--surface)}
 @media (max-width:560px){ .rc-campos{grid-template-columns:minmax(0,1fr)} }
+.rc-cancelar{margin-top:12px}
+.nota-n.rojo,.nota-aviso{color:var(--neg)}
+.nota-aviso{display:block;font-weight:600}
+.nota-txt small .nota-aviso{display:inline}
+
+/* Lista de contenedores en dos columnas: Por revisar y Revisados, con tarjetas cortas (28-nov-2026) */
+.tc-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.tc-col h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:17px;font-weight:600}
+.tc-n{min-width:26px;height:22px;padding:0 8px;border-radius:11px;background:var(--raised);color:var(--muted);font-size:13px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums}
+.tc{display:flex;flex-direction:column;gap:6px;padding:14px 16px;margin-bottom:10px;border-radius:16px;background:var(--surface)}
+.tc-num{display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;text-align:left;color:var(--text);cursor:pointer}
+.tc-num b{font-size:19px;font-weight:700}
+.tc-num .fl{margin-left:auto;color:var(--muted)}
+.tc small{color:var(--muted);font-size:14px}
+.tc-etq{display:flex;flex-wrap:wrap;gap:6px}
+.tc-btns{display:flex;gap:8px;margin-top:4px}
+.tc-btns .btn{flex:1;min-height:44px}
+.tc-vacio{margin:0;padding:14px 16px;border-radius:16px;background:var(--raised);color:var(--muted);font-size:15px}
+@media (max-width:640px){ .tc-cols{grid-template-columns:minmax(0,1fr)} }

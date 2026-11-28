@@ -298,7 +298,7 @@
   function pedirCantidad(o){
     return new Promise(function(res){
       abrirHoja(cabHoja(o.titulo, o.ayuda)+'<form class="hoja-cuerpo" novalidate>'+
-        '<div style="display:flex;justify-content:center;margin:8px 0 4px">'+contador('n', o.valor==null ? 1 : o.valor, o.min==null ? 1 : o.min)+'</div>'+
+        '<div style="display:flex;justify-content:center;margin:8px 0 4px">'+contador('n', o.valor==null ? 0 : o.valor, o.min==null ? 1 : o.min)+'</div>'+
         '<p class="inv-error" hidden></p>'+
         '<div class="acciones"><button type="button" class="btn" data-hoja-cerrar>Cancelar</button>'+
         '<button type="submit" class="btn prin der">'+esc(o.boton||'Listo')+'</button></div></form>', res);
@@ -307,7 +307,7 @@
       f.onsubmit = function(e){
         e.preventDefault();
         var v = valorContador(q('.contador', f));
-        if(v < min){ var er = q('.inv-error', f); er.textContent = 'La cantidad debe ser '+min+' o más.'; er.hidden = false; return; }
+        if(v < min){ var er = q('.inv-error', f); er.textContent = v ? 'La cantidad debe ser '+min+' o más.' : 'Escribe la cantidad.'; er.hidden = false; return; }
         cerrarHoja(v);
       };
       setTimeout(function(){ var i = q('.contador input', h); if(i){ i.focus(); i.select(); } }, 60);

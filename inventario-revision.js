@@ -8,7 +8,6 @@
   // Un faltante de pieza no tiene grado (pedido del usuario, 21-nov-2026)
   function esFaltante(id){ var d = I.porId(E.cat.defectos, id); return !!(d && /^faltante/i.test(d.nombre)) }
   function opcionesDano(){ return (E.cat.defectos||[]).filter(function(x){ return x.activo!==false && x.nombre!=='Pieza dañada' }).map(function(x){ return {valor: x.id, nombre: x.nombre, ico: H.icoDano(x.nombre)} }) }
-  function textoDano(x){ return x.cantidad+' · '+esc(nombreDefecto(x.defecto_id))+(x.gravedad ? ' ('+gravedadNombre(x.gravedad)+')' : '') }
   function nombreDefecto(id){ var d = I.porId(E.cat.defectos, id); return d ? d.nombre : '?' }
   function nombrePieza(p){ return p.nombre + (p.color ? ' · ' + p.color : '') }
   function claveP(p){ return p.pieza_id + '|' + (p.color_id==null ? '' : p.color_id) }
@@ -30,6 +29,14 @@
         editando: c.estado==='revisado', soloVer: !H.puedeEscribir() || c.estado==='anulado',
         paso: (!H.puedeEscribir() || c.estado!=='recibido') ? 3 : 1, error: ''};
       calcularPiezas(f.piezas);
+      // Un solo tipo de vehículo: se salta al paso de piezas (pedido del usuario, 28-nov-2026).
+      // Con un color, el conteo es lo que dice la hoja; con varios, primero se abre la caja de contar por color.
+      // "Atrás" regresa a los vehículos por si no coincide.
+      if(R.paso===1 && R.renglones.length===1 && R.conteos[0]==null){
+        var r0 = R.renglones[0];
+        if(unColor(r0)){ R.conteos[0] = [{color_id: r0.colores[0], contados: r0.cantidad}]; calcularPiezas(); R.paso = 2; }
+        else { dibujar(); contarColores(0).then(function(v){ if(v){ calcularPiezas(); R.paso = 2; } dibujar(); }); return; }
+      }
       dibujar();
     }).catch(function(err){ main.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   }
@@ -80,12 +87,20 @@
               (fuera ? ' <small>(no venía en la hoja)</small>' : '')+'</span>'+H.contador('c'+x.color_id, x.contados, 0)+'</div>';
           }).join('')+
           (libres.length ? '<button type="button" class="btn-link" data-otro-color>+ Llegó otro color</button>' : '')+
-          '<p class="cuenta-total" aria-live="polite">'+textoTotal()+'</p>'+
+          '<p class="cuenta-total" aria-live="polite">'+textoTotal()+'</p><p class="inv-error" hidden></p>'+
           '<div class="acciones"><button type="button" class="btn" data-hoja-cerrar>Cancelar</button><button type="submit" class="btn prin der">Listo</button></div></form>',
           function(v){ if(!enLista) fin(v); });
         var h = H.hojaEl(), f = q('form', h);
         f.oninput = function(){ leer(); q('.cuenta-total', f).innerHTML = textoTotal(); };
-        f.onsubmit = function(e){ e.preventDefault(); leer(); H.cerrarHoja(st); };
+        f.onsubmit = function(e){
+          e.preventDefault(); leer();
+          // Candado (pedido del usuario, 28-nov-2026): cada color que dice la hoja debe tener al menos uno
+          var sinNada = (r.colores||[]).filter(function(c){ return !st.some(function(x){ return x.color_id===c && x.contados > 0 }) });
+          if(sinNada.length){
+            var er = q('.inv-error', f); er.textContent = 'La hoja dice que vienen '+sinNada.map(nombreColor).join(' y ')+': pon cuántos llegaron de '+(sinNada.length===1 ? 'ese color' : 'esos colores')+'.'; er.hidden = false; return;
+          }
+          H.cerrarHoja(st);
+        };
         h.onclick = function(e){
           if(e.target.closest('[data-hoja-cerrar]')){ H.cerrarHoja(null); return; }
           if(e.target.closest('[data-otro-color]')){
@@ -204,7 +219,7 @@
           elegido: previo ? previo.gravedad : null});
       }).then(function(g){
         if(g==null) return null; d.gravedad = g || null;
-        return H.pedirCantidad({titulo: '¿Cuántos con este daño?', ayuda: nombreDefecto(d.defecto_id)+(g ? ' · '+gravedadNombre(g) : ''), valor: previo ? previo.cantidad : 1, boton: previo ? 'Listo' : 'Agregar'});
+        return H.pedirCantidad({titulo: '¿Cuántos con este daño?', ayuda: nombreDefecto(d.defecto_id)+(g ? ' · '+gravedadNombre(g) : ''), valor: previo ? previo.cantidad : null, boton: previo ? 'Listo' : 'Agregar'});
       }).then(function(n){ if(n==null) return null; d.cantidad = n; return d; });
   }
   // Si ya hay uno del mismo tipo y gravedad, se suman
@@ -268,7 +283,7 @@
   function idPiezaDanada(){ var d = (E.cat.defectos||[]).filter(function(x){ return x.nombre==='Pieza dañada' })[0]; return d ? d.id : null }
   function marcarFalta(i){
     var p = R.piezas[i], antes = p.revisada ? faltanDe(p) : 0;
-    return H.pedirCantidad({titulo: '¿Cuántas faltan?', ayuda: nombrePieza(p)+' · deben venir '+p.esperadas, valor: antes || 1, min: p.revisada ? 0 : 1, boton: 'Listo'}).then(function(n){
+    return H.pedirCantidad({titulo: '¿Cuántas faltan?', ayuda: nombrePieza(p)+' · deben venir '+p.esperadas, valor: antes || null, min: p.revisada ? 0 : 1, boton: 'Listo'}).then(function(n){
       if(n==null) return;
       if(n > p.esperadas){ R.error = 'No pueden faltar más de las '+p.esperadas+' que deben venir.'; return; }
       var llegaron = p.esperadas - n, danadas = p.revisada ? (p.danadas||0) : 0, rep = p.revisada ? (p.reparables||0) : 0;
@@ -313,35 +328,41 @@
   }
 
   // ---------------------------------------------------------------- 3. Resumen y guardar
+  // Como una nota, con todo separado (pedido del usuario, 28-nov-2026; igual que Recibir contenedor)
+  function fila(n, titulo, abajo, rojo){
+    return '<div class="nota-fila"><span class="nota-n'+(rojo ? ' rojo' : '')+'">'+n+'</span><span class="nota-txt"><b>'+titulo+'</b>'+(abajo ? '<small>'+abajo+'</small>' : '')+'</span></div>';
+  }
   function pasoResumen(){
-    var s = I.resumenRevision(R.piezas);
-    var vDif = R.renglones.map(function(r, i){ return {r: r, c: contados(i)} }).filter(function(x){ return x.c!=null && x.c!==x.r.cantidad });
-    var html = '<div class="resumen">';
-    html += vDif.length
-      ? '<p style="margin:0 0 8px"><b>Vehículos que no coinciden:</b></p><ul style="margin:0 0 12px;padding-left:22px">'+vDif.map(function(x){
-          return '<li>'+esc(I.nombreModelo(x.r, E.cat))+': la hoja dice '+x.r.cantidad+', se contaron '+x.c+'</li>' }).join('')+'</ul>'
-      : '<p style="margin:0 0 12px">✓ Los vehículos coinciden con la hoja.</p>';
-    html += '<p style="margin:0 0 8px"><b>Por color:</b></p><ul style="margin:0 0 12px;padding-left:22px;list-style:none">'+R.renglones.map(function(r, i){
-      var cs = R.conteos[i] || [];
-      return '<li style="margin-bottom:4px">'+esc(I.nombreModelo(r, E.cat))+'<br>'+H.coloresHTML(cs.map(function(x){ return x.color_id }), cs)+'</li>';
-    }).join('')+'</ul>';
-    if(!R.piezas.length){
-      html += '<p style="margin:0 0 8px"><b>Daños:</b> '+esc(textoDanos())+'</p>'+
-        (R.danos.length ? '<ul style="margin:0 0 12px;padding-left:22px">'+R.danos.map(function(d){
-          return '<li>'+textoDano(d)+'</li>' }).join('')+'</ul>' : '');
-    }
+    var hoja = R.renglones.reduce(function(t, r){ return t + r.cantidad }, 0);
+    var cont = R.renglones.reduce(function(t, r, i){ return t + (contados(i)||0) }, 0);
+    var html = '<div class="nota">'+
+      '<div class="nota-cab"><span>Revisión del contenedor</span><b>'+esc(R.c.numero)+'</b></div>'+
+      '<div class="nota-datos">'+
+        '<div><span>Llegó el</span><b>'+esc(H.fechaLarga(R.c.llegada))+'</b></div>'+
+        '<div><span>Vehículos</span><b>'+cont+(cont!==hoja ? ' de '+hoja : '')+'</b></div>'+
+      '</div>';
+    html += '<div class="nota-tit">Vehículos</div><div class="nota-lista">'+R.renglones.map(function(r, i){
+      var cs = R.conteos[i] || [], c = contados(i);
+      return fila(c==null ? '—' : c, esc(I.nombreModelo(r, E.cat)),
+        H.coloresHTML(cs.map(function(x){ return x.color_id }), cs)+(c!=null && c!==r.cantidad ? '<span class="nota-aviso">La hoja dice '+r.cantidad+'</span>' : ''), c!=null && c!==r.cantidad);
+    }).join('')+'</div>';
     if(R.piezas.length){
-      var faltan = R.piezas.filter(function(p){ return p.revisada && p.llegaron < p.esperadas });
-      var sobran = R.piezas.filter(function(p){ return p.revisada && p.llegaron > p.esperadas });
-      var danadas = R.piezas.filter(function(p){ return p.revisada && p.danadas });
-      if(!faltan.length && !sobran.length && !danadas.length) html += '<p style="margin:0">✓ Las piezas coinciden y ninguna viene dañada.</p>';
-      if(faltan.length) html += '<p style="margin:0 0 4px"><b>Faltan:</b> '+faltan.map(function(p){ return (p.esperadas-p.llegaron)+' '+esc(nombrePieza(p)) }).join(', ')+'</p>';
-      if(sobran.length) html += '<p style="margin:0 0 4px"><b>Sobran:</b> '+sobran.map(function(p){ return (p.llegaron-p.esperadas)+' '+esc(nombrePieza(p)) }).join(', ')+'</p>';
-      if(danadas.length) html += '<p style="margin:0"><b>Dañadas:</b> '+danadas.map(function(p){
-        var rep = p.reparables||0, irr = p.danadas - rep;
-        return p.danadas+' '+esc(nombrePieza(p))+' ('+[rep ? rep+' reparable'+(rep===1 ? '' : 's') : '', irr ? irr+' irreparable'+(irr===1 ? '' : 's') : ''].filter(Boolean).join(', ')+')' }).join(', ')+'</p>';
-    } else if(R.sinLista.length){
-      html += '<p style="margin:0;color:var(--muted)">Las piezas se revisan cuando esté la lista de piezas de '+esc(R.sinLista.join(', '))+'.</p>';
+      var mal = R.piezas.filter(function(p){ return p.revisada && (p.llegaron!==p.esperadas || p.danadas) });
+      html += '<div class="nota-tit">Piezas</div>';
+      if(!mal.length) html += '<p class="nota-obs">✓ Todas las piezas coinciden y ninguna viene dañada.</p>';
+      else html += '<div class="nota-lista">'+mal.map(function(p){
+        var et = [], rep = p.reparables||0, irr = (p.danadas||0) - rep;
+        if(p.llegaron < p.esperadas) et.push('Faltan '+(p.esperadas - p.llegaron));
+        if(p.llegaron > p.esperadas) et.push('Sobran '+(p.llegaron - p.esperadas));
+        if(rep) et.push(rep+' reparable'+(rep===1 ? '' : 's'));
+        if(irr) et.push(irr+' irreparable'+(irr===1 ? '' : 's'));
+        return fila(p.llegaron, esc(nombrePieza(p)), 'Deben venir '+p.esperadas+' · <span class="nota-aviso">'+et.join(' · ')+'</span>', true);
+      }).join('')+'</div>';
+    } else {
+      html += '<div class="nota-tit">Daños</div>'+(R.danos.length
+        ? '<div class="nota-lista">'+R.danos.map(function(d){ return fila(d.cantidad, esc(nombreDefecto(d.defecto_id)), d.gravedad ? gravedadNombre(d.gravedad) : '', true) }).join('')+'</div>'
+        : '<p class="nota-obs">✓ No llegó nada dañado.</p>');
+      if(R.sinLista.length) html += '<p class="nota-obs" style="margin-top:12px;color:var(--muted)">Las piezas se revisan cuando esté la lista de piezas de '+esc(R.sinLista.join(', '))+'.</p>';
     }
     html += '</div>';
     if(R.soloVer){

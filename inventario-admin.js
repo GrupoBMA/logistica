@@ -248,7 +248,7 @@
       if(!libres.length){ errorArriba({message: cat.piezas.length ? 'Ya están todas las piezas en esta lista.' : 'Primero agrega piezas en el catálogo "Piezas".'}); return; }
       H.abrirLista({titulo: 'Pieza', grupos: [{opciones: libres.map(function(p){ return {valor: p.id, nombre: p.nombre, detalle: p.lleva_color ? 'Del color del vehículo' : ''} })}]}).then(function(pid){
         if(pid==null) return null;
-        return H.pedirCantidad({titulo: '¿Cuántas trae cada vehículo?', ayuda: I.porId(cat.piezas, pid).nombre, valor: 1}).then(function(n){
+        return H.pedirCantidad({titulo: '¿Cuántas trae cada vehículo?', ayuda: I.porId(cat.piezas, pid).nombre}).then(function(n){
           if(n==null) return;
           guardarCat('materiales', Object.assign({pieza_id: pid, cantidad: n}, C.destino));
         });
