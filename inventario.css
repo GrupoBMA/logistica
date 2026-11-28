@@ -514,6 +514,7 @@ svg.linea{display:block;width:100%;height:auto}
 .sil{width:80%;height:auto;fill:currentColor}
 .sil .h{fill:var(--hueco)}
 .tarjeta.sr-sospechoso > .sr-lado:nth-child(2) .cant{color:var(--neg)}
+.tarjeta.sr-gen.sr-sospechoso > .sr-lado:nth-child(3) .cant{color:var(--neg)}
 @media (max-width:1100px){
   .sr-cols{display:none}
   .tarjeta.sr-fila{grid-template-columns:1fr}

@@ -115,6 +115,8 @@
       var cols = {};
       g.pedidos.forEach(function(p){ (p.pide_colores || []).forEach(function(c){ cols[c.color] = (cols[c.color] || 0) + (+c.n || 0) }) });
       g.colores = Object.keys(cols).map(function(c){ return {color: c, n: cols[c]} }).sort(function(x, y){ return y.n - x.n });
+      // Solo si todas dijeron sus colores; a medias confunde (6 pedidos y solo 2 con color)
+      if(g.colores.reduce(function(a, c){ return a + c.n }, 0) !== g.total) g.colores = [];
     });
     return orden;
   }
