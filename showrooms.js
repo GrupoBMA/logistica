@@ -120,7 +120,16 @@
     });
     return orden;
   }
-  var ORDEN_G = {sospechoso: 0, noexiste: 1, bien: 2};
+  // "SUNL / MOTOCARRO / 200 cc" → tipo MOTOCARRO, 200 cc; lo eléctrico y lo que no dice cc va al final de su tipo
+  function categoria(p){
+    var c = String(p.categoria || '').split(' / ');
+    var cc = parseInt(c[2], 10);
+    return {tipo: (c[1] || '').toUpperCase(), cc: isNaN(cc) ? 9999 : cc};
+  }
+  var TIPOS = ['MOTOCARRO', 'MOTOTAXI', 'ATV', 'UTV', 'CROSS', 'GO KART'];
+  var NOMBRE_TIPO = {MOTOCARRO: 'Motocarros', MOTOTAXI: 'Mototaxis', ATV: 'ATV (cuatrimotos)', UTV: 'UTV', CROSS: 'Motos cross', 'GO KART': 'Go karts'};
+  function ordenTipo(t){ var i = TIPOS.indexOf(t); return i < 0 ? (t ? 50 : 99) : i }
+  function nombreTipo(t){ return NOMBRE_TIPO[t] || (t.charAt(0) + t.slice(1).toLowerCase()) }
   function renglonGeneral(g){
     var b = g.base, rollos = b.rollo ? 'Rollos' : '';
     var fig = window.Siluetas ? Siluetas.imagen(Siluetas.figura(g.pedidos.map(function(p){ return p.texto }).join(' ') + ' ' + (b.odoo || ''))) : '';
@@ -146,11 +155,19 @@
     var cab = '<div class="sr-cols"><span>Lo que pidieron las sucursales</span><span>Inventario en bodega</span><span>¿Alcanza?</span></div>';
     var grupos = juntar(pedidos);
     return MARCAS.map(function(mk){
-      var suyos = grupos.filter(function(g){ return marcaDe(g.base) === mk[0] })
-        .sort(function(a, b){ return ORDEN_G[a.nivel] - ORDEN_G[b.nivel] || (b.falta || 0) - (a.falta || 0) || b.total - a.total });
+      var suyos = grupos.filter(function(g){ return marcaDe(g.base) === mk[0] });
       if(!suyos.length) return '';
-      return '<section class="sr-marca"><h2 class="sr-marca-t">' + esc(mk[1]) + '<span>' + suyos.length + '</span></h2>' + cab +
-        '<div class="tarjetas">' + suyos.map(renglonGeneral).join('') + '</div></section>';
+      // Por categoría de Odoo (pedido del usuario, 28-nov-2026): Motocarro, Mototaxi, ATV…; dentro, de menos a más cc
+      var cats = [];
+      suyos.forEach(function(g){ var c = categoria(g.base); if(cats.indexOf(c.tipo) < 0) cats.push(c.tipo) });
+      cats.sort(function(a, b){ return ordenTipo(a) - ordenTipo(b) || a.localeCompare(b, 'es') });
+      var cuerpo = cats.map(function(t){
+        var deTipo = suyos.filter(function(g){ return categoria(g.base).tipo === t })
+          .sort(function(a, b){ return categoria(a.base).cc - categoria(b.base).cc || a.nombre.localeCompare(b.nombre, 'es') });
+        return (cats.length > 1 && t ? '<h3 class="sr-cat-t">' + esc(nombreTipo(t)) + '</h3>' : '') +
+          '<div class="tarjetas">' + deTipo.map(renglonGeneral).join('') + '</div>';
+      }).join('');
+      return '<section class="sr-marca"><h2 class="sr-marca-t">' + esc(mk[1]) + '<span>' + suyos.length + '</span></h2>' + cab + cuerpo + '</section>';
     }).join('');
   }
 

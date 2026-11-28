@@ -1,5 +1,6 @@
--- Showroom general (28-nov-2026, pedido del usuario): inv_showrooms también regresa incluye, excluye y m2_rollo
--- de cada pedido, para que la app junte los pedidos de todas las sucursales que cuentan los mismos productos de Odoo.
+-- Showroom general (28-nov-2026, pedido del usuario): inv_showrooms también regresa incluye, excluye y m2_rollo de cada
+-- pedido (para juntar los de todas las sucursales que cuentan los mismos productos) y la categoría de Odoo completa
+-- ("SUNL / MOTOCARRO / 200 cc"; la marca es su primera parte), para acomodarlos por categoría.
 
 create or replace function public.inv_showrooms() returns jsonb
 language plpgsql stable security definer set search_path to '' as $$
@@ -20,7 +21,7 @@ begin
         'vendio', round(coalesce(v.vendio, 0) / coalesce(p.m2_rollo, 1), 1),
         'colores', case when p.m2_rollo is null then coalesce(x.colores, '[]') else '[]' end,
         'pide_colores', p.pide_colores,
-        'marca', mc.marca,
+        'marca', split_part(mc.categoria, ' / ', 1), 'categoria', mc.categoria,
         'bodega', round(coalesce(b.hay, 0) / coalesce(p.m2_rollo, 1), 1),
         'bodega1', round(coalesce(b.b1, 0) / coalesce(p.m2_rollo, 1), 1),
         'bodega2', round(coalesce(b.b2, 0) / coalesce(p.m2_rollo, 1), 1),
@@ -56,10 +57,10 @@ begin
           and pr.codigo like any (p.incluye) and not (pr.codigo like any (p.excluye))
       ) v on true
       left join lateral (
-        select split_part(pr.categoria, ' / ', 1) marca
+        select pr.categoria
         from bma.odoo_productos pr
         where pr.categoria is not null and pr.codigo like any (p.incluye) and not (pr.codigo like any (p.excluye))
-        group by 1 order by count(*) desc limit 1
+        group by 1 order by count(*) desc, 1 limit 1
       ) mc on true
     ), '[]'));
 end $$;
