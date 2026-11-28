@@ -14,6 +14,7 @@
   // Siglas de cada sucursal (las claves de Administración); en Odoo Guadalajara es el almacén "Washington"
   var SIGLAS = {'S-WAS': 'GDL', 'S-MOR': 'MLM'};
   var NOMBRE = {'S-WAS': 'Guadalajara'};
+  var ICO_TODAS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>';
   var vista = null, ultimo = null, raiz = null;
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';' }) }
@@ -21,6 +22,7 @@
   function siglas(alm){ return SIGLAS[alm] || String(alm).replace(/^S-/, '') }
   function nombreSuc(datos, alm){ return NOMBRE[alm] || ((datos.almacenes || {})[alm] || alm).split(' - ')[0] }
   function cuadro(alm){ return '<span class="suc-sig" aria-hidden="true">' + esc(siglas(alm)) + '</span>' }
+  function cuadroChico(alm){ return '<span class="suc-sig chico" aria-hidden="true">' + esc(siglas(alm)) + '</span>' }
 
   function punto(color){
     var c = window.Siluetas ? Siluetas.muestraColor(color) : [];
@@ -35,6 +37,11 @@
       return '<li><b>' + num(c.n) + '</b>' + punto(c.color) + '<span>' + esc(c.color) + '</span></li>';
     }).join('') + '</ul>';
   }
+  /* El número ya va en grande a la izquierda: se quita del texto ("15 mini ATV" → "Mini ATV"; pedido del usuario, 28-nov-2026) */
+  function sinCantidad(p){
+    var t = String(p.texto || '').replace(/^\s*(\d+)\s+(rollos?\s+(de\s+)?)?/i, function(m, n){ return +n === +p.cantidad ? '' : m });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
   function lado(cant, titulo, sub, cols, extra){
     return '<div class="sr-lado"><div class="sr-arr"><span class="cant">' + cant + '</span>' +
       '<span class="txt">' + (titulo ? '<b>' + titulo + '</b>' : '') + (sub ? '<small>' + sub + '</small>' : '') + '</span>' +
@@ -47,10 +54,11 @@
     var nv = NIVEL[p.nivel], rollos = p.rollo ? 'Rollos' : '';
     var fig = window.Siluetas ? Siluetas.imagen(Siluetas.figura(p.texto + ' ' + (p.odoo || ''))) : '';
     // Si ya trae los colores aparte, el texto va sin el paréntesis de colores
-    var texto = (p.pide_colores || []).length ? p.texto.replace(/\s*\([^()]*\)\s*$/, '') : p.texto;
+    var texto = sinCantidad(p);
+    if((p.pide_colores || []).length) texto = texto.replace(/\s*\([^()]*\)\s*$/, '');
     var pidio = '<div class="sr-lado sr-pidio">' + (conSuc ? cuadro(p.almacen) : '') + fig +
       '<div class="sr-pidio-c">' + lado(p.cantidad == null ? '–' : esc(p.cantidad), esc(texto),
-        [conSuc ? esc(p.suc) : '', p.cantidad == null ? 'No dijo cuántas' : ''].filter(Boolean).join(' · '), p.pide_colores) + '</div></div>';
+        [conSuc ? esc(p.suc) : '', rollos, p.cantidad == null ? 'No dijo cuántas' : ''].filter(Boolean).join(' · '), p.pide_colores) + '</div></div>';
     var suc = p.existe
       ? lado(num(p.hay), esc(p.odoo), [rollos, 'Vendió ' + num(p.vendio) + ' en 30 días'].filter(Boolean).join(' · '), p.colores,
           '<span class="etq ' + nv.etq + '">' + nv.nombre + '</span>')
@@ -79,6 +87,71 @@
     }).join('');
   }
 
+  /* Showroom general (pedido del usuario, 28-nov-2026): lo que pidieron todas las sucursales junto, por producto de Odoo,
+     contra lo que hay en las bodegas. Se juntan los pedidos que cuentan los mismos productos (incluye, excluye y rollo). */
+  function juntar(pedidos){
+    var grupos = {}, orden = [];
+    pedidos.forEach(function(p){
+      var k = p.existe ? JSON.stringify([(p.incluye || []).slice().sort(), (p.excluye || []).slice().sort(), p.m2_rollo || null])
+        : 'x|' + sinCantidad(p).toLowerCase();
+      var g = grupos[k];
+      if(!g){
+        g = grupos[k] = {nombre: p.existe ? p.odoo : sinCantidad(p), base: p, pedidos: [], total: 0, sinCant: 0};
+        orden.push(g);
+      }
+      g.pedidos.push(p);
+      if(p.cantidad == null) g.sinCant++; else g.total += +p.cantidad;
+    });
+    orden.forEach(function(g){
+      var b = g.base;
+      g.falta = b.existe ? Math.max(0, g.total - (+b.bodega || 0)) : null;
+      g.nivel = !b.existe ? 'noexiste' : g.falta > 0 ? 'sospechoso' : 'bien';
+      // Por sucursal, de la que más pidió a la que menos
+      var porSuc = {};
+      g.pedidos.forEach(function(p){ porSuc[p.almacen] = (porSuc[p.almacen] || 0) + (+p.cantidad || 0) });
+      g.sucs = Object.keys(porSuc).map(function(a){ return {almacen: a, n: porSuc[a], suc: g.pedidos.filter(function(p){ return p.almacen === a })[0].suc} })
+        .sort(function(x, y){ return y.n - x.n || x.suc.localeCompare(y.suc, 'es') });
+      // Lo que pidieron por color, cuando las sucursales lo dijeron
+      var cols = {};
+      g.pedidos.forEach(function(p){ (p.pide_colores || []).forEach(function(c){ cols[c.color] = (cols[c.color] || 0) + (+c.n || 0) }) });
+      g.colores = Object.keys(cols).map(function(c){ return {color: c, n: cols[c]} }).sort(function(x, y){ return y.n - x.n });
+    });
+    return orden;
+  }
+  var ORDEN_G = {sospechoso: 0, noexiste: 1, bien: 2};
+  function renglonGeneral(g){
+    var b = g.base, rollos = b.rollo ? 'Rollos' : '';
+    var fig = window.Siluetas ? Siluetas.imagen(Siluetas.figura(g.pedidos.map(function(p){ return p.texto }).join(' ') + ' ' + (b.odoo || ''))) : '';
+    // Una fila por sucursal con su número, como los colores: "10 [AGS] Aguascalientes"
+    var sucs = '<ul class="sr-colores sr-sucs">' + g.sucs.map(function(x){
+      return '<li><b>' + num(x.n) + '</b>' + cuadroChico(x.almacen) + '<span>' + esc(x.suc) + '</span></li>';
+    }).join('') + '</ul>';
+    var sub = [rollos, g.sucs.length === 1 ? '1 sucursal' : g.sucs.length + ' sucursales',
+      g.sinCant ? (g.sinCant === 1 ? '1 no dijo cuántas' : g.sinCant + ' no dijeron cuántas') : ''].filter(Boolean).join(' · ');
+    var pidio = '<div class="sr-lado sr-pidio">' + fig + '<div class="sr-pidio-c">' +
+      lado(num(g.total), esc(g.nombre), sub, g.colores) + sucs + '</div></div>';
+    var bod = b.existe
+      ? lado(num(b.bodega), '', [rollos, 'Bodega 1: ' + num(b.bodega1), 'Bodega 2: ' + num(b.bodega2)].filter(Boolean).join(' · '), b.bodega_colores)
+      : lado('–', '', 'No está en Odoo');
+    var etq = g.nivel === 'noexiste' ? '<span class="etq anul">No hay en Odoo</span>'
+      : g.falta > 0 ? '<span class="etq rojo">No alcanza</span>' : '<span class="etq ok">Alcanza</span>';
+    var dif = !b.existe ? lado('–', '', '', null, etq)
+      : g.falta > 0 ? lado(num(g.falta), 'Faltan en bodega', '', null, etq)
+      : lado(num((+b.bodega || 0) - g.total), 'Sobran en bodega', '', null, etq);
+    return '<div class="tarjeta sr-fila sr-gen sr-' + g.nivel + '">' + pidio + bod + dif + '</div>';
+  }
+  function tablaGeneral(pedidos){
+    var cab = '<div class="sr-cols"><span>Lo que pidieron las sucursales</span><span>Inventario en bodega</span><span>¿Alcanza?</span></div>';
+    var grupos = juntar(pedidos);
+    return MARCAS.map(function(mk){
+      var suyos = grupos.filter(function(g){ return marcaDe(g.base) === mk[0] })
+        .sort(function(a, b){ return ORDEN_G[a.nivel] - ORDEN_G[b.nivel] || (b.falta || 0) - (a.falta || 0) || b.total - a.total });
+      if(!suyos.length) return '';
+      return '<section class="sr-marca"><h2 class="sr-marca-t">' + esc(mk[1]) + '<span>' + suyos.length + '</span></h2>' + cab +
+        '<div class="tarjetas">' + suyos.map(renglonGeneral).join('') + '</div></section>';
+    }).join('');
+  }
+
   function pintar(){
     var datos = ultimo, m = raiz;
     var pedidos = (datos.pedidos || []).map(function(p){
@@ -95,14 +168,16 @@
       var suyos = pedidos.filter(function(p){ return p.almacen === alm })
         .sort(function(a, b){ return ORDEN[a.nivel] - ORDEN[b.nivel] });
       return {id: alm, nombre: nombreSuc(datos, alm), ico: cuadro(alm), n: cuenta(suyos), contenido: function(){ return tabla(suyos, false) }};
-    }).concat([{id: 'top', nombre: 'Lo más sospechoso', ico: '<span class="suc-sig alerta" aria-hidden="true">!</span>', n: top.length, contenido: function(){
+    }).concat([{id: 'general', nombre: 'Showroom general', ico: '<span class="suc-sig" aria-hidden="true">' + ICO_TODAS + '</span>',
+      n: juntar(pedidos).filter(function(g){ return g.nivel === 'sospechoso' }).length, contenido: function(){ return tablaGeneral(pedidos) }
+    }, {id: 'top', nombre: 'Lo más sospechoso', ico: '<span class="suc-sig alerta" aria-hidden="true">!</span>', n: top.length, contenido: function(){
       return top.length ? tabla(top, true) : '<div class="inv-vacio"><b>Nada sospechoso</b></div>';
     }}]);
     var v = lista.filter(function(x){ return x.id === vista })[0] || lista[0];
     vista = v.id;
     var copia = datos.copia ? new Date(datos.copia).toLocaleString('es-MX', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}) : '';
     m.innerHTML = '<div class="inv-vistas sr-pantalla"><nav class="vistas-menu" aria-label="Sucursales">' + lista.map(function(x){
-        return '<button type="button" class="vista' + (x.id === v.id ? ' on' : '') + (x.id === 'top' ? ' sr-top' : '') + '" data-sr="' + esc(x.id) + '">' + x.ico + '<span>' + esc(x.nombre) + '</span>' +
+        return '<button type="button" class="vista' + (x.id === v.id ? ' on' : '') + (x.id === 'general' ? ' sr-top' : '') + '" data-sr="' + esc(x.id) + '">' + x.ico + '<span>' + esc(x.nombre) + '</span>' +
           '<b class="' + (x.n ? 'rojo' : '') + '">' + x.n + '</b></button>';
       }).join('') + (copia ? '<p class="sr-copia">Odoo al ' + esc(copia) + '</p>' : '') +
       '</nav><section class="vistas-cont">' + v.contenido() + '</section></div>';
