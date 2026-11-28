@@ -77,13 +77,29 @@
     if(!m && /melamin/i.test(p.texto + ' ' + (p.odoo || ''))) m = 'MELAMINA';
     return MARCAS.some(function(x){ return x[0] === m }) ? m : '';
   }
+  /* Por categoría de Odoo (pedido del usuario, 28-nov-2026): Motocarros, Mototaxis, ATV…, cada una con su subtítulo
+     (sin subtítulo si solo hay una) y de menos a más cc */
+  function porCategoria(items, baseDe, nombreDe, pintarUno){
+    var cats = [];
+    items.forEach(function(x){ var t = categoria(baseDe(x)).tipo; if(cats.indexOf(t) < 0) cats.push(t) });
+    cats.sort(function(a, b){ return ordenTipo(a) - ordenTipo(b) || a.localeCompare(b, 'es') });
+    return cats.map(function(t){
+      var deTipo = items.filter(function(x){ return categoria(baseDe(x)).tipo === t })
+        .sort(function(a, b){ return categoria(baseDe(a)).cc - categoria(baseDe(b)).cc || nombreDe(a).localeCompare(nombreDe(b), 'es') });
+      return (cats.length > 1 && t ? '<h3 class="sr-cat-t">' + esc(nombreTipo(t)) + '</h3>' : '') +
+        '<div class="tarjetas">' + deTipo.map(pintarUno).join('') + '</div>';
+    }).join('');
+  }
   function tabla(lista, conSuc){
     var cab = '<div class="sr-cols"><span>Lo que pidió</span><span>Inventario de la sucursal en Odoo</span><span>Inventario en bodega</span></div>';
     return MARCAS.map(function(mk){
       var suyos = lista.filter(function(p){ return marcaDe(p) === mk[0] });
       if(!suyos.length) return '';
-      return '<section class="sr-marca"><h2 class="sr-marca-t">' + esc(mk[1]) + '<span>' + suyos.length + '</span></h2>' + cab +
-        '<div class="tarjetas">' + suyos.map(function(p){ return renglon(p, conSuc) }).join('') + '</div></section>';
+      // En cada sucursal, por categoría como en el general (pedido del usuario, 28-nov-2026); "Lo más sospechoso" sigue
+      // de lo más a lo menos sospechoso
+      var cuerpo = conSuc ? '<div class="tarjetas">' + suyos.map(function(p){ return renglon(p, true) }).join('') + '</div>'
+        : porCategoria(suyos, function(p){ return p }, function(p){ return sinCantidad(p) }, function(p){ return renglon(p, false) });
+      return '<section class="sr-marca"><h2 class="sr-marca-t">' + esc(mk[1]) + '<span>' + suyos.length + '</span></h2>' + cab + cuerpo + '</section>';
     }).join('');
   }
 
@@ -157,16 +173,7 @@
     return MARCAS.map(function(mk){
       var suyos = grupos.filter(function(g){ return marcaDe(g.base) === mk[0] });
       if(!suyos.length) return '';
-      // Por categoría de Odoo (pedido del usuario, 28-nov-2026): Motocarro, Mototaxi, ATV…; dentro, de menos a más cc
-      var cats = [];
-      suyos.forEach(function(g){ var c = categoria(g.base); if(cats.indexOf(c.tipo) < 0) cats.push(c.tipo) });
-      cats.sort(function(a, b){ return ordenTipo(a) - ordenTipo(b) || a.localeCompare(b, 'es') });
-      var cuerpo = cats.map(function(t){
-        var deTipo = suyos.filter(function(g){ return categoria(g.base).tipo === t })
-          .sort(function(a, b){ return categoria(a.base).cc - categoria(b.base).cc || a.nombre.localeCompare(b.nombre, 'es') });
-        return (cats.length > 1 && t ? '<h3 class="sr-cat-t">' + esc(nombreTipo(t)) + '</h3>' : '') +
-          '<div class="tarjetas">' + deTipo.map(renglonGeneral).join('') + '</div>';
-      }).join('');
+      var cuerpo = porCategoria(suyos, function(g){ return g.base }, function(g){ return g.nombre }, renglonGeneral);
       return '<section class="sr-marca"><h2 class="sr-marca-t">' + esc(mk[1]) + '<span>' + suyos.length + '</span></h2>' + cab + cuerpo + '</section>';
     }).join('');
   }
