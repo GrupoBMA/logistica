@@ -577,3 +577,12 @@ svg.linea{display:block;width:100%;height:auto}
 .tc-pop button{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;text-align:left;font-size:16px;color:var(--text);cursor:pointer}
 .tc-pop button:hover,.tc-pop button:focus-visible{background:var(--raised)}
 .tc-pop button.peligro{color:var(--neg)}
+/* Showrooms en computadora: pantalla fija; el menú de sucursales y el contenido se deslizan cada uno (30-nov-2026) */
+@media (min-width:901px){
+  .sr-pantalla{height:var(--sr-alto,auto);align-items:stretch}
+  .app:has(.sr-pantalla){padding-bottom:16px} /* sin el espacio de abajo, para que la página no se deslice */
+  .sr-pantalla .vistas-menu{position:static;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+  .sr-pantalla .vistas-cont{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:8px}
+  .sr-pantalla .vista{min-height:42px;padding:5px 10px}
+  .sr-pantalla .suc-sig{width:32px;height:32px}
+}

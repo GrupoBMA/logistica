@@ -221,7 +221,16 @@
     }).join('');
   }
 
+  // Pantalla fija en computadora (pedido del usuario, 30-nov-2026): mide lo que queda de la ventana y el menú de
+  // sucursales y el contenido se deslizan cada uno por su lado, para ver todas las sucursales sin bajar la página
+  function ajustar(){
+    var p = raiz && raiz.querySelector('.sr-pantalla'); if(!p) return;
+    if(innerWidth <= 900){ p.style.removeProperty('--sr-alto'); return; }
+    var arriba = p.getBoundingClientRect().top + window.scrollY;
+    p.style.setProperty('--sr-alto', Math.max(360, innerHeight - arriba - 16) + 'px');
+  }
   function pintar(){
+    var menu = raiz.querySelector('.vistas-menu'), bajado = menu ? menu.scrollTop : 0; // el menú se queda donde iba
     var datos = ultimo, m = raiz;
     var pedidos = (datos.pedidos || []).map(function(p){
       p.nivel = Inventario.nivelShowroom(p); p.suc = nombreSuc(datos, p.almacen); return p;
@@ -251,12 +260,15 @@
         return '<button type="button" class="vista' + (x.id === v.id ? ' on' : '') + (x.id === 'general' ? ' sr-gen' : x.id === 'top' ? ' sr-top' : '') + '" data-sr="' + esc(x.id) + '">' + x.ico + '<span>' + esc(x.nombre) + '</span></button>';
       }).join('') + (copia ? '<p class="sr-copia">Odoo al ' + esc(copia) + '</p>' : '') +
       '</nav><section class="vistas-cont">' + v.contenido() + '</section></div>';
+    ajustar(); // primero el alto, si no el menú todavía no se desliza y no se puede dejar donde iba
+    var nuevo = raiz.querySelector('.vistas-menu'); if(nuevo) nuevo.scrollTop = bajado;
   }
 
   function abrir(contenedor, sb){
     raiz = contenedor; raiz.hidden = false;
     if(!raiz.dataset.listo){
       raiz.dataset.listo = '1';
+      addEventListener('resize', function(){ if(!raiz.hidden) ajustar() });
       raiz.addEventListener('click', function(e){
         var b = e.target.closest('[data-sr]'); if(!b || !ultimo) return;
         vista = b.dataset.sr; pintar(); window.scrollTo({top: 0});
