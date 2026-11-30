@@ -80,13 +80,13 @@
   // Plegado por omisión, para que el mapa y las pantallas tengan más espacio; se recuerda en el navegador
   function menuChico(){ try { return localStorage.getItem('logistica.menuChico')!=='0' } catch(e){ return true } }
   function sinMenu(){ return E.rol==='bodega' && !!(H.mapaCabe && H.mapaCabe()) }
-  // Para las bodegas, su nombre y "Salir" van en la barra de arriba (ya no hay menú donde ponerlos)
+  // Para las bodegas, su nombre va en la barra de arriba (ya no hay menú donde ponerlo). "Salir" se quitó el 30-nov-2026:
+  // ahora se cierra sesión desde el círculo de la cuenta, junto al logo (cuenta.js)
   function barraBodega(){
     var bar = document.querySelector('header.bar'), x = document.querySelector('.inv-bar-bodega');
     if(E.rol!=='bodega' || !bar){ if(x) x.remove(); return; }
     if(!x){ x = document.createElement('div'); x.className = 'inv-bar-bodega'; bar.appendChild(x); }
-    x.innerHTML = '<span>'+esc(nombreBodega(E.bodega))+'</span><button type="button">Salir</button>';
-    q('button', x).onclick = function(){ if(E.salir) E.salir(); };
+    x.innerHTML = '<span>'+esc(nombreBodega(E.bodega))+'</span>';
   }
   function secciones(){ return SECCIONES.filter(function(s){ return s.roles.indexOf(E.rol) > -1 && (!s.solo || E.sesion && E.sesion[s.solo]) }) }
 

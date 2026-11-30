@@ -490,7 +490,6 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
       <button type="button" id="conectar" hidden>Conectar con Google</button>
       <button type="button" id="actualizar">Volver a leer el Drive</button>
       <span id="cuentaG"></span>
-      <button type="button" class="salir" id="salir">Salir</button>
     </div>
   </nav>
 
@@ -527,7 +526,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="logica.js?v=20261112-bodega1"></script>
 <script src="inventario-logica.js?v=20261128-b2"></script>
-<script src="inventario.js?v=20261128-b2"></script>
+<script src="inventario.js?v=20261130-a"></script>
 <script src="inventario-iconos.js?v=20261123-a"></script>
 <script src="inventario-contenedores.js?v=20261128-b3"></script>
 <script src="inventario-revision.js?v=20261128-b3"></script>
@@ -538,6 +537,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 <script src="inventario-mapa.js?v=20261128-b3"></script>
 <script src="siluetas.js?v=20261128-m"></script>
 <script src="showrooms.js?v=20261130-c"></script>
+<script src="cuenta.js?v=20261130-a"></script>
 <script>
 (function(){
   // Regreso de Google ("Conectar con Google"): la función logistica-google manda aquí ?google=ok|error&msg=
@@ -1199,8 +1199,8 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
       $('lPass').value = ''; entrar();
     });
   });
-  $('salir').addEventListener('click', salir);
   function salir(){
+    Cuenta.quitar();
     sb.auth.signOut().then(function(){
       TODAS=[]; cerrar(); if(window.InventarioApp) InventarioApp.cerrar(); if(window.Showrooms) Showrooms.cerrar(); verShowrooms(false); $('tabInv').hidden = true;
       document.body.classList.remove('modo-bodega','en-inventario'); $('inv').hidden = true; st.tab = 'ventas';
@@ -1212,14 +1212,24 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     sb.rpc('inv_sesion').then(function(r){
       if(r.error){
         if(r.error.code==='42501'){ sb.auth.signOut(); sesionVisible(false); $('lErr').textContent='Esta cuenta no tiene acceso a Logística.'; return; }
-        leerDrive(); return;
+        ponerCuenta({}); leerDrive(); return;
       }
       var s = r.data || {};
+      ponerCuenta(s);
       if(s.rol==='bodega'){
         document.body.classList.add('modo-bodega'); sesionVisible(true); abrirInventario(s); return;
       }
       verShowrooms(!!s.ve_showrooms); $('tabInv').hidden = !s.ve_inventario;
       leerDrive();
+    });
+  }
+  // Círculo de la cuenta junto al logo (30-nov-2026, como el de Google): quién entró y "Cerrar sesión" (ya no hay "Salir")
+  function ponerCuenta(s){
+    sb.auth.getSession().then(function(r){
+      var correo = (r.data && r.data.session && r.data.session.user.email) || '', u = correo.split('@')[0];
+      var nombre = u==='grupobma' ? 'Grupo BMA' : /^bodega\d+$/.test(u) ? 'Bodega '+u.slice(6) : u.charAt(0).toUpperCase()+u.slice(1);
+      var tipo = s.rol==='admin' ? 'Administrador' : s.rol==='bodega' ? 'Bodega' : 'Solo consulta';
+      Cuenta.poner(document.querySelector('header.bar .brand'), {nombre: nombre || 'Cuenta', detalle: (u ? u+' · ' : '')+tipo, salir: salir});
     });
   }
   function verShowrooms(si){ $('tabSr').hidden = !si; }
