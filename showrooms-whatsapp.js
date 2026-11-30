@@ -81,6 +81,25 @@
     });
     return yy - y;
   }
+  /* Íconos de vehículo en la imagen (pedido del usuario, 30-nov-2026): las mismas siluetas de la app (siluetas.js),
+     azules sobre su cuadrito azul claro. Se cargan al abrir la pregunta, para que al compartir ya estén listos. */
+  var AZUL = '#1d5fbf', HUECO = '#e5edf8', ICO_W = 72, ICO_H = 45, ICO_ESP = 86;
+  function figuraDe(p){ return window.Siluetas ? Siluetas.figura(p.texto + ' ' + (p.odoo || '')) : '' }
+  function cargarIconos(o){
+    var figs = {};
+    o.pedidos.forEach(function(p){ var f = figuraDe(p); if(f) figs[f] = true });
+    return Promise.all(Object.keys(figs).map(function(f){
+      var m = /<svg[^>]*>([\s\S]*)<\/svg>/.exec(Siluetas.imagen(f));
+      if(!m) return null;
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="256" height="160"><style>.h{fill:' + HUECO + '}</style>' +
+        '<g fill="' + AZUL + '" color="' + AZUL + '">' + m[1].replace(/var\(--hueco\)/g, HUECO) + '</g></svg>';
+      return new Promise(function(res){
+        var img = new Image();
+        img.onload = function(){ res([f, img]) }; img.onerror = function(){ res(null) };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      });
+    })).then(function(l){ var r = {}; l.forEach(function(x){ if(x) r[x[0]] = x[1] }); return r });
+  }
   function filas(o){
     var r = [];
     o.marcas.forEach(function(m){
@@ -90,6 +109,7 @@
       suyos.forEach(function(p){
         var falta = p.existe && p.cantidad != null && +p.cantidad > (+p.bodega || 0);
         r.push({
+          fig: figuraDe(p),
           izq: {n: p.cantidad == null ? '–' : num(p.cantidad), titulo: p.textoCorto + (p.rollo ? ' (rollos)' : ''), colores: p.pide_colores},
           der: p.existe
             ? {n: num(p.bodega), titulo: p.rollo ? 'rollos en bodega' : 'en bodega', sub: 'Bodega 1: ' + num(p.bodega1) + ' · Bodega 2: ' + num(p.bodega2),
@@ -100,12 +120,13 @@
     });
     return r;
   }
-  function imagen(o){
+  function imagen(o, iconos){
+    iconos = iconos || {};
     var medir = document.createElement('canvas').getContext('2d');
-    var rs = filas(o), anchoIzq = COL - PAD - 24, anchoDer = W - COL - PAD - 8;
+    var rs = filas(o), anchoIzq = COL - PAD - 24 - ICO_ESP, anchoDer = W - COL - PAD - 8;
     var alto = PAD + 40 + 30 + 24 + 52;
     rs.forEach(function(r){
-      r.h = r.marca ? 58 : Math.max(lado(medir, 0, 0, anchoIzq, r.izq, false), lado(medir, 0, 0, anchoDer, r.der, false)) + 28;
+      r.h = r.marca ? 58 : Math.max(ICO_H, lado(medir, 0, 0, anchoIzq, r.izq, false), lado(medir, 0, 0, anchoDer, r.der, false)) + 28;
       alto += r.h;
     });
     alto += 50;
@@ -125,7 +146,9 @@
       if(r.marca){
         ctx.fillStyle = C.texto; ctx.font = '700 22px ' + F; ctx.fillText(r.marca, PAD, y + 18);
       } else {
-        lado(ctx, PAD, y, anchoIzq, r.izq, true);
+        var ico = iconos[r.fig];
+        if(ico){ ctx.fillStyle = HUECO; redondo(ctx, PAD, y - 4, ICO_W, ICO_H, 10); ctx.fill(); ctx.drawImage(ico, PAD + 6, y - 4 + 3, ICO_W - 12, ICO_H - 6) }
+        lado(ctx, PAD + ICO_ESP, y, anchoIzq, r.izq, true);
         lado(ctx, COL + 8, y, anchoDer, r.der, true);
         ctx.strokeStyle = C.linea; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(COL - 8, y - 4); ctx.lineTo(COL - 8, y + r.h - 20); ctx.stroke();
@@ -147,11 +170,11 @@
     var a = document.createElement('div'); a.className = 'srw-aviso'; a.textContent = t; document.body.appendChild(a);
     setTimeout(function(){ a.remove() }, 4000);
   }
-  function compartir(o, conTexto){
+  function compartir(o, conTexto, iconos){
     var texto = conTexto ? mensaje(o) : '';
     var listo = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    listo.then(function(){
-      var cv; try { cv = imagen(o) } catch(e){ console.error(e); aviso('No se pudo armar la imagen'); return }
+    Promise.all([listo, iconos || cargarIconos(o)]).then(function(r){
+      var cv; try { cv = imagen(o, r[1]) } catch(e){ console.error(e); aviso('No se pudo armar la imagen'); return }
       cv.toBlob(function(blob){
         if(!blob){ aviso('No se pudo armar la imagen'); return }
         var f; try { f = new File([blob], 'Showroom ' + o.sucursal + '.png', {type: 'image/png'}) } catch(e){}
@@ -167,6 +190,7 @@
     });
   }
   function mandar(o){
+    var iconos = cargarIconos(o); // ya cargados cuando se pique Sí o No
     var fondo = document.createElement('div'); fondo.className = 'srw-fondo';
     fondo.innerHTML = '<div class="srw-caja" role="dialog" aria-label="Mandar por WhatsApp"><h3>¿Mandar con este mensaje?</h3>' +
       '<pre class="srw-msg">' + esc(mensaje(o)) + '</pre>' +
@@ -175,12 +199,12 @@
     function tecla(e){ if(e.key === 'Escape') cerrar() }
     fondo.addEventListener('click', function(e){
       if(e.target === fondo){ cerrar(); return }
-      if(e.target.closest('.srw-si')){ cerrar(); compartir(o, true) }
-      else if(e.target.closest('.srw-no')){ cerrar(); compartir(o, false) }
+      if(e.target.closest('.srw-si')){ cerrar(); compartir(o, true, iconos) }
+      else if(e.target.closest('.srw-no')){ cerrar(); compartir(o, false, iconos) }
     });
     document.addEventListener('keydown', tecla);
     document.body.appendChild(fondo);
     fondo.querySelector('.srw-si').focus();
   }
-  window.ShowroomWA = {mandar: mandar, mensaje: mensaje, imagen: imagen};
+  window.ShowroomWA = {mandar: mandar, mensaje: mensaje, imagen: imagen, cargarIconos: cargarIconos};
 })();
