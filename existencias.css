@@ -272,3 +272,9 @@
 #ex .od-act{border:0;border-radius:12px;background:var(--surface);color:var(--text);padding:0 16px;font-size:14px;font-weight:500;box-shadow:var(--shadow)}
 #ex .od-act:disabled{cursor:default;color:var(--text2)}
 @media(hover:hover){#ex .od-act:not(:disabled):hover{background:var(--surface2)}}
+/* Sucursales y bodegas por separado, cada una con su título */
+#ex .ex-sec{margin:22px 4px 10px;font-size:15px;font-weight:600;color:var(--text2)}
+#ex #od-cuerpo>.ex-sec:first-child{margin-top:6px}
+/* Modelos de una familia: la cantidad en su columna, separada del nombre por una línea */
+#ex .od-modelo-cab{grid-template-columns:52px minmax(0,1fr) 18px;gap:0 14px}
+#ex .od-modelo-cab>.num{align-self:stretch;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;border-right:1px solid var(--border)}

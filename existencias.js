@@ -499,9 +499,12 @@
       var h = barra({buscar: true, dia: true}) + '<div id="od-res" hidden></div><div id="od-cuerpo">';
       if (!resumen.almacenes.length) h += '<p class="vacio">Todavía no hay copia de Odoo.</p>';
       h += antesDeLaCopia();
-      h += '<div class="od-casillas">' + resumen.almacenes.map(casilla).join('') + '</div></div>';
+      // Sucursales arriba y bodegas abajo, cada una con su título (pedido del usuario, 30-nov-2026)
+      var grupo = function (tit, l) { return l.length ? '<h3 class="ex-sec">' + tit + '</h3><div class="od-casillas">' + l.map(casilla).join('') + '</div>' : ''; };
+      h += grupo('Sucursales', resumen.almacenes.filter(function (a) { return !a.bodega; })) +
+        grupo('Bodegas', resumen.almacenes.filter(function (a) { return a.bodega; })) + '</div>';
       cont().innerHTML = h; enganchar();
-      cont().querySelector('.od-casillas').onclick = function (e) {
+      $('od-cuerpo').onclick = function (e) {
         var b = e.target.closest('[data-alm]'); if (!b) return;
         st.alm = b.dataset.alm; st.fam = null; st.clase = 'vehiculos'; st.abiertos = {};
         try { history.pushState({op: st.op, odAlm: st.alm}, ''); } catch (x) {}
