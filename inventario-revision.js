@@ -391,7 +391,7 @@
         var num = R.c.numero, id = R.id;
         H.avisar('Revisión del contenedor '+num+' guardada. Sus vehículos y piezas ya están en el inventario.');
         H.marcarNuevo('vehiculos'); H.marcarNuevo('piezas');
-        R = null; H.abrirFicha(id);
+        R = null; if(!(H.cerrarVentana && H.cerrarVentana())) H.abrirFicha(id);
       }).catch(function(err){ R.error = H.mensaje(err); dibujar(); });
     });
   }

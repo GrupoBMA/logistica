@@ -67,6 +67,12 @@
     }
     if(id!=='mapa' && !encima) M.sobre = false;
   });
+  // Cierra la pantalla abierta encima del mapa (al guardar o revisar un contenedor). Dice si había una.
+  H.cerrarVentana = function(){
+    if(E.raiz && q('.inv.sobre-mapa', E.raiz)){ cerrarPanel(); return true; }
+    if(cabe()){ H.ir('mapa'); return true; }   // computadora: siempre regresa al mapa principal
+    return false;
+  };
   function cerrarPanel(){
     if(history.state && history.state.invPanel) history.back();
     else H.ir('mapa');
@@ -243,6 +249,8 @@
   function abrirZona(id){
     var sec = ZONAS[id].sec;
     if(sec==='recibir' && !H.puedeEscribir()) sec = 'contenedores';
+    // Órdenes abre primero Nueva orden (pedido del usuario, 30-nov-2026)
+    if(sec==='ventas' && H.puedeEscribir()) sec = 'venta';
     H.ir(sec);
   }
   function motocarro(x, y, color, padre, giro){

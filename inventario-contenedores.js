@@ -56,6 +56,7 @@
     (E.cat.caracteristicas||[]).forEach(function(c){ (c.opciones||[]).forEach(function(o){ if(o.id===opId) r = c.solo_opcion ? o.nombre : I.nombreOpcion(c.nombre, o.nombre) }) });
     return r;
   }
+  H.nombreLegible = nombreLegible;
   H.valores = function(sel){ return Object.keys(sel).map(function(k){ return sel[k] }) };
   function totalVehiculos(renglones){ return renglones.reduce(function(s, r){ return s + (r.cantidad||0) }, 0) }
   // Mismo modelo y opciones (los colores se juntan)
@@ -79,6 +80,7 @@
   var TIPOS = ['Motocarro', 'Mototaxi'];
   // Dibujo de lado del vehículo (siluetas.js), en la lista y en lo escogido (pedido del usuario, 28-nov-2026)
   function icoTipo(t){ return window.Siluetas ? Siluetas.imagen(Siluetas.figura(t)) : '' }
+  H.tipoVeh = tipoDe; H.icoTipo = icoTipo; H.TIPOS_VEH = TIPOS;
   function carsContenedor(modeloId){
     return H.opcionesDeModelo(modeloId).map(function(x){
       return {car: x.car, opciones: x.opciones.filter(function(o){ return !o.solo_orden })};
@@ -267,8 +269,9 @@
         var id = r.id, num = W.numero.trim(), eraCorreccion = !!W.id;
         W.terminado = true;
         actualizarCuenta();
-        if(eraCorreccion){ H.avisar('Se guardaron los cambios del contenedor '+num+'.'); abrirFicha(id); }
-        else { H.avisar('Se guardó el contenedor '+num+'. Ya está en la lista, esperando su revisión.'); H.marcarNuevo('contenedores'); W = null; dibujarRecibir(main); }
+        // Al guardar se cierra la ventana y se regresa al mapa (pedido del usuario, 30-nov-2026)
+        if(eraCorreccion){ H.avisar('Se guardaron los cambios del contenedor '+num+'.'); W = null; if(!(H.cerrarVentana && H.cerrarVentana())) abrirFicha(id); }
+        else { H.avisar('Se guardó el contenedor '+num+'. Ya está en la lista, esperando su revisión.'); H.marcarNuevo('contenedores'); W = null; if(!(H.cerrarVentana && H.cerrarVentana())) dibujarRecibir(main); }
       }).catch(function(err){
         W.error = H.mensaje(err); dibujarRecibir(main);
       });
@@ -352,7 +355,7 @@
       '<span class="tc-pop" role="menu" hidden><button type="button" role="menuitem" data-editar="'+c.id+'" data-que="corregir">Corregir</button>'+
       (c.anulacion_pendiente ? '' : '<button type="button" role="menuitem" class="peligro" data-editar="'+c.id+'" data-que="anular">Pedir anulación</button>')+'</span></span>' : '';
     return '<div class="tc">'+
-      '<span class="tc-arriba"><button type="button" class="tc-num" data-ir-ficha="'+c.id+'"><b>'+esc(c.numero)+'</b></button>'+menu+'</span>'+
+      '<span class="tc-arriba"><button type="button" class="tc-num" data-ir-ficha="'+c.id+'"><b>Contenedor '+esc(c.numero)+'</b></button>'+menu+'</span>'+
       '<small>'+esc(H.fechaLarga(c.llegada))+' · '+c.vehiculos+(c.vehiculos===1 ? ' vehículo' : ' vehículos')+
         (E.rol!=='bodega' && !E.verBodega ? ' · '+esc(H.nombreBodega(c.bodega)) : '')+'</small>'+
       ((+c.danos || anulado || c.anulacion_pendiente) ? '<span class="tc-etq">'+(+c.danos ? '<span class="etq rojo">'+c.danos+(+c.danos===1 ? ' daño' : ' daños')+'</span>' : '')+

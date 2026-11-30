@@ -107,10 +107,9 @@
         '<button type="button" class="pild'+(V.tipo==='cliente' ? ' sel' : '')+'" aria-pressed="'+(V.tipo==='cliente')+'" data-nv="tipo-orden" data-val="cliente">Cliente</button>'+
         '<button type="button" class="pild'+(V.tipo==='showroom' ? ' sel' : '')+'" aria-pressed="'+(V.tipo==='showroom')+'" data-nv="tipo-orden" data-val="showroom">Showroom</button></div></div>';
       if(V.tipo && E.rol==='admin') html += campoElegir('bodega', 'Bodega', V.bodega ? H.nombreBodega(V.bodega) : '', 'Escoge la bodega');
-      if(V.tipo==='cliente') html += '<div class="campo grande"><span>Sucursal de venta</span><div class="pilds">'+SUCURSALES.map(function(x){
-          var on = V.sucursal===x[0];
-          return '<button type="button" class="pild'+(on ? ' sel' : '')+'" aria-pressed="'+on+'" data-nv="sucursal" data-val="'+x[0]+'" title="'+x[1]+'">'+x[0]+'</button>';
-        }).join('')+'</div></div>'+
+      // Sucursal en lista desplegable, no 11 botones regados (pedido del usuario, 30-nov-2026)
+      var sucE = SUCURSALES.filter(function(x){ return x[0]===V.sucursal })[0];
+      if(V.tipo==='cliente') html += campoElegir('sucursal', 'Sucursal de venta', sucE ? sucE[0]+' · '+sucE[1] : '', 'Escoge la sucursal')+
         '<label class="campo"><span>Remisión</span><input id="vRem" autocomplete="off" value="'+esc(V.remision)+'" placeholder="Por ejemplo 153"></label>'+
         '<label class="campo"><span>Fecha de compra</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>'+
         '<label class="campo"><span>Vendedor</span><input id="vVend" autocomplete="off" value="'+esc(V.vendedor)+'"></label>';
@@ -175,7 +174,7 @@
   // (pasa por Herrería y Forrado) sin tener que preguntarlo. Nada viene escogido de antemano (candado).
   function nuevoForm(i){
     var p = i==null ? null : V.vehiculos[i];
-    var f = {i: i, modelo_id: p ? p.modelo_id : null, sel: {}, adit: {}, color_id: p ? p.color_id : null,
+    var f = {i: i, tipo: p ? H.tipoVeh(I.porId(E.cat.modelos, p.modelo_id)) : null, modelo_id: p ? p.modelo_id : null, sel: {}, adit: {}, color_id: p ? p.color_id : null,
       nota: p ? (p.nota||'') : '', cantidad: p ? p.cantidad : 0, error: ''};
     if(p){
       H.opcionesDeModelo(p.modelo_id).forEach(function(x){
@@ -185,64 +184,100 @@
     }
     return f;
   }
-  function pild(attrs, on, contenido){
-    return '<button type="button" class="pild'+(on ? ' sel' : '')+'" aria-pressed="'+on+'" data-nv="vf" '+attrs+'>'+contenido+'</button>';
+  function activos(l){ return (l||[]).filter(function(x){ return x.activo!==false }) }
+  // Todo con listas desplegables, nada de botones regados (pedido del usuario, 30-nov-2026; igual que Recibir contenedor):
+  // Vehículo → Modelo → lo de fábrica → Color → Aditamentos (opcionales, "Ninguno") → Nota → ¿Cuántos?
+  function despl(titulo, k, valor, attrs, vacio){
+    return '<label class="campo"><span>'+titulo+'</span><button type="button" class="elegir" data-nv="vf" data-k="'+k+'" '+(attrs||'')+'>'+
+      '<span><span class="va'+(valor ? '' : ' vacio')+'">'+(valor || vacio || 'Escoge')+'</span></span><span class="fl">'+H.ICO.flecha+'</span></button></label>';
   }
+  function nomOpcion(x, id){ var o = x.opciones.filter(function(o){ return o.id===id })[0]; return o ? esc(o.nombre) : '' }
   function formVehiculo(){
-    var f = V.form, n = 0, html = '<div class="vf">';
-    html += '<h2 class="vf-tit">'+(f.i==null ? 'Agregar vehículo' : 'Cambiar vehículo')+'</h2>';
-    if(f.error) html += '<p class="inv-error">'+esc(f.error)+'</p>';
-    html += '<section class="vf-sec"><h3>'+(++n)+'. Modelo</h3><div class="pilds">'+
-      (E.cat.modelos||[]).filter(function(x){ return x.activo!==false }).map(function(x){
-        return pild('data-k="modelo" data-val="'+x.id+'"', f.modelo_id===x.id, esc(x.nombre)) }).join('')+'</div></section>';
-    if(f.modelo_id!=null){
-      var cars = H.opcionesDeModelo(f.modelo_id), adits = H.aditamentosDeModelo(f.modelo_id);
-      var bloq = I.bloqueadas(H.valores(f.sel).concat(H.valores(f.adit)), E.cat);
-      if(cars.length){
-        html += '<section class="vf-sec"><h3>'+(++n)+'. De fábrica</h3><div class="vf-tabla">'+cars.map(function(x){
-          return H.filaOpciones(x, f.sel, bloq, 'data-nv="vf" data-k="op"') }).join('')+'</div></section>';
-      }
-      html += '<section class="vf-sec"><h3>'+(++n)+'. Color</h3><div class="pilds">'+
-        (E.cat.colores||[]).filter(function(c){ return c.activo!==false }).map(function(c){
-          var hx = H.hexColor(c.nombre);
-          return pild('data-k="color" data-val="'+c.id+'"', f.color_id===c.id, (hx ? '<span class="pt-col" style="background:'+hx+'"></span>' : '')+esc(c.nombre)) }).join('')+'</div></section>';
-      if(adits.length){
-        var lleva = H.valores(f.adit).length > 0;
-        html += '<section class="vf-sec"><h3>'+(++n)+'. Aditamentos <small class="vf-ayuda">· opcionales'+(lleva ? ' · <span class="etq azul chica">Especial</span>' : '')+'</small></h3>'+
-          '<div class="vf-tabla">'+adits.map(function(x){ return H.filaOpciones(x, f.adit, bloq, 'data-nv="vf" data-k="adit"') }).join('')+'</div>'+
-          '<label class="campo" style="margin:12px 0 0"><span>Nota <small style="color:var(--muted);font-weight:400">· opcional</small></span>'+
-          '<input id="vfNota" autocomplete="off" value="'+esc(f.nota)+'" placeholder="Algo especial que pidió el cliente"></label></section>';
-      }
-      html += '<section class="vf-sec"><h3>'+(++n)+'. ¿Cuántos?</h3>'+H.contador('vfCant', f.cantidad, 1)+'</section>';
+    var f = V.form, html = '';
+    var modelo = f.modelo_id!=null ? I.porId(E.cat.modelos, f.modelo_id) : null;
+    html += despl('Vehículo', 'tipo', f.tipo ? H.icoTipo(f.tipo)+esc(f.tipo) : '');
+    if(f.tipo) html += despl('Modelo', 'modelo', modelo ? esc(modelo.nombre) : '');
+    if(modelo){
+      H.opcionesDeModelo(f.modelo_id).forEach(function(x){
+        if(x.opciones.length < 2) return;
+        html += despl(esc(x.car.nombre), 'op', nomOpcion(x, f.sel[x.car.id]), 'data-car="'+x.car.id+'"');
+      });
+      var col = f.color_id!=null ? I.porId(E.cat.colores, f.color_id) : null, hx = col && H.hexColor(col.nombre);
+      html += despl('Color', 'color', col ? (hx ? '<span class="pt-col" style="background:'+hx+'"></span>' : '')+esc(col.nombre) : '');
+      var adits = H.aditamentosDeModelo(f.modelo_id);
+      adits.forEach(function(x){
+        html += despl(esc(x.car.nombre)+' <small style="color:var(--muted);font-weight:400">· opcional</small>', 'adit', nomOpcion(x, f.adit[x.car.id]), 'data-car="'+x.car.id+'"', 'Ninguno');
+      });
+      if(adits.length) html += '<label class="campo ancho"><span>Nota <small style="color:var(--muted);font-weight:400">· opcional</small>'+
+        (H.valores(f.adit).length ? ' <span class="etq azul chica">Especial</span>' : '')+'</span>'+
+        '<input id="vfNota" autocomplete="off" value="'+esc(f.nota)+'" placeholder="Algo especial que pidió el cliente"></label>';
+      html += '<div class="campo"><span>¿Cuántos?</span>'+H.contador('vfCant', f.cantidad, 1)+'</div>';
     }
-    html += '<div class="acciones">'+(V.vehiculos.length || f.i!=null ? '<button type="button" class="btn" data-nv="vf" data-k="cancelar">Cancelar</button>'
-                                                                      : '<button type="button" class="btn" data-nv="atras">Atrás</button>')+
+    return '<div class="vf"><h2 class="vf-tit">'+(f.i==null ? 'Agregar vehículo' : 'Cambiar vehículo')+'</h2>'+
+      '<div class="rc-form">'+(f.error ? '<p class="inv-error">'+esc(f.error)+'</p>' : '')+'<div class="rc-campos">'+html+'</div></div>'+
+      '<div class="acciones">'+(V.vehiculos.length || f.i!=null ? '<button type="button" class="btn" data-nv="vf" data-k="cancelar">Cancelar</button>'
+                                                                 : '<button type="button" class="btn" data-nv="atras">Atrás</button>')+
       '<button type="button" class="btn prin der" data-nv="vf" data-k="listo">'+(f.i==null ? 'Agregar' : 'Listo')+'</button></div></div>';
-    return html;
   }
   function leerForm(m){
     var f = V.form; if(!f) return;
     var x = q('#vfNota', m); if(x) f.nota = x.value.trim();
     var c = q('[data-contador="vfCant"]', m); if(c) f.cantidad = H.valorContador(c);
   }
+  // Pone lo de fábrica que tiene una sola opción (Atrás: Pick up)
+  function autoUnica(f){ if(f.modelo_id!=null) H.opcionesDeModelo(f.modelo_id).forEach(function(x){ if(x.opciones.length===1) f.sel[x.car.id] = x.opciones[0].id }) }
   function clicForm(b, m){
-    var f = V.form, k = b.dataset.k, val = b.dataset.val;
+    var f = V.form, k = b.dataset.k;
     f.error = '';
-    if(k==='modelo'){ if(f.modelo_id!==+val){ f.modelo_id = +val; f.sel = {}; f.adit = {}; } }
-    else if(k==='op' || k==='adit'){
-      // Una sola lista de lo escogido para que lo que choca se quite de los dos lados
-      var todo = Object.assign({}, f.sel, f.adit), car = +b.dataset.car;
-      H.escogerOpcion(todo, car, +val, k==='adit');   // los aditamentos se quitan picándolos otra vez
-      var fab = {}, ad = {};
-      H.opcionesDeModelo(f.modelo_id).forEach(function(x){ if(todo[x.car.id]!=null) fab[x.car.id] = todo[x.car.id] });
-      H.aditamentosDeModelo(f.modelo_id).forEach(function(x){ if(todo[x.car.id]!=null) ad[x.car.id] = todo[x.car.id] });
-      f.sel = fab; f.adit = ad;
+    var listo = function(){ dibujarVenta(m) };
+    if(k==='tipo'){
+      H.abrirLista({titulo: 'Vehículo', grupos: [{opciones: H.TIPOS_VEH.filter(function(t){
+        return activos(E.cat.modelos).some(function(x){ return H.tipoVeh(x)===t });
+      }).map(function(t){ return {valor: t, nombre: t, ico: H.icoTipo(t)} })}], elegido: f.tipo}).then(function(v){
+        if(v && v!==f.tipo){ f.tipo = v; f.modelo_id = null; f.sel = {}; f.adit = {}; } listo();
+      });
+      return;
     }
-    else if(k==='color') f.color_id = +val;
-    else if(k==='cancelar'){ V.form = null; }
+    if(k==='modelo'){
+      H.abrirLista({titulo: 'Modelo', grupos: [{opciones: activos(E.cat.modelos).filter(function(x){ return H.tipoVeh(x)===f.tipo })
+        .map(function(x){ return {valor: x.id, nombre: x.nombre} })}], elegido: f.modelo_id}).then(function(v){
+        if(v!=null && v!==f.modelo_id){ f.modelo_id = v; f.sel = {}; f.adit = {}; }
+        autoUnica(f); listo();
+      });
+      return;
+    }
+    if(k==='op' || k==='adit'){
+      var carId = +b.dataset.car, lista = k==='op' ? H.opcionesDeModelo(f.modelo_id) : H.aditamentosDeModelo(f.modelo_id);
+      var x = lista.filter(function(y){ return y.car.id===carId })[0];
+      var todo = Object.assign({}, f.sel, f.adit), otras = {};
+      Object.keys(todo).forEach(function(kk){ if(+kk!==carId) otras[kk] = todo[kk] });
+      var bloq = I.bloqueadas(H.valores(otras), E.cat);
+      var ops = x.opciones.map(function(o){
+        return {valor: o.id, nombre: o.nombre, apagado: bloq[o.id]!=null ? 'No va con '+(H.nombreLegible(bloq[o.id]) || 'lo que escogiste') : ''};
+      });
+      if(k==='adit') ops.unshift({valor: 0, nombre: 'Ninguno'});
+      H.abrirLista({titulo: x.car.nombre, grupos: [{opciones: ops}], elegido: k==='adit' ? (f.adit[carId] || 0) : f.sel[carId]}).then(function(v){
+        if(v==null){ listo(); return; }
+        if(v===0) delete todo[carId]; else H.escogerOpcion(todo, carId, v);
+        var fab = {}, ad = {};
+        H.opcionesDeModelo(f.modelo_id).forEach(function(y){ if(todo[y.car.id]!=null) fab[y.car.id] = todo[y.car.id] });
+        H.aditamentosDeModelo(f.modelo_id).forEach(function(y){ if(todo[y.car.id]!=null) ad[y.car.id] = todo[y.car.id] });
+        f.sel = fab; f.adit = ad; listo();
+      });
+      return;
+    }
+    if(k==='color'){
+      H.abrirLista({titulo: 'Color', grupos: [{opciones: activos(E.cat.colores).map(function(c){
+        return {valor: c.id, nombre: c.nombre, color: H.hexColor(c.nombre) || ''} })}], elegido: f.color_id}).then(function(v){
+        if(v!=null) f.color_id = v; listo();
+      });
+      return;
+    }
+    if(k==='cancelar'){ V.form = null; }
     else if(k==='listo'){
       var cars = f.modelo_id==null ? [] : H.opcionesDeModelo(f.modelo_id), faltan = [];
-      if(f.modelo_id==null) faltan.push('el modelo');
+      if(!f.tipo) faltan.push('el vehículo');
+      else if(f.modelo_id==null) faltan.push('el modelo');
       cars.forEach(function(x){ if(f.sel[x.car.id]==null) faltan.push(x.car.nombre) });
       if(f.modelo_id!=null && f.color_id==null) faltan.push('el color');
       if(faltan.length) f.error = 'Falta escoger: '+faltan.join(', ')+'.';
@@ -302,7 +337,11 @@
     var a = b.dataset.nv; V.error = ''; leerVenta(m); leerForm(m);
     if(a==='vf'){ clicForm(b, m); return; }
     if(a==='tipo-orden'){ V.tipo = b.dataset.val; dibujarVenta(m); return; }
-    if(a==='sucursal'){ V.sucursal = b.dataset.val; dibujarVenta(m); return; }
+    if(a==='sucursal'){
+      H.abrirLista({titulo: 'Sucursal de venta', grupos: [{opciones: SUCURSALES.map(function(x){ return {valor: x[0], nombre: x[1], detalle: x[0]} })}], elegido: V.sucursal})
+        .then(function(v){ if(v) V.sucursal = v; dibujarVenta(m); });
+      return;
+    }
     if(a==='bodega'){
       H.abrirLista({titulo: 'Bodega', grupos: [{opciones: H.BODEGAS}], elegido: V.bodega}).then(function(v){ if(v) V.bodega = v; dibujarVenta(m); });
     } else if(a==='agregar'){
