@@ -136,3 +136,22 @@ update bma.catalogo_comercial c set modelo = v.m, posicion = v.p from (values
 ) v(o, m, p) where c.orden = v.o;
 update bma.catalogo_comercial c set posicion = v.p from (values (11, 10), (10, 11), (13, 12), (12, 13)) v(o, p) where c.orden = v.o;
 select bma.recategorizar();
+
+-- 30-nov-2026 (cuarta vuelta, pedido del usuario): nombre completo ("ATV 110", no "110") y de menor a mayor cilindraje,
+-- con lo eléctrico primero.
+update bma.catalogo_comercial c set modelo = v.m, posicion = v.p from (values
+  (11, 'Motocarro 150', 10), (10, 'Motocarro 150 Plus', 11), (13, 'Motocarro 200', 12), (12, 'Motocarro 200 con cabina', 13),
+  (15, 'Motocarro 300 doble rodado', 14), (14, 'Motocarro 300 cabina cerrada', 15), (16, 'Motocarro 350 doble eje', 16),
+  (25, 'Mototaxi eléctrico 800 W', 19), (20, 'Mototaxi 125', 20), (24, 'Mototaxi 200 con cabina (Dongyan)', 21),
+  (23, 'Mototaxi 200 con toldo (Dongyan)', 22), (21, 'Mototaxi 200 con cabina (Angela)', 23), (22, 'Mototaxi 200 (Mini)', 24),
+  (40, 'Mini ATV eléctrica', 26), (41, 'Mini ATV 50 con encendido eléctrico', 27), (42, 'Mini ATV 50 sin encendido eléctrico (de jalón)', 28),
+  (43, 'Mini ATV Treck', 29),
+  (30, 'ATV 110', 30), (31, 'ATV 125 sin reversa (Spider)', 31), (33, 'ATV 125 con reversa (Xtreme Lingsun)', 32),
+  (32, 'ATV 125 con reversa equipada (Fang Power)', 33), (35, 'ATV 200 (Raptor)', 34), (34, 'ATV 200 equipada (Fang Power)', 35), (36, 'ATV 250', 36),
+  (52, 'Minipocket', 49), (51, 'Mini cross 50 (Anwa)', 50), (50, 'Mini cross 50 equipada (Lingsun)', 51), (55, 'Cross 125', 55),
+  (60, 'UTV 150 (K1)', 60), (62, 'UTV 175 (K5)', 61), (61, 'UTV 200 (K3)', 62), (65, 'UTV 200 con puertas (Racer Fang Power)', 63),
+  (66, 'UTV 250 con puertas (Racer Fang Power)', 64), (68, 'UTV 400 con puertas (Racer Fang Power)', 65),
+  (67, 'UTV 400 con puertas, 4 asientos (Racer Fang Power)', 66),
+  (70, 'Go kart 125', 70), (71, 'Go kart 200', 71)
+) v(o, m, p) where c.orden = v.o;
+select bma.recategorizar();

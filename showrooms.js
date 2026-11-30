@@ -196,8 +196,11 @@
   // "SUNL / MOTOCARRO / 200 cc" → tipo MOTOCARRO, 200 cc; lo eléctrico y lo que no dice cc va al final de su tipo
   function categoria(p){
     var c = String(p.categoria || '').split(' / ');
-    var cc = parseInt(c[2], 10);
-    return {tipo: (c[1] || '').toUpperCase(), cc: isNaN(cc) ? 9999 : cc};
+    // El modelo ya trae su nombre completo ("ATV 125 sin reversa (Spider)"): el cilindraje es el primer número;
+    // lo eléctrico va primero (pedido del usuario, 30-nov-2026: de menor a mayor cilindraje)
+    var m = String(c[2] || ''), n = /\d+/.exec(m.replace(/\(.*\)/, ''));
+    var cc = n ? +n[0] : /el[eé]ctric/i.test(m) ? 0 : /pocket/i.test(m) ? 49 : 9999;
+    return {tipo: (c[1] || '').toUpperCase(), cc: cc};
   }
   // Familias del catálogo comercial (bma.catalogo_comercial, 30-nov-2026): la categoría ya trae familia y modelo
   // ("SUNL / ATV (cuatrimotos) / 125 Spider"), como en "Catalogo de variantes SUNL.xlsx"
