@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="icono.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="inventario.css?v=20261130-b">
+<link rel="stylesheet" href="inventario.css?v=20261130-c">
 <style>
 /* BMA Logística: se usa como un videojuego. Menú con contadores, un objetivo por vista,
    íconos de estado que se leen de un vistazo, inventario en casillas, atajos de teclado. */
@@ -498,7 +498,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
       <button class="tab" type="button" role="tab" data-t="cambios" aria-selected="false">Cambios <span class="n" id="nC"></span></button>
       <button class="tab" type="button" role="tab" data-t="entregados" aria-selected="false">Entregados <span class="n" id="nE"></span></button>
       <button class="tab" type="button" role="tab" data-t="showrooms" aria-selected="false" id="tabSr" hidden>Showrooms</button>
-      <button class="tab" type="button" role="tab" data-t="inventario" aria-selected="false">Inventario</button>
+      <button class="tab" type="button" role="tab" data-t="inventario" aria-selected="false" id="tabInv" hidden>Inventario</button>
     </nav>
     <div id="inv" class="inv-raiz" hidden></div>
     <div id="sr" class="inv-raiz" hidden></div>
@@ -1197,7 +1197,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   $('salir').addEventListener('click', salir);
   function salir(){
     sb.auth.signOut().then(function(){
-      TODAS=[]; cerrar(); if(window.InventarioApp) InventarioApp.cerrar(); if(window.Showrooms) Showrooms.cerrar(); verShowrooms(false);
+      TODAS=[]; cerrar(); if(window.InventarioApp) InventarioApp.cerrar(); if(window.Showrooms) Showrooms.cerrar(); verShowrooms(false); $('tabInv').hidden = true;
       document.body.classList.remove('modo-bodega','en-inventario'); $('inv').hidden = true; st.tab = 'ventas';
       sesionVisible(false); $('lUser').focus();
     });
@@ -1213,11 +1213,11 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
       if(s.rol==='bodega'){
         document.body.classList.add('modo-bodega'); sesionVisible(true); abrirInventario(s); return;
       }
-      verShowrooms(!!s.ve_showrooms);
+      verShowrooms(!!s.ve_showrooms); $('tabInv').hidden = !s.ve_inventario;
       leerDrive();
     });
   }
-  function verShowrooms(si){ $('tabSr').hidden = !si; $('tabs').classList.toggle('con-sr', si); }
+  function verShowrooms(si){ $('tabSr').hidden = !si; }
   // Muestra Inventario (inventario.js) dentro de la app
   function abrirInventario(s){
     document.body.classList.add('en-inventario'); $('inv').hidden = false;
