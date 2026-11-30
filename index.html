@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="inventario.css?v=20261130-u">
-<link rel="stylesheet" href="existencias.css?v=20261130-a">
+<link rel="stylesheet" href="existencias.css?v=20261130-b">
 <style>
 /* BMA Logística: se usa como un videojuego. Menú con contadores, un objetivo por vista,
    íconos de estado que se leen de un vistazo, inventario en casillas, atajos de teclado. */
@@ -505,7 +505,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
       <button class="tab" type="button" role="tab" data-t="ventas" aria-selected="true">Ventas <span class="n" id="nV"></span></button>
       <button class="tab" type="button" role="tab" data-t="rutas" aria-selected="false">Rutas <span class="n" id="nR"></span></button>
       <button class="tab" type="button" role="tab" data-t="showrooms" aria-selected="false" id="tabSr" hidden>Showrooms</button>
-      <button class="tab" type="button" role="tab" data-t="existencias" aria-selected="false" id="tabEx" hidden>Existencias</button>
+      <button class="tab" type="button" role="tab" data-t="existencias" aria-selected="false" id="tabEx" hidden>Inventario</button>
       <button class="tab" type="button" role="tab" data-t="inventario" aria-selected="false" id="tabInv" hidden>Inventario</button>
     </nav>
     <div id="inv" class="inv-raiz" hidden></div>
@@ -550,7 +550,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 <script src="showrooms-whatsapp.js?v=20261130-c"></script>
 <script src="cuenta.js?v=20261130-d"></script>
 <script src="odoo-logica.js?v=20261130-a"></script>
-<script src="existencias.js?v=20261130-a"></script>
+<script src="existencias.js?v=20261130-b"></script>
 <script>
 (function(){
   // Regreso de Google ("Conectar con Google"): la función logistica-google manda aquí ?google=ok|error&msg=

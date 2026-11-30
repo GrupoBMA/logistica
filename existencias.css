@@ -267,3 +267,8 @@
 .ex-aviso{position:fixed;left:50%;top:12px;z-index:70;transform:translate(-50%,-160%);background:var(--neg);color:#fff;padding:10px 16px;border-radius:999px;
   font:500 14px var(--font);max-width:calc(100% - 32px);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .ex-aviso.on{transform:translate(-50%,0)}
+.ex-aviso.bien{background:var(--text);color:var(--ground)}
+/* Botón Actualizar (lee Odoo en ese momento) */
+#ex .od-act{border:0;border-radius:12px;background:var(--surface);color:var(--text);padding:0 16px;font-size:14px;font-weight:500;box-shadow:var(--shadow)}
+#ex .od-act:disabled{cursor:default;color:var(--text2)}
+@media(hover:hover){#ex .od-act:not(:disabled):hover{background:var(--surface2)}}

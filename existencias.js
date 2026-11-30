@@ -60,10 +60,10 @@
         f.onsubmit = function (e) { e.preventDefault(); cerrarHoja(t.value.trim()); };
       });
     }
-    function aviso(msg) {
+    function aviso(msg, bien) {
       var a = $('ex-aviso');
       if (!a) { a = document.createElement('div'); a.id = 'ex-aviso'; a.className = 'ex-aviso'; a.setAttribute('role', 'status'); document.body.appendChild(a); }
-      a.textContent = msg; a.classList.add('on');
+      a.textContent = msg; a.classList.toggle('bien', !!bien); a.classList.add('on');
       clearTimeout(tAviso); tAviso = setTimeout(function () { a.classList.remove('on'); }, 6000);
     }
     function llamar(nombre, args) {
@@ -278,13 +278,30 @@
     return existencias();
   }
 
-  // ---------------------------------------------------------------- Barra de arriba: buscador y día
-  // Sin "Actualizar": la copia de Odoo la hace Administración cada noche; aquí solo se dice de cuándo es.
+  // ---------------------------------------------------------------- Barra de arriba: buscador, día y Actualizar
+  // La copia de Odoo se hace sola cada noche; "Actualizar" (pedido del usuario, 30-nov-2026) la vuelve a leer en ese
+  // momento con la misma función de Administración (bma-odoo), que acepta cuentas de Logística con ve_existencias.
+  // En "Ver como" no sale: ahí no se cambia nada.
+  var actualizando = false;
   function barra(o) {
     var copia = resumen && resumen.ultima_copia;
     return '<div class="barra od-barra">' + (o.buscar ? buscador() : '') + (o.extra || '') +
       (o.dia ? UI.filtro('od-dia', 'Ver', st.dia ? BMA.fecha(st.dia) : 'Hoy') : '') +
-      (copia ? '<span class="ex-copia">Odoo al ' + esc(L.fechaHora(copia.fin)) + '</span>' : '') + '</div>';
+      (copia ? '<span class="ex-copia">Odoo al ' + esc(L.fechaHora(copia.fin)) + '</span>' : '') +
+      (window.VER_COMO ? '' : '<button type="button" class="od-act" id="od-act"' + (actualizando ? ' disabled' : '') + '>' + ico('actualizar') +
+        '<span>' + (actualizando ? 'Actualizando…' : 'Actualizar') + '</span></button>') + '</div>';
+  }
+  function actualizar() {
+    if (actualizando) return;
+    actualizando = true; pintar();
+    sb.functions.invoke('bma-odoo', {body: {accion: 'copiar'}}).then(function (r) {
+      actualizando = false;
+      var d = r.data || {};
+      if (r.error || d.error) { UI.aviso(d.error || 'No se pudo actualizar'); pintar(); return; }
+      copiaEs = {clave: null, es: null};
+      UI.aviso('Listo: Odoo actualizado', true);
+      pintar();
+    }).catch(function () { actualizando = false; UI.aviso('No se pudo actualizar'); pintar(); });
   }
   function enganchar() {
     var d = $('od-dia');
@@ -292,6 +309,8 @@
       UI.pedirTexto({titulo: '¿Qué día quieres ver?', ayuda: 'Vacío = hoy', tipo: 'date', valor: st.dia || '', max: BMA.hoy(), boton: 'Ver'})
         .then(function (v) { if (v === null) return; st.dia = v || null; pintar(); });
     };
+    var a = $('od-act');
+    if (a) a.onclick = actualizar;
     engancharBuscador();
   }
 
