@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="icono.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="inventario.css?v=20261130-k">
+<link rel="stylesheet" href="inventario.css?v=20261130-m">
 <style>
 /* BMA Logística: se usa como un videojuego. Menú con contadores, un objetivo por vista,
    íconos de estado que se leen de un vistazo, inventario en casillas, atajos de teclado. */
@@ -536,9 +536,9 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 <script src="inventario-plan.js?v=20261126-m"></script>
 <script src="inventario-mapa.js?v=20261128-b3"></script>
 <script src="siluetas.js?v=20261128-m"></script>
-<script src="showrooms.js?v=20261130-h"></script>
+<script src="showrooms.js?v=20261130-i"></script>
 <script src="showrooms-whatsapp.js?v=20261130-c"></script>
-<script src="cuenta.js?v=20261130-a"></script>
+<script src="cuenta.js?v=20261130-b"></script>
 <script>
 (function(){
   // Regreso de Google ("Conectar con Google"): la función logistica-google manda aquí ?google=ok|error&msg=
@@ -1201,7 +1201,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     });
   });
   function salir(){
-    Cuenta.quitar();
+    Cuenta.quitar(); COMO = null; SESION_REAL = null; franjaVerComo();
     sb.auth.signOut().then(function(){
       TODAS=[]; cerrar(); if(window.InventarioApp) InventarioApp.cerrar(); if(window.Showrooms) Showrooms.cerrar(); verShowrooms(false); $('tabInv').hidden = true;
       document.body.classList.remove('modo-bodega','en-inventario'); $('inv').hidden = true; st.tab = 'ventas';
@@ -1225,13 +1225,49 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     });
   }
   // Círculo de la cuenta junto al logo (30-nov-2026, como el de Google): quién entró y "Cerrar sesión" (ya no hay "Salir")
+  function nombreCuenta(u){ return u==='grupobma' ? 'Grupo BMA' : /^bodega\d+$/.test(u) ? 'Bodega '+u.slice(6) : u.charAt(0).toUpperCase()+u.slice(1) }
+  function tipoCuenta(rol){ return rol==='admin' ? 'Administrador' : rol==='bodega' ? 'Bodega' : 'Solo consulta' }
+  var SESION_REAL = null, USUARIO = '', PERFILES = [], COMO = null;
   function ponerCuenta(s){
+    SESION_REAL = s;
     sb.auth.getSession().then(function(r){
-      var correo = (r.data && r.data.session && r.data.session.user.email) || '', u = correo.split('@')[0];
-      var nombre = u==='grupobma' ? 'Grupo BMA' : /^bodega\d+$/.test(u) ? 'Bodega '+u.slice(6) : u.charAt(0).toUpperCase()+u.slice(1);
-      var tipo = s.rol==='admin' ? 'Administrador' : s.rol==='bodega' ? 'Bodega' : 'Solo consulta';
-      Cuenta.poner(document.querySelector('header.bar .brand'), {nombre: nombre || 'Cuenta', detalle: (u ? u+' · ' : '')+tipo, salir: salir});
+      var correo = (r.data && r.data.session && r.data.session.user.email) || '';
+      USUARIO = correo.split('@')[0];
+      dibujarCuenta();
+      // "Ver como" (30-nov-2026, pedido del usuario): solo la cuenta admin; los permisos de cada cuenta los dice Supabase
+      if(correo==='admin@logistica.bma') sb.rpc('logistica_ver_como').then(function(x){ if(!x.error){ PERFILES = x.data || []; dibujarCuenta(); } });
     });
+  }
+  function dibujarCuenta(){
+    var ops = PERFILES.map(function(p){ return {texto: (COMO && COMO.usuario===p.usuario ? '✓ ' : '')+nombreCuenta(p.usuario), accion: function(){ verComo(p) }} });
+    if(COMO) ops.push({texto: '↩ Volver a mi cuenta', accion: function(){ verComo(null) }});
+    Cuenta.poner(document.querySelector('header.bar .brand'), {nombre: nombreCuenta(USUARIO) || 'Cuenta', detalle: (USUARIO ? USUARIO+' · ' : '')+tipoCuenta((SESION_REAL||{}).rol),
+      salir: salir, opciones: ops, opcionesTitulo: ops.length ? 'Ver la app como' : ''});
+  }
+  /* Ver como otra cuenta: las mismas pestañas y botones que tendría, sin poder cambiar nada (las acciones revisan
+     esAdmin(), que en este modo dice que no). Los datos son los mismos: grupobma y carlos ven lo mismo que admin. */
+  function verComo(p){
+    COMO = p; franjaVerComo(); aplicarVista(); dibujarCuenta(); // la franja primero: Showrooms mide lo que queda de la ventana
+  }
+  function aplicarVista(){
+    var perm = COMO || SESION_REAL || {};
+    verShowrooms(!!perm.ve_showrooms); $('tabInv').hidden = !perm.ve_inventario;
+    document.body.classList.toggle('solo-lectura', (COMO ? COMO.rol : ROL) !== 'admin');
+    window.VER_COMO = COMO ? COMO.usuario : null;
+    if(COMO){ $('conectar').hidden = true; $('cuentaG').innerHTML = ''; } else estadoGoogle();
+    // Si la pestaña abierta no la tiene esa cuenta, a Ventas; si es Showrooms, se vuelve a dibujar (botón de WhatsApp)
+    var t = st.tab;
+    if((t==='inventario' && !perm.ve_inventario) || (t==='showrooms' && !perm.ve_showrooms)) document.querySelector('#tabs .tab[data-t="ventas"]').click();
+    else if(t==='showrooms') Showrooms.abrir($('sr'), sb);
+  }
+  function franjaVerComo(){
+    var f = $('verComo');
+    if(!COMO){ if(f) f.remove(); document.body.classList.remove('viendo-como'); return; }
+    if(!f){ f = document.createElement('div'); f.id = 'verComo'; f.className = 'ver-como'; document.body.insertBefore(f, document.body.firstChild); }
+    f.innerHTML = '<span>Estás viendo la app como <b>'+esc(nombreCuenta(COMO.usuario))+'</b> · '+esc(tipoCuenta(COMO.rol))+'. Aquí no se guarda ningún cambio.</span>'+
+      '<button type="button">Volver a mi cuenta</button>';
+    f.querySelector('button').onclick = function(){ verComo(null) };
+    document.body.classList.add('viendo-como');
   }
   function verShowrooms(si){ $('tabSr').hidden = !si; }
   // Muestra Inventario (inventario.js) dentro de la app
@@ -1248,13 +1284,13 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   // Empieza en solo lectura hasta que Supabase diga el rol; Supabase también rechaza los cambios de quien no es admin.
   var ROL = null;
   document.body.classList.add('solo-lectura');
-  function esAdmin(){ return ROL === 'admin' }
+  function esAdmin(){ return ROL === 'admin' && !COMO }   // en "Ver como" no se puede cambiar nada
   function estadoGoogle(){
     sb.rpc('logistica_google_estado').then(function(r){
       var e = r.data || {};
       ROL = e.rol || null;
-      document.body.classList.toggle('solo-lectura', !esAdmin());
-      puedeConectar = !!e.puede_conectar;
+      document.body.classList.toggle('solo-lectura', (COMO ? COMO.rol : ROL) !== 'admin');
+      puedeConectar = !!e.puede_conectar && !COMO;
       var mostrar = puedeConectar && (faltaConectar || !e.cuenta);
       $('conectar').hidden = !mostrar;
       $('conectar').classList.toggle('confirmar', mostrar);

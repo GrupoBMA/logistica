@@ -286,7 +286,7 @@
         // Sin el número de sospechosos (pedido del usuario, 30-nov-2026)
         return '<button type="button" class="vista' + (x.id === v.id ? ' on' : '') + (x.id === 'general' ? ' sr-gen' : x.id === 'top' ? ' sr-top' : '') + '" data-sr="' + esc(x.id) + '">' + x.ico + '<span>' + esc(x.nombre) + '</span></button>';
       }).join('') + (copia ? '<p class="sr-copia">Odoo al ' + esc(copia) + '</p>' : '') +
-      '</nav><section class="vistas-cont">' + (mandaWA && v.id !== 'general' && v.id !== 'top'
+      '</nav><section class="vistas-cont">' + (mandaWA && !window.VER_COMO && v.id !== 'general' && v.id !== 'top'
         ? '<div class="sr-acciones"><button type="button" class="sr-wa" data-wa="' + esc(v.id) + '">' + ICO_WA + 'Mandar por WhatsApp</button></div>' : '') +
       v.contenido() + '</section></div>';
     ajustar(); // primero el alto, si no el menú todavía no se desliza y no se puede dejar donde iba
