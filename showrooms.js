@@ -199,8 +199,11 @@
     var cc = parseInt(c[2], 10);
     return {tipo: (c[1] || '').toUpperCase(), cc: isNaN(cc) ? 9999 : cc};
   }
-  var TIPOS = ['MOTOCARRO', 'MOTOTAXI', 'ATV', 'UTV', 'CROSS', 'GO KART'];
-  var NOMBRE_TIPO = {MOTOCARRO: 'Motocarros', MOTOTAXI: 'Mototaxis', ATV: 'ATV (cuatrimotos)', UTV: 'UTV', CROSS: 'Motos cross', 'GO KART': 'Go karts'};
+  // Familias del catálogo comercial (bma.catalogo_comercial, 30-nov-2026): la categoría ya trae familia y modelo
+  // ("SUNL / ATV / 125 Spider", "SUNL / MINI ATV / De jalón"); el orden es el de las sucursales
+  var TIPOS = ['MOTOCARRO', 'MOTOTAXI', 'ATV', 'MINI ATV', 'UTV', 'RACER', 'CROSS', 'MINI CROSS', 'GO KART', 'ELÉCTRICOS'];
+  var NOMBRE_TIPO = {MOTOCARRO: 'Motocarros', MOTOTAXI: 'Mototaxis', ATV: 'ATV (cuatrimotos)', 'MINI ATV': 'Mini ATV', UTV: 'UTV', RACER: 'Racer',
+    CROSS: 'Motos cross', 'MINI CROSS': 'Mini cross', 'GO KART': 'Go karts', 'ELÉCTRICOS': 'Eléctricos'};
   function ordenTipo(t){ var i = TIPOS.indexOf(t); return i < 0 ? (t ? 50 : 99) : i }
   function nombreTipo(t){ return NOMBRE_TIPO[t] || (t.charAt(0) + t.slice(1).toLowerCase()) }
   function renglonGeneral(g){
