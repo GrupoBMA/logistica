@@ -609,3 +609,7 @@ svg.linea{display:block;width:100%;height:auto}
 .ver-como button{height:34px;padding:0 14px;border:0;border-radius:10px;background:var(--work);color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 /* Las 4 columnas de cada sucursal también van una abajo de otra en pantallas angostas (la regla .c4 le ganaba a la de 1100 px) */
 @media (max-width:1100px){ .tarjeta.sr-fila.c4{grid-template-columns:1fr} }
+
+/* Dibujo del vehículo en la lista de órdenes y en la nota de la orden (30-nov-2026) */
+.venta-t .unidad .sil-c{width:40px;margin-right:2px}
+.nota-fila .sil-c{width:48px}

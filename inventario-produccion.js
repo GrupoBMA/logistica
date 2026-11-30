@@ -107,14 +107,15 @@
         '<button type="button" class="pild'+(V.tipo==='cliente' ? ' sel' : '')+'" aria-pressed="'+(V.tipo==='cliente')+'" data-nv="tipo-orden" data-val="cliente">Cliente</button>'+
         '<button type="button" class="pild'+(V.tipo==='showroom' ? ' sel' : '')+'" aria-pressed="'+(V.tipo==='showroom')+'" data-nv="tipo-orden" data-val="showroom">Showroom</button></div></div>';
       html += '<div class="rc-campos vo-campos">';
-      if(V.tipo && E.rol==='admin') html += campoElegir('bodega', 'Bodega', V.bodega ? H.nombreBodega(V.bodega) : '', 'Escoge la bodega');
       // Sucursal en lista desplegable, no 11 botones regados (pedido del usuario, 30-nov-2026)
       var sucE = SUCURSALES.filter(function(x){ return x[0]===V.sucursal })[0];
-      if(V.tipo==='cliente') html += campoElegir('sucursal', 'Sucursal de venta', sucE ? sucE[0]+' · '+sucE[1] : '', 'Escoge la sucursal')+
+      // Orden pedido por el usuario (30-nov-2026): fecha, remisión / sucursal, vendedor
+      if(V.tipo==='cliente') html += '<label class="campo"><span>Fecha de compra</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>'+
         '<label class="campo"><span>Remisión</span><input id="vRem" autocomplete="off" value="'+esc(V.remision)+'" placeholder="Por ejemplo 153"></label>'+
-        '<label class="campo"><span>Fecha de compra</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>'+
+        campoElegir('sucursal', 'Sucursal de venta', sucE ? sucE[0]+' · '+sucE[1] : '', 'Escoge la sucursal')+
         '<label class="campo"><span>Vendedor</span><input id="vVend" autocomplete="off" value="'+esc(V.vendedor)+'"></label>';
       else if(V.tipo==='showroom') html += '<label class="campo"><span>Fecha</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>';
+      if(V.tipo && E.rol==='admin') html += campoElegir('bodega', 'Bodega', V.bodega ? H.nombreBodega(V.bodega) : '', 'Escoge la bodega');
       html += '</div>';
     } else if(V.paso===2 && V.form){
       // El vehículo se captura en una sola pantalla, con secciones numeradas (como Registrar de GVF; pedido del usuario, 26-nov-2026)
@@ -138,20 +139,28 @@
         '<label class="campo"><span>Código postal <small style="color:var(--muted);font-weight:400">· opcional</small></span>'+
         '<input id="vCP" autocomplete="off" inputmode="numeric" maxlength="5" value="'+esc(V.cp||'')+'" placeholder="Si no lo tienes, déjalo en blanco"></label>'+
         campoElegir('tipo', 'Tipo de destino', V.tipo_destino, 'Escoge el tipo')+'</div>';
-    } else if(V.tipo==='showroom'){
-      var ns = totalVeh();
-      html += '<div class="resumen">Orden de <b>showroom</b>'+(V.remisionOriginal ? ' <b>'+esc(V.remisionOriginal)+'</b>' : '')+(E.rol==='admin' ? ' en <b>'+esc(H.nombreBodega(V.bodega))+'</b>' : '')+
-        ', del <b>'+esc(H.fechaLarga(V.fecha))+'</b>.'+
-        '<p style="margin:10px 0 4px"><b>'+ns+(ns===1 ? ' vehículo' : ' vehículos')+':</b></p><ul style="margin:0;padding-left:22px">'+
-        V.vehiculos.map(function(r){ return '<li>'+r.cantidad+' · '+puntoColor(r.color_id)+esc(nombreVeh(r))+(r.especial ? ' · Especial: '+esc(r.especial_que) : '')+'</li>' }).join('')+'</ul></div>';
     } else {
-      var n = totalVeh();
-      html += '<div class="resumen">Remisión <b>'+esc(remSuc(V))+'</b>'+(E.rol==='admin' ? ' en <b>'+esc(H.nombreBodega(V.bodega))+'</b>' : '')+
-        ', comprada el <b>'+esc(H.fechaLarga(V.fecha))+'</b>, vendedor <b>'+esc(V.vendedor)+'</b>.'+
-        '<p style="margin:10px 0 4px"><b>'+n+(n===1 ? ' vehículo' : ' vehículos')+':</b></p><ul style="margin:0;padding-left:22px">'+
-        V.vehiculos.map(function(r){ return '<li>'+r.cantidad+' · '+puntoColor(r.color_id)+esc(nombreVeh(r))+(r.especial ? ' · Especial: '+esc(r.especial_que) : '')+'</li>' }).join('')+'</ul>'+
-        '<p style="margin:10px 0 0">Va a <b>'+esc(V.destino)+'</b>'+(V.tipo_destino ? ' ('+esc(V.tipo_destino)+')' : '')+'.</p>'+
-        '<p style="margin:6px 0 0">Código postal: '+(V.cp ? '<b>'+esc(V.cp)+'</b>' : '<span class="etq pend chica">Pendiente</span>')+'</p></div>';
+      // Guardar: como una nota, más ordenada (pedido del usuario, 30-nov-2026; igual que Recibir contenedor)
+      var n = totalVeh(), sr = V.tipo==='showroom', dato = function(t, v){ return '<div><span>'+t+'</span><b>'+v+'</b></div>' };
+      html += '<div class="nota">'+
+        '<div class="nota-cab"><span>'+(sr ? 'Orden de showroom' : 'Remisión')+'</span><b>'+esc(sr ? (V.remisionOriginal || 'Folio nuevo') : remSuc(V))+'</b></div>'+
+        '<div class="nota-datos">'+
+          dato(sr ? 'Fecha' : 'Fecha de compra', esc(H.fechaLarga(V.fecha)))+
+          (sr ? '' : dato('Sucursal', esc((SUCURSALES.filter(function(x){ return x[0]===V.sucursal })[0] || [0, V.sucursal||''])[1])))+
+          (sr ? '' : dato('Vendedor', esc(V.vendedor)))+
+          (E.rol==='admin' ? dato('Bodega', esc(H.nombreBodega(V.bodega))) : '')+
+          dato('Total', n+' '+(n===1 ? 'vehículo' : 'vehículos'))+
+        '</div>'+
+        '<div class="nota-tit">Vehículos</div>'+
+        '<div class="nota-lista">'+V.vehiculos.map(function(r){
+          var t = H.tipoVeh(I.porId(E.cat.modelos, r.modelo_id));
+          return '<div class="nota-fila"><span class="nota-n">'+r.cantidad+'</span>'+H.icoTipo(t)+'<span class="nota-txt"><b>'+puntoColor(r.color_id)+esc(nombreVeh(r))+'</b>'+
+            (r.especial ? '<small><span class="etq azul chica">Especial</span> '+esc(r.especial_que)+'</small>' : '')+'</span></div>';
+        }).join('')+'</div>'+
+        (sr ? '' : '<div class="nota-tit">Destino</div><div class="nota-datos" style="border-bottom:0;margin-top:0">'+
+          dato('Va a', esc(V.destino)+(V.tipo_destino ? ' <small style="font-weight:400;color:var(--muted)">· '+esc(V.tipo_destino)+'</small>' : ''))+
+          dato('Código postal', V.cp ? esc(V.cp) : '<span class="etq pend chica">Pendiente</span>')+'</div>')+
+      '</div>';
     }
     html += '<div class="acciones">'+
       (V.paso > 1 ? '<button type="button" class="btn" data-nv="atras">Atrás</button>' : (corrigiendo ? '<button type="button" class="btn" data-nv="cancelar">Cancelar</button>' : ''))+
@@ -345,7 +354,7 @@
           refrescarCuentas();
           // Sin pantalla de "Listo" (pedido del usuario): letrero y punto naranja en Lista de órdenes
           if(eraCorreccion){ H.avisar('Se guardaron los cambios de la orden '+rem+'.'); abrirFichaVenta(id); }
-          else { H.avisar('Se guardó la orden '+rem+(det ? ': '+det : '')+'.'); H.marcarNuevo('ventas'); V = null; dibujarVenta(m); }
+          else { H.avisar('Se guardó la orden '+rem+(det ? ': '+det : '')+'.'); H.marcarNuevo('ventas'); V = null; if(!(H.cerrarVentana && H.cerrarVentana())) dibujarVenta(m); }
         });
       }).catch(function(err){ V.error = H.mensaje(err); dibujarVenta(m); });
     });
@@ -440,7 +449,7 @@
         : esc(v.vendedor)+' · '+esc(v.destino)+' · '+esc(dias(v.fecha)))+
       (E.rol!=='bodega' && !E.verBodega ? ' · '+esc(H.nombreBodega(v.bodega)) : '')+(v.cp || v.tipo==='showroom' ? '' : ' · <span class="etq pend chica">CP pendiente</span>')+'</small>'+
       '<span class="unidades">'+v.unidades.map(function(u){
-        return '<span class="unidad">'+puntoColor(u.color_id)+esc(nombreVeh(u))+(u.especial ? ' · '+esc(u.especial_que) : '')+' '+etiquetaUnidad(u)+'</span>';
+        return '<span class="unidad">'+H.icoTipo(H.tipoVeh(I.porId(E.cat.modelos, u.modelo_id)))+puntoColor(u.color_id)+esc(nombreVeh(u))+(u.especial ? ' · '+esc(u.especial_que) : '')+' '+etiquetaUnidad(u)+'</span>';
       }).join('')+'</span></span>'+
       '<span class="fl" style="color:var(--muted)">'+H.ICO.flecha+'</span></button>';
   }
