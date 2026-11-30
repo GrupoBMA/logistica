@@ -158,10 +158,14 @@
   }
   /* De qué colores faltan en bodega (pedido del usuario, 30-nov-2026), con lo que dijeron las sucursales */
   function faltanColores(g){
+    if(sinColores(g)) return [];
     return g.pideColores.map(function(c){ return {color: c.color, n: Math.max(0, c.n - enBodega(c.color, g.base.bodega_colores))} })
       .filter(function(c){ return c.n > 0 });
   }
+  // El pasto no va por colores (pedido del usuario, 30-nov-2026)
+  function sinColores(g){ return marcaDe(g.base) === 'PASTITO' || g.base.rollo }
   function faltanSub(g){
+    if(sinColores(g)) return '';
     if(!g.dijeron) return 'No dijeron colores';
     var f = faltanColores(g);
     var sin = g.total - g.dijeron;
@@ -183,7 +187,7 @@
     // Una fila por sucursal con su número, como los colores: "10 [AGS] Aguascalientes"
     // y abajo, en qué colores lo pidió (pedido del usuario, 30-nov-2026)
     var sucs = '<ul class="sr-colores sr-sucs">' + g.sucs.map(function(x){
-      var cols = x.colores.length ? '<small class="sr-suc-cols">' + x.colores.map(function(c){
+      var cols = sinColores(g) ? '' : x.colores.length ? '<small class="sr-suc-cols">' + x.colores.map(function(c){
           return '<i>' + num(c.n) + punto(c.color) + esc(c.color) + '</i>';
         }).join('') + '</small>' : '<small class="sr-suc-cols sin">Sin color</small>';
       return '<li><b>' + num(x.n) + '</b>' + cuadroChico(x.almacen) + '<span>' + esc(x.suc) + cols + '</span></li>';
@@ -195,10 +199,14 @@
     var bod = b.existe
       ? lado(num(b.bodega), '', [rollos, 'Bodega 1: ' + num(b.bodega1), 'Bodega 2: ' + num(b.bodega2)].filter(Boolean).join(' · '), b.bodega_colores)
       : lado('–', '', 'No está en Odoo');
+    // Alcanza en total pero falta algún color: se marca aparte (pedido del usuario, 30-nov-2026)
+    var fc = faltanColores(g);
     var etq = g.nivel === 'noexiste' ? '<span class="etq anul">No hay en Odoo</span>'
-      : g.falta > 0 ? '<span class="etq rojo">No alcanza</span>' : '<span class="etq ok">Alcanza</span>';
+      : g.falta > 0 ? '<span class="etq rojo">No alcanza</span>'
+      : fc.length ? '<span class="etq pend">Faltan colores</span>' : '<span class="etq ok">Alcanza</span>';
     var dif = !b.existe ? lado('–', '', '', null, etq)
-      : g.falta > 0 ? lado(num(g.falta), 'Faltan en bodega', faltanSub(g), faltanColores(g), etq)
+      : g.falta > 0 ? lado(num(g.falta), 'Faltan en bodega', faltanSub(g), fc, etq)
+      : fc.length ? lado(num((+b.bodega || 0) - g.total), 'Sobran en bodega', 'Pero faltan estos colores', fc, etq)
       : lado(num((+b.bodega || 0) - g.total), 'Sobran en bodega', '', null, etq);
     return '<div class="tarjeta sr-fila sr-gen sr-' + g.nivel + '">' + pidio + bod + dif + '</div>';
   }
