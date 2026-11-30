@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="inventario.css?v=20261130-u">
+<link rel="stylesheet" href="existencias.css?v=20261130-a">
 <style>
 /* BMA Logística: se usa como un videojuego. Menú con contadores, un objetivo por vista,
    íconos de estado que se leen de un vistazo, inventario en casillas, atajos de teclado. */
@@ -504,10 +505,12 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
       <button class="tab" type="button" role="tab" data-t="ventas" aria-selected="true">Ventas <span class="n" id="nV"></span></button>
       <button class="tab" type="button" role="tab" data-t="rutas" aria-selected="false">Rutas <span class="n" id="nR"></span></button>
       <button class="tab" type="button" role="tab" data-t="showrooms" aria-selected="false" id="tabSr" hidden>Showrooms</button>
+      <button class="tab" type="button" role="tab" data-t="existencias" aria-selected="false" id="tabEx" hidden>Existencias</button>
       <button class="tab" type="button" role="tab" data-t="inventario" aria-selected="false" id="tabInv" hidden>Inventario</button>
     </nav>
     <div id="inv" class="inv-raiz" hidden></div>
     <div id="sr" class="inv-raiz" hidden></div>
+    <div id="ex" class="inv-raiz" hidden></div>
     <div class="view-head sr"><h1 id="vt"></h1><p class="objective" id="vo"></p></div>
     <div class="toolbar">
       <div class="cats" id="cats"></div>
@@ -546,6 +549,8 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 <script src="showrooms.js?v=20261130-l"></script>
 <script src="showrooms-whatsapp.js?v=20261130-c"></script>
 <script src="cuenta.js?v=20261130-d"></script>
+<script src="odoo-logica.js?v=20261130-a"></script>
+<script src="existencias.js?v=20261130-a"></script>
 <script>
 (function(){
   // Regreso de Google ("Conectar con Google"): la función logistica-google manda aquí ?google=ok|error&msg=
@@ -756,7 +761,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     $('nV').textContent = base().length;
     $('nR').textContent = base().filter(function(u){ return u.ruta }).length || '';
     drawAvisos();
-    if(st.tab==='inventario' || st.tab==='showrooms') return;   // los dibujan inventario.js y showrooms.js
+    if(st.tab==='inventario' || st.tab==='showrooms' || st.tab==='existencias') return;   // los dibujan inventario.js, showrooms.js y existencias.js
     if(st.tab==='cambios'){ drawCambios(); return; }
     if(st.tab==='rutas'){ drawRutas(); return; }
     var ent = st.vista==='entregada';
@@ -1042,10 +1047,12 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   function ir(v){ st.tab='ventas'; st.vista=v; st.tipo=''; st.destino=''; st.vendedor=''; st.paso=-1; st.q=''; $('q').value=''; draw(); scrollTo({top:0}); }
   $('menu').addEventListener('click', function(e){ var b=e.target.closest('.mi'); if(b) ir(b.dataset.v) });
   $('tabs').addEventListener('click', function(e){ var b=e.target.closest('.tab'); if(!b) return;
-    $('sr').hidden = true;
+    $('sr').hidden = true; if(window.Existencias) Existencias.cerrar();
     if(b.dataset.t==='inventario'){ st.tab='inventario'; abrirInventario(); draw(); scrollTo({top:0}); return; }
     // Showrooms (27-nov-2026): pestaña propia, solo para quien tiene ve_showrooms; esconde lo de Logística igual que Inventario
     if(b.dataset.t==='showrooms'){ st.tab='showrooms'; document.body.classList.add('en-inventario'); $('inv').hidden = true; Showrooms.abrir($('sr'), sb); draw(); scrollTo({top:0}); return; }
+    // Existencias (30-nov-2026): la sección Existencias del inventario de Odoo de Administración, solo para quien tiene ve_existencias
+    if(b.dataset.t==='existencias'){ st.tab='existencias'; document.body.classList.add('en-inventario'); $('inv').hidden = true; Existencias.abrir($('ex'), sb); draw(); scrollTo({top:0}); return; }
     document.body.classList.remove('en-inventario'); $('inv').hidden = true;
     st.tab=b.dataset.t; st.tipo=''; st.destino=''; st.vendedor=''; st.q=''; $('q').value=''; draw(); scrollTo({top:0}); });
   $('cats').addEventListener('change', function(e){
@@ -1216,7 +1223,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   function salir(){
     Cuenta.quitar(); COMO = null; SESION_REAL = null; franjaVerComo();
     sb.auth.signOut().then(function(){
-      TODAS=[]; cerrar(); if(window.InventarioApp) InventarioApp.cerrar(); if(window.Showrooms) Showrooms.cerrar(); verShowrooms(false); $('tabInv').hidden = true;
+      TODAS=[]; cerrar(); if(window.InventarioApp) InventarioApp.cerrar(); if(window.Showrooms) Showrooms.cerrar(); if(window.Existencias) Existencias.cerrar(); verShowrooms(false); $('tabEx').hidden = true; $('tabInv').hidden = true;
       document.body.classList.remove('modo-bodega','en-inventario'); $('inv').hidden = true; st.tab = 'ventas';
       sesionVisible(false); $('lUser').focus();
     });
@@ -1233,7 +1240,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
       if(s.rol==='bodega'){
         document.body.classList.add('modo-bodega'); sesionVisible(true); abrirInventario(s); return;
       }
-      verShowrooms(!!s.ve_showrooms); $('tabInv').hidden = !s.ve_inventario;
+      verShowrooms(!!s.ve_showrooms); $('tabEx').hidden = !s.ve_existencias; $('tabInv').hidden = !s.ve_inventario;
       leerDrive();
     });
   }
@@ -1279,7 +1286,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     }};
   }
   function entrarComoBodega(p){
-    if(window.InventarioApp) InventarioApp.cerrar(); if(window.Showrooms) Showrooms.cerrar(); $('sr').hidden = true; cerrar(); cerrarAvisos();
+    if(window.InventarioApp) InventarioApp.cerrar(); if(window.Showrooms) Showrooms.cerrar(); if(window.Existencias) Existencias.cerrar(); $('sr').hidden = true; cerrar(); cerrarAvisos();
     document.body.classList.add('modo-bodega', 'en-inventario', 'solo-lectura'); $('inv').hidden = false; st.tab = 'inventario';
     window.VER_COMO = p.usuario; $('conectar').hidden = true; $('cuentaG').innerHTML = '';
     InventarioApp.iniciar({sb: sbSoloConsulta(nombreCuenta(p.usuario)), contenedor: $('inv'), salir: salir, sesion: {rol: 'bodega', bodega: p.bodega}});
@@ -1292,13 +1299,13 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   }
   function aplicarVista(){
     var perm = COMO || SESION_REAL || {};
-    verShowrooms(!!perm.ve_showrooms); $('tabInv').hidden = !perm.ve_inventario;
+    verShowrooms(!!perm.ve_showrooms); $('tabEx').hidden = !perm.ve_existencias; $('tabInv').hidden = !perm.ve_inventario;
     document.body.classList.toggle('solo-lectura', (COMO ? COMO.rol : ROL) !== 'admin');
     window.VER_COMO = COMO ? COMO.usuario : null;
     if(COMO){ $('conectar').hidden = true; $('cuentaG').innerHTML = ''; } else estadoGoogle();
     // Si la pestaña abierta no la tiene esa cuenta, a Ventas; si es Showrooms, se vuelve a dibujar (botón de WhatsApp)
     var t = st.tab;
-    if((t==='inventario' && !perm.ve_inventario) || (t==='showrooms' && !perm.ve_showrooms)) document.querySelector('#tabs .tab[data-t="ventas"]').click();
+    if((t==='inventario' && !perm.ve_inventario) || (t==='showrooms' && !perm.ve_showrooms) || (t==='existencias' && !perm.ve_existencias)) document.querySelector('#tabs .tab[data-t="ventas"]').click();
     else if(t==='showrooms') Showrooms.abrir($('sr'), sb);
   }
   function franjaVerComo(){
