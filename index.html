@@ -1259,7 +1259,35 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   /* Ver como otra cuenta: las mismas pestañas y botones que tendría, sin poder cambiar nada (las acciones revisan
      esAdmin(), que en este modo dice que no). Los datos son los mismos: grupobma y carlos ven lo mismo que admin. */
   function verComo(p){
-    COMO = p; franjaVerComo(); aplicarVista(); dibujarCuenta(); // la franja primero: Showrooms mide lo que queda de la ventana
+    var eraBodega = COMO && COMO.rol==='bodega';
+    COMO = p; franjaVerComo(); // la franja primero: Showrooms y el mapa miden lo que queda de la ventana
+    if(eraBodega) salirDeBodega();
+    if(COMO && COMO.rol==='bodega') entrarComoBodega(COMO); else aplicarVista();
+    dibujarCuenta();
+  }
+  /* Ver como Bodega 1 o 2 (30-nov-2026): se abre su misma pantalla (mapa, sin pestañas) haciéndole creer a inventario.js
+     que la cuenta es la bodega. La sesión sigue siendo admin, así que la app le pasa un Supabase con CANDADO DE SOLO
+     CONSULTAR: deja pasar solo las funciones que leen; cualquier otra (guardar, avanzar, anular…) se rechaza con un
+     aviso y no llega a la base. Si se agrega una función nueva que solo lee, sumarla a LECTURA. */
+  var LECTURA = ['inv_sesion', 'inv_catalogo', 'inv_contenedores', 'inv_contenedor', 'inv_inventario', 'inv_produccion', 'inv_ventas',
+    'inv_vehiculo', 'inv_plan', 'inv_capacidad', 'inv_espera_armado', 'inv_bitacora'];
+  function sbSoloConsulta(nombre){
+    return {auth: sb.auth, rpc: function(f, args){
+      if(LECTURA.indexOf(f) < 0) return Promise.resolve({data: null, error: {message: 'Estás viendo como '+nombre+': aquí no se guarda nada.'}});
+      return sb.rpc(f, args);
+    }};
+  }
+  function entrarComoBodega(p){
+    if(window.InventarioApp) InventarioApp.cerrar(); if(window.Showrooms) Showrooms.cerrar(); $('sr').hidden = true; cerrar(); cerrarAvisos();
+    document.body.classList.add('modo-bodega', 'en-inventario', 'solo-lectura'); $('inv').hidden = false; st.tab = 'inventario';
+    window.VER_COMO = p.usuario; $('conectar').hidden = true; $('cuentaG').innerHTML = '';
+    InventarioApp.iniciar({sb: sbSoloConsulta(nombreCuenta(p.usuario)), contenedor: $('inv'), salir: salir, sesion: {rol: 'bodega', bodega: p.bodega}});
+    scrollTo({top: 0});
+  }
+  function salirDeBodega(){
+    if(window.InventarioApp) InventarioApp.cerrar();
+    document.body.classList.remove('modo-bodega', 'en-inventario'); $('inv').hidden = true; st.tab = 'ventas';
+    aplicarVista(); draw(); scrollTo({top: 0});
   }
   function aplicarVista(){
     var perm = COMO || SESION_REAL || {};
