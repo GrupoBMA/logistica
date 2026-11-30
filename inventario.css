@@ -505,6 +505,7 @@ svg.linea{display:block;width:100%;height:auto}
 .vista.on .suc-sig{background:var(--surface)}
 .suc-sig.alerta{background:var(--neg-bg);color:var(--neg);font-size:17px}
 .vista.sr-top{margin-top:10px}
+.vista.sr-gen{margin-bottom:10px}
 .sr-copia{margin:12px 12px 0;color:var(--faint);font-size:13px}
 .sil-c{--hueco:color-mix(in srgb,var(--work) 11%,var(--surface));width:64px;aspect-ratio:64/40;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--hueco);color:var(--work)}
 .sil{width:80%;height:auto;fill:currentColor}

@@ -232,14 +232,15 @@
     function cuenta(l){ return l.filter(function(p){ return p.nivel === 'sospechoso' }).length }
     var top = pedidos.filter(function(p){ return p.nivel === 'sospechoso' })
       .sort(function(a, b){ return (b.hay - b.vendio) - (a.hay - a.vendio) });
-    // Primero las sucursales y al final "Lo más sospechoso" (pedido del usuario, 27-nov-2026)
-    var lista = sucs.map(function(alm){
+    // Primero el Showroom general (pedido del usuario, 30-nov-2026; es lo que abre), luego las sucursales y al final
+    // "Lo más sospechoso" (27-nov-2026)
+    var general = {id: 'general', nombre: 'Showroom general', ico: '<span class="suc-sig" aria-hidden="true">' + ICO_TODAS + '</span>',
+      n: juntar(pedidos).filter(function(g){ return g.nivel === 'sospechoso' }).length, contenido: function(){ return tablaGeneral(pedidos) }};
+    var lista = [general].concat(sucs.map(function(alm){
       var suyos = pedidos.filter(function(p){ return p.almacen === alm })
         .sort(function(a, b){ return ORDEN[a.nivel] - ORDEN[b.nivel] });
       return {id: alm, nombre: nombreSuc(datos, alm), ico: cuadro(alm), n: cuenta(suyos), contenido: function(){ return tabla(suyos, false) }};
-    }).concat([{id: 'general', nombre: 'Showroom general', ico: '<span class="suc-sig" aria-hidden="true">' + ICO_TODAS + '</span>',
-      n: juntar(pedidos).filter(function(g){ return g.nivel === 'sospechoso' }).length, contenido: function(){ return tablaGeneral(pedidos) }
-    }, {id: 'top', nombre: 'Lo más sospechoso', ico: '<span class="suc-sig alerta" aria-hidden="true">!</span>', n: top.length, contenido: function(){
+    })).concat([{id: 'top', nombre: 'Lo más sospechoso', ico: '<span class="suc-sig alerta" aria-hidden="true">!</span>', n: top.length, contenido: function(){
       return top.length ? tabla(top, true) : '<div class="inv-vacio"><b>Nada sospechoso</b></div>';
     }}]);
     var v = lista.filter(function(x){ return x.id === vista })[0] || lista[0];
@@ -247,7 +248,7 @@
     var copia = datos.copia ? new Date(datos.copia).toLocaleString('es-MX', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}) : '';
     m.innerHTML = '<div class="inv-vistas sr-pantalla"><nav class="vistas-menu" aria-label="Sucursales">' + lista.map(function(x){
         // Sin el número de sospechosos (pedido del usuario, 30-nov-2026)
-        return '<button type="button" class="vista' + (x.id === v.id ? ' on' : '') + (x.id === 'general' ? ' sr-top' : '') + '" data-sr="' + esc(x.id) + '">' + x.ico + '<span>' + esc(x.nombre) + '</span></button>';
+        return '<button type="button" class="vista' + (x.id === v.id ? ' on' : '') + (x.id === 'general' ? ' sr-gen' : x.id === 'top' ? ' sr-top' : '') + '" data-sr="' + esc(x.id) + '">' + x.ico + '<span>' + esc(x.nombre) + '</span></button>';
       }).join('') + (copia ? '<p class="sr-copia">Odoo al ' + esc(copia) + '</p>' : '') +
       '</nav><section class="vistas-cont">' + v.contenido() + '</section></div>';
   }
