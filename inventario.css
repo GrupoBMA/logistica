@@ -626,3 +626,28 @@ svg.linea{display:block;width:100%;height:auto}
 .ta-tit small{display:block}
 .ta-dias{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ta-t .tc-btns .btn{font-size:15px}
+
+/* Tarjeta de área en el mapa (30-nov-2026): qué hay y qué puedes hacer */
+.mp-bodega{position:relative}
+.mp-tarjeta{position:absolute;right:14px;z-index:6;width:min(320px,calc(100% - 28px));padding:18px 18px 16px;border-radius:18px;background:var(--surface);
+  box-shadow:0 12px 32px rgba(20,30,50,.18),0 2px 6px rgba(0,0,0,.06);animation:mtEntra .18s ease-out}
+@keyframes mtEntra{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+.mt-cab{display:flex;align-items:center;gap:8px}
+.mt-cab b{flex:1;font-size:19px;font-weight:700}
+.mt-x{width:34px;height:34px;border:0;border-radius:10px;background:var(--raised);color:var(--muted);font-size:15px;cursor:pointer}
+.mt-sub{display:block;margin:2px 0 0;color:var(--muted);font-size:14px}
+.mt-filas{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.mt-fila{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--raised);color:var(--text);font:inherit;font-size:16px;text-align:left;cursor:pointer}
+.mt-fila.verde{background:color-mix(in srgb,#3f9f5d 12%,var(--surface))}
+.mt-fila:active{transform:scale(.98)}
+.mt-pt{width:11px;height:11px;border-radius:3px;flex:none}
+.mt-nom{flex:1}
+.mt-fila b{font-variant-numeric:tabular-nums}
+.mt-acc{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.mt-acc .btn{min-height:48px;width:100%}
+.mapa-svg .mp-zona.sel .orilla{stroke-width:.9}
+.mp-excl{font-size:3.6px;font-weight:800;fill:#fff;text-anchor:middle;pointer-events:none}
+.mp-alerta{cursor:pointer}
+.mp-salta{animation:mpSalta 1.6s ease-in-out infinite}
+@keyframes mpSalta{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px)}}
+@media (prefers-reduced-motion:reduce){ .mp-salta,.mp-tarjeta{animation:none} }

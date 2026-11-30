@@ -50,6 +50,7 @@
 
   // Al cambiar de pantalla: el mapa se queda abajo y la pantalla se abre encima, o todo vuelve a la normalidad
   H.alIr.push(function(id, antes){
+    if(id!=='mapa') cerrarTarjeta();
     var p = partes(); if(!p) return;
     if(id==='mapa') M.sobre = cabe();
     var encima = M.sobre && id!=='mapa' && cabe();
@@ -115,6 +116,7 @@
       if(E.seccion!=='mapa') return;
       M.datos = {cont: r[0].filter(function(c){ return c.estado==='recibido' }), inv: r[1], prod: r[2], ventas: r[3], plan: r[4], taller: r[5]};
       dibujar(p.mapa);
+      if(ABIERTA){ var a = ABIERTA; ABIERTA = null; tarjeta(a); }
     }).catch(function(err){ p.mapa.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   };
   function medir(){
@@ -244,6 +246,14 @@
       if(kk.alerta) el('circle', {class: 'mp-respira', cx: bx+ancho/2+1.4, cy: y0-1.05, r: .9, fill: 'var(--neg)'}, g);
     });
 
+    var pd = pendientes(d);
+    Object.keys(pd).forEach(function(id){
+      if(!pd[id] || !CAJAS[id]) return;
+      var c = CAJAS[id], g = el('g', {class: 'mp-zona mp-alerta', 'data-zona': id, transform: 'translate('+(c.x + c.w - 4)+' '+(c.y + 4.2)+')'}, capaL);
+      var gi = el('g', {class: 'mp-salta'}, g);
+      el('circle', {r: 2.6, fill: '#f2b53a', stroke: '#fff', 'stroke-width': .5, filter: 'url(#mpSombraC)'}, gi);
+      var tx = el('text', {class: 'mp-excl', y: 1.15}, gi); tx.textContent = '!';
+    });
     svg.addEventListener('click', function(e){ var z = e.target.closest('.mp-zona'); if(z) abrirZona(z.dataset.zona); });
     svg.addEventListener('keydown', function(e){
       if(e.key!=='Enter' && e.key!==' ') return;
@@ -259,13 +269,100 @@
     piz.addEventListener('click', function(){ H.ir('plan') });
     q('.mp-linea', caja).appendChild(piz);
   }
-  function abrirZona(id){
-    var sec = ZONAS[id].sec;
-    if(sec==='recibir' && !H.puedeEscribir()) sec = 'contenedores';
-    // Órdenes abre primero Nueva orden (pedido del usuario, 30-nov-2026)
-    if(sec==='ventas' && H.puedeEscribir()) sec = 'venta';
-    H.ir(sec);
+  function abrirZona(id){ tarjeta(id) }
+
+  // ---------------------------------------------------------------- Tarjeta de área (30-nov-2026, pedido del usuario)
+  // Como en los juegos de granja: al picar un área sale su tarjeta con QUÉ HAY (renglones con su conteo; picar uno abre
+  // esa lista) y QUÉ PUEDES HACER (uno o dos botones grandes con verbo). "Meter a producción" sale en Órdenes y en la
+  // línea, para que no importe por dónde entren.
+  var COL_T = {herreria: '#6c7a91', forrado: '#9a6ee0', pintura: '#e7698a', listo: '#3f9f5d'};
+  function pendientes(d){
+    var porId = {}, ventas = d.ventas;
+    var por = ventas.filter(function(u){ return u.estado_venta==='por_armar' }).length;
+    var espera = (d.taller||[]).filter(function(t){ return t.vehiculo && t.vehiculo.etapa==='montaje' && t.etapa!=='listo' }).length;
+    return {contenedores: d.cont.length, mostrador: por, taller: espera};
   }
+  function infoZona(id){
+    var d = M.datos, esc2 = esc, escribe = H.puedeEscribir(), filas = [], acc = [], sub = '';
+    var fila = function(nombre, n, color, sec, verde){ filas.push({nombre: nombre, n: n, color: color, sec: sec, verde: verde}) };
+    if(id==='recibir'){
+      sub = 'Cuando llega un contenedor';
+      if(escribe) acc.push({txt: 'Recibir contenedor', sec: 'recibir'});
+    } else if(id==='contenedores'){
+      var n = d.cont.length; sub = n ? (n===1 ? '1 contenedor por revisar' : n+' contenedores por revisar') : 'No hay nada por revisar';
+      d.cont.slice(0, 4).forEach(function(c){ filas.push({nombre: 'Contenedor '+c.numero, n: (+c.vehiculos||'')+'', color: '#4b63d6', revisar: c.id}) });
+      if(escribe && n===1) acc.push({txt: 'Revisar contenedor '+d.cont[0].numero, revisar: d.cont[0].id});
+      acc.push({txt: n > 1 && escribe ? 'Revisar contenedores ('+n+')' : 'Lista de contenedores', sec: 'contenedores', sec2: n > 1});
+    } else if(id==='inventario'){
+      var esp = (d.inv.espera||[]).reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
+      var mal = (d.inv.piezas||[]).filter(function(x){ return +x.danadas > 0 }).length, falt = (d.inv.faltantes||[]).length;
+      sub = 'Lo que hay en la bodega';
+      fila('En espera de armado', esp, '#26a889', 'vehiculos');
+      fila('Piezas dañadas', mal, '#e5533d', 'piezas');
+      fila('Piezas que faltan', falt, '#e0a92c', 'piezas');
+      acc.push({txt: 'Ver vehículos', sec: 'vehiculos'}, {txt: 'Ver piezas', sec: 'piezas', sec2: true});
+    } else if(id==='mostrador'){
+      var c = {}; d.ventas.forEach(function(u){ c[u.estado_venta] = (c[u.estado_venta]||0) + 1 });
+      sub = 'Vehículos de las órdenes';
+      fila('Por meter a producción', c.por_armar||0, '#e0793c', 'ventas');
+      fila('Esperando piezas', c.esperando||0, '#7a5cc4', 'ventas');
+      fila('En producción', c.produccion||0, '#4b63d6', 'ventas');
+      fila('Listos para enviar', c.lista||0, '#3f9f5d', 'ventas', true);
+      if(escribe) acc.push({txt: 'Nueva orden', sec: 'venta'});
+      if(escribe && c.por_armar) acc.push({txt: 'Meter a producción ('+c.por_armar+')', entrar: true, sec2: true});
+      else acc.push({txt: 'Lista de órdenes', sec: 'ventas', sec2: true});
+    } else if(id==='taller'){
+      var t = d.taller || [], k = {};
+      t.forEach(function(x){ k[x.etapa] = (k[x.etapa]||0) + 1 });
+      var pend = pendientes(d).taller;
+      sub = t.length ? (t.length===1 ? '1 conjunto en trabajo' : t.length+' conjuntos en trabajo') : 'Sin trabajos';
+      if(pend) sub += ' · '+(pend===1 ? '1 vehículo ya lo espera' : pend+' vehículos ya los esperan');
+      fila('Herrería', k.herreria||0, COL_T.herreria, 'taller'); fila('Forrado', k.forrado||0, COL_T.forrado, 'taller');
+      fila('Pintura', k.pintura||0, COL_T.pintura, 'taller'); fila('Listos para montar', k.listo||0, COL_T.listo, 'taller', true);
+      acc.push({txt: 'Abrir el taller', sec: 'taller'});
+      if(escribe) acc.push({txt: 'Hacer para existencia', sec: 'taller', nuevo: true, sec2: true});
+    }
+    return {titulo: ZONAS[id].nombre==='Taller' ? 'Taller de aditamentos' : ZONAS[id].nombre==='Recibir' ? 'Recibir contenedor' : ZONAS[id].nombre, sub: sub, filas: filas, acc: acc};
+  }
+  var ABIERTA = null, ACC = [];
+  function tarjeta(id){
+    var bod = E.raiz && q('.mp-bodega', E.raiz); if(!bod || !M.datos) return;
+    var t = q('.mp-tarjeta', bod);
+    if(ABIERTA===id && t){ cerrarTarjeta(); return; }
+    ABIERTA = id;
+    var z = infoZona(id); ACC = z.acc.concat(z.filas);
+    if(!t){ t = document.createElement('div'); t.className = 'mp-tarjeta'; t.setAttribute('role', 'dialog'); bod.appendChild(t); t.addEventListener('click', clicTarjeta); }
+    t.style.top = (q('.mp-arriba', bod).offsetHeight + 8)+'px';
+    t.innerHTML = '<div class="mt-cab"><b>'+esc(z.titulo)+'</b><button type="button" class="mt-x" data-mt="cerrar" aria-label="Cerrar">✕</button></div>'+
+      (z.sub ? '<small class="mt-sub">'+esc(z.sub)+'</small>' : '')+
+      (z.filas.length ? '<div class="mt-filas">'+z.filas.map(function(f, i){
+        return '<button type="button" class="mt-fila'+(f.verde && f.n ? ' verde' : '')+'" data-mt="'+(z.acc.length + i)+'"><span class="mt-pt" style="background:'+f.color+'"></span>'+
+          '<span class="mt-nom">'+esc(f.nombre)+'</span><b>'+esc(String(f.n))+'</b></button>';
+      }).join('')+'</div>' : '')+
+      '<div class="mt-acc">'+z.acc.map(function(a, i){ return '<button type="button" class="btn'+(a.sec2 ? '' : ' prin')+'" data-mt="'+i+'">'+esc(a.txt)+'</button>' }).join('')+'</div>';
+    marcarSel();
+  }
+  function cerrarTarjeta(){ ABIERTA = null; var t = E.raiz && q('.mp-tarjeta', E.raiz); if(t) t.remove(); marcarSel(); }
+  function marcarSel(){
+    if(!E.raiz) return;
+    Array.prototype.forEach.call(E.raiz.querySelectorAll('.mapa-svg .mp-zona'), function(g){ g.classList.toggle('sel', g.dataset.zona===ABIERTA) });
+  }
+  function clicTarjeta(e){
+    var b = e.target.closest('[data-mt]'); if(!b) return;
+    if(b.dataset.mt==='cerrar'){ cerrarTarjeta(); return; }
+    var a = ACC[+b.dataset.mt]; if(!a) return;
+    cerrarTarjeta();
+    if(a.revisar){ H.revisarAlAbrir = a.revisar; H.ir('contenedores'); return; }
+    if(a.entrar){ if(H.prod) H.prod.entrar(null, function(){ H.ir('mapa') }); return; }
+    if(a.nuevo) H.tallerNuevo = true;
+    H.ir(a.sec);
+  }
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && ABIERTA && !document.documentElement.classList.contains('hoja-on')) cerrarTarjeta(); });
+  document.addEventListener('click', function(e){
+    if(!ABIERTA || !E.raiz) return;
+    if(e.target.closest('.mp-tarjeta') || e.target.closest('.mp-zona') || e.target.closest('.mp-camion') || e.target.closest('.hoja')) return;
+    cerrarTarjeta();
+  });
   function motocarro(x, y, color, padre, giro){
     var g = el('g', {filter: 'url(#mpSombraC)', transform: 'translate('+x+' '+y+') rotate('+(giro||0)+')'}, padre);
     el('rect', {x: -2.5, y: -1.2, width: 5, height: 2.4, rx: .5, fill: '#3a3a3d'}, g);

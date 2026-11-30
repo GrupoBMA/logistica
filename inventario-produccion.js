@@ -354,7 +354,22 @@
           refrescarCuentas();
           // Sin pantalla de "Listo" (pedido del usuario): letrero y punto naranja en Lista de órdenes
           if(eraCorreccion){ H.avisar('Se guardaron los cambios de la orden '+rem+'.'); abrirFichaVenta(id); }
-          else { H.avisar('Se guardó la orden '+rem+(det ? ': '+det : '')+'.'); H.marcarNuevo('ventas'); V = null; if(!(H.cerrarVentana && H.cerrarVentana())) dibujarVenta(m); }
+          else {
+            H.avisar('Se guardó la orden '+rem+(det ? ': '+det : '')+'.'); H.marcarNuevo('ventas'); V = null;
+            if(!(H.cerrarVentana && H.cerrarVentana())) dibujarVenta(m);
+            // El siguiente paso, para que no se les pase (30-nov-2026): meterla a producción de una vez
+            setTimeout(function(){
+              H.rpc('inv_ventas', {p_bodega: E.verBodega}).then(function(l){
+                var por = l.filter(function(u){ return u.id===id && u.estado_venta==='por_armar' });
+                if(!por.length) return;
+                H.confirmar({titulo: '¿La metes a producción ahora?', ayuda: 'Orden '+rem+': '+(por.length===1 ? '1 vehículo por armar' : por.length+' vehículos por armar')+'. Entra a Armado.',
+                  si: 'Meter a producción', no: 'Después'}).then(function(ok){
+                  if(!ok) return;
+                  entrar(por.length===1 ? por[0].unidad_id : null, function(){ if(H.linea) H.linea.refrescar(); if(E.seccion==='mapa' && H.DIBUJAR.mapa) H.DIBUJAR.mapa(main()); });
+                });
+              }).catch(function(){});
+            }, 400);
+          }
         });
       }).catch(function(err){ V.error = H.mensaje(err); dibujarVenta(m); });
     });

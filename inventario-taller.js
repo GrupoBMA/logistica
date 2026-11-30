@@ -39,6 +39,7 @@
   var T = {lista: [], form: null};
 
   H.DIBUJAR.taller = function(m){
+    if(H.tallerNuevo){ H.tallerNuevo = false; T.form = {bodega: E.rol==='bodega' ? E.bodega : E.verBodega, modelo_id: null, adit: {}, nota: '', cantidad: 0, error: ''}; }
     H.rpc('inv_taller', {p_bodega: E.verBodega}).then(function(l){
       if(E.seccion!=='taller') return;
       T.lista = l; dibujar(m);

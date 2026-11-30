@@ -363,6 +363,8 @@
       (btns ? '<span class="tc-btns">'+btns+'</span>' : '')+'</div>';
   }
   function dibujarContenedores(main){
+    // Desde la tarjeta del mapa: "Revisar contenedor" abre la revisión directo, sin dibujar antes la lista
+    if(H.revisarAlAbrir){ var rid = H.revisarAlAbrir; H.revisarAlAbrir = null; if(H.abrirRevision){ H.abrirRevision(rid); return; } }
     H.rpc('inv_contenedores', {p_bodega: E.verBodega}).then(function(lista){
       if(E.seccion!=='contenedores') return;
       var por = lista.filter(function(c){ return c.estado==='recibido' });
