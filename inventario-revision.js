@@ -198,8 +198,8 @@
           '<button type="button" class="btn" data-d="quitar" data-i="'+k+'">Quitar</button></span></div>';
       }).join('')+'</div>';
     } else if(R.sinDanos){
-      html += '<div class="tarjetas"><div class="tarjeta"><span class="txt"><b>✓ No llegó nada dañado</b></span>'+
-        '<span class="btns"><button type="button" class="btn" data-d="hay">Cambiar</button></span></div></div>';
+      // Sin botón "Cambiar": hacía lo mismo que "+ Agregar daño" y confundía (pedido del usuario, 30-nov-2026)
+      html += '<div class="tarjetas"><div class="tarjeta"><span class="txt"><b>✓ No llegó nada dañado</b></span></div></div>';
     }
     html += '<div class="acciones" style="margin-top:14px">'+
       (!R.danos.length && !R.sinDanos ? '<button type="button" class="btn prin" data-d="ninguno">✓ No hay daños</button>' : '')+

@@ -106,6 +106,7 @@
       if(!corrigiendo) html += '<div class="campo grande"><span>¿Para quién es?</span><div class="pilds">'+
         '<button type="button" class="pild'+(V.tipo==='cliente' ? ' sel' : '')+'" aria-pressed="'+(V.tipo==='cliente')+'" data-nv="tipo-orden" data-val="cliente">Cliente</button>'+
         '<button type="button" class="pild'+(V.tipo==='showroom' ? ' sel' : '')+'" aria-pressed="'+(V.tipo==='showroom')+'" data-nv="tipo-orden" data-val="showroom">Showroom</button></div></div>';
+      html += '<div class="rc-campos vo-campos">';
       if(V.tipo && E.rol==='admin') html += campoElegir('bodega', 'Bodega', V.bodega ? H.nombreBodega(V.bodega) : '', 'Escoge la bodega');
       // Sucursal en lista desplegable, no 11 botones regados (pedido del usuario, 30-nov-2026)
       var sucE = SUCURSALES.filter(function(x){ return x[0]===V.sucursal })[0];
@@ -114,6 +115,7 @@
         '<label class="campo"><span>Fecha de compra</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>'+
         '<label class="campo"><span>Vendedor</span><input id="vVend" autocomplete="off" value="'+esc(V.vendedor)+'"></label>';
       else if(V.tipo==='showroom') html += '<label class="campo"><span>Fecha</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>';
+      html += '</div>';
     } else if(V.paso===2 && V.form){
       // El vehículo se captura en una sola pantalla, con secciones numeradas (como Registrar de GVF; pedido del usuario, 26-nov-2026)
       m.innerHTML = html + formVehiculo();
@@ -131,11 +133,11 @@
         (V.vehiculos.length ? '' : '<div class="inv-vacio"><b>Todavía no agregas vehículos</b>Agrega cada modelo y color. Si son 2 blancos y 1 azul, son dos renglones.</div>')+
         (V.conProduccion ? '' : '<div class="acciones" style="margin-top:16px"><button type="button" class="btn ancho" data-nv="agregar">+ Agregar vehículos</button></div>');
     } else if(V.paso===3){
-      html += '<label class="campo"><span>Destino</span><input id="vDest" autocomplete="off" value="'+esc(V.destino)+'" placeholder="Ciudad o lugar de entrega"></label>'+
+      html += '<div class="rc-campos vo-campos"><label class="campo ancho"><span>Destino</span><input id="vDest" autocomplete="off" value="'+esc(V.destino)+'" placeholder="Ciudad o lugar de entrega"></label>'+
         // Código postal opcional: si no lo tienen a la mano queda pendiente (pedido del usuario, 26-nov-2026)
         '<label class="campo"><span>Código postal <small style="color:var(--muted);font-weight:400">· opcional</small></span>'+
         '<input id="vCP" autocomplete="off" inputmode="numeric" maxlength="5" value="'+esc(V.cp||'')+'" placeholder="Si no lo tienes, déjalo en blanco"></label>'+
-        campoElegir('tipo', 'Tipo de destino', V.tipo_destino, 'Escoge el tipo');
+        campoElegir('tipo', 'Tipo de destino', V.tipo_destino, 'Escoge el tipo')+'</div>';
     } else if(V.tipo==='showroom'){
       var ns = totalVeh();
       html += '<div class="resumen">Orden de <b>showroom</b>'+(V.remisionOriginal ? ' <b>'+esc(V.remisionOriginal)+'</b>' : '')+(E.rol==='admin' ? ' en <b>'+esc(H.nombreBodega(V.bodega))+'</b>' : '')+
@@ -175,7 +177,7 @@
   function nuevoForm(i){
     var p = i==null ? null : V.vehiculos[i];
     var f = {i: i, tipo: p ? H.tipoVeh(I.porId(E.cat.modelos, p.modelo_id)) : null, modelo_id: p ? p.modelo_id : null, sel: {}, adit: {}, color_id: p ? p.color_id : null,
-      nota: p ? (p.nota||'') : '', cantidad: p ? p.cantidad : 0, error: ''};
+      especial: p ? !!p.especial : null, nota: p ? (p.nota||'') : '', cantidad: p ? p.cantidad : 0, error: ''};
     if(p){
       H.opcionesDeModelo(p.modelo_id).forEach(function(x){
         var o = x.opciones.filter(function(o){ return (p.opciones||[]).indexOf(o.id) > -1 })[0]; if(o) f.sel[x.car.id] = o.id; });
@@ -205,13 +207,16 @@
       var col = f.color_id!=null ? I.porId(E.cat.colores, f.color_id) : null, hx = col && H.hexColor(col.nombre);
       html += despl('Color', 'color', col ? (hx ? '<span class="pt-col" style="background:'+hx+'"></span>' : '')+esc(col.nombre) : '');
       var adits = H.aditamentosDeModelo(f.modelo_id);
-      adits.forEach(function(x){
-        html += despl(esc(x.car.nombre)+' <small style="color:var(--muted);font-weight:400">· opcional</small>', 'adit', nomOpcion(x, f.adit[x.car.id]), 'data-car="'+x.car.id+'"', 'Ninguno');
-      });
-      if(adits.length) html += '<label class="campo ancho"><span>Nota <small style="color:var(--muted);font-weight:400">· opcional</small>'+
-        (H.valores(f.adit).length ? ' <span class="etq azul chica">Especial</span>' : '')+'</span>'+
-        '<input id="vfNota" autocomplete="off" value="'+esc(f.nota)+'" placeholder="Algo especial que pidió el cliente"></label>';
       html += '<div class="campo"><span>¿Cuántos?</span>'+H.contador('vfCant', f.cantidad, 1)+'</div>';
+      // ¿Es especial? (pedido del usuario, 30-nov-2026): con Sí aparecen la caja, el toldo y la nota
+      if(adits.length) html += despl('¿Es especial?', 'especial', f.especial===true ? 'Sí' : f.especial===false ? 'No' : '');
+      if(f.especial===true){
+        adits.forEach(function(x){
+          html += despl(esc(x.car.nombre), 'adit', nomOpcion(x, f.adit[x.car.id]), 'data-car="'+x.car.id+'"', 'Ninguno');
+        });
+        html += '<label class="campo ancho"><span>Nota <small style="color:var(--muted);font-weight:400">· opcional</small></span>'+
+          '<input id="vfNota" autocomplete="off" value="'+esc(f.nota)+'" placeholder="Algo especial que pidió el cliente"></label>';
+      }
     }
     return '<div class="vf"><h2 class="vf-tit">'+(f.i==null ? 'Agregar vehículo' : 'Cambiar vehículo')+'</h2>'+
       '<div class="rc-form">'+(f.error ? '<p class="inv-error">'+esc(f.error)+'</p>' : '')+'<div class="rc-campos">'+html+'</div></div>'+
@@ -266,6 +271,16 @@
       });
       return;
     }
+    if(k==='especial'){
+      H.abrirLista({titulo: '¿Es especial?', ayuda: 'Lleva caja, toldo o algo que se le pone en la bodega',
+        grupos: [{opciones: [{valor: 'no', nombre: 'No'}, {valor: 'si', nombre: 'Sí', detalle: 'Pasa por Herrería y Forrado'}]}],
+        elegido: f.especial===true ? 'si' : f.especial===false ? 'no' : null}).then(function(v){
+        if(v==='si') f.especial = true;
+        else if(v==='no'){ f.especial = false; f.adit = {}; f.nota = ''; }
+        listo();
+      });
+      return;
+    }
     if(k==='color'){
       H.abrirLista({titulo: 'Color', grupos: [{opciones: activos(E.cat.colores).map(function(c){
         return {valor: c.id, nombre: c.nombre, color: H.hexColor(c.nombre) || ''} })}], elegido: f.color_id}).then(function(v){
@@ -280,12 +295,16 @@
       else if(f.modelo_id==null) faltan.push('el modelo');
       cars.forEach(function(x){ if(f.sel[x.car.id]==null) faltan.push(x.car.nombre) });
       if(f.modelo_id!=null && f.color_id==null) faltan.push('el color');
+      var hayAdit = f.modelo_id!=null && H.aditamentosDeModelo(f.modelo_id).length > 0;
+      if(hayAdit && f.especial==null) faltan.push('si es especial');
       if(faltan.length) f.error = 'Falta escoger: '+faltan.join(', ')+'.';
       else if(!(f.cantidad >= 1)) f.error = 'Escribe cuántos.';
+      else if(f.especial===true && !H.valores(f.adit).length && !f.nota) f.error = 'Es especial: escoge la caja o el toldo, o escribe en la nota qué lleva.';
       else {
+        if(f.especial!==true){ f.adit = {}; f.nota = ''; }
         var adit = H.valores(f.adit);
         var r = {modelo_id: f.modelo_id, opciones: cars.map(function(x){ return f.sel[x.car.id] }), aditamentos: adit, nota: f.nota,
-          color_id: f.color_id, especial: adit.length > 0, cantidad: f.cantidad};
+          color_id: f.color_id, especial: f.especial===true, cantidad: f.cantidad};
         r.especial_que = [I.nombreAditamentos(adit, E.cat), f.nota].filter(Boolean).join(' · ');
         if(f.i==null) V.vehiculos.push(r); else V.vehiculos[f.i] = r;
         juntar(); V.form = null;
@@ -301,7 +320,7 @@
   function juntar(){
     var res = [];
     V.vehiculos.forEach(function(r){
-      var k = function(x){ return [x.modelo_id, (x.opciones||[]).slice().sort().join(','), (x.aditamentos||[]).slice().sort().join(','), x.color_id, (x.nota||'').toLowerCase()].join('|') };
+      var k = function(x){ return [x.modelo_id, (x.opciones||[]).slice().sort().join(','), (x.aditamentos||[]).slice().sort().join(','), x.color_id, !!x.especial, (x.nota||'').toLowerCase()].join('|') };
       var y = res.filter(function(z){ return k(z)===k(r) })[0];
       if(y) y.cantidad += r.cantidad; else res.push(r);
     });
