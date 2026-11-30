@@ -125,16 +125,47 @@
       // Por sucursal, de la que más pidió a la que menos
       var porSuc = {};
       g.pedidos.forEach(function(p){ porSuc[p.almacen] = (porSuc[p.almacen] || 0) + (+p.cantidad || 0) });
-      g.sucs = Object.keys(porSuc).map(function(a){ return {almacen: a, n: porSuc[a], suc: g.pedidos.filter(function(p){ return p.almacen === a })[0].suc} })
-        .sort(function(x, y){ return y.n - x.n || x.suc.localeCompare(y.suc, 'es') });
+      g.sucs = Object.keys(porSuc).map(function(a){
+        var suyos = g.pedidos.filter(function(p){ return p.almacen === a });
+        return {almacen: a, n: porSuc[a], suc: suyos[0].suc, colores: sumarColores(suyos)};
+      }).sort(function(x, y){ return y.n - x.n || x.suc.localeCompare(y.suc, 'es') });
       // Lo que pidieron por color, cuando las sucursales lo dijeron
-      var cols = {};
-      g.pedidos.forEach(function(p){ (p.pide_colores || []).forEach(function(c){ cols[c.color] = (cols[c.color] || 0) + (+c.n || 0) }) });
-      g.colores = Object.keys(cols).map(function(c){ return {color: c, n: cols[c]} }).sort(function(x, y){ return y.n - x.n });
-      // Solo si todas dijeron sus colores; a medias confunde (6 pedidos y solo 2 con color)
-      if(g.colores.reduce(function(a, c){ return a + c.n }, 0) !== g.total) g.colores = [];
+      g.pideColores = sumarColores(g.pedidos);
+      g.dijeron = g.pideColores.reduce(function(a, c){ return a + c.n }, 0);
+      // Arriba, solo si todas dijeron sus colores; a medias confunde (6 pedidos y solo 2 con color)
+      g.colores = g.dijeron === g.total ? g.pideColores : [];
     });
     return orden;
+  }
+  function sumarColores(pedidos){
+    var cols = {}, nombre = {};
+    pedidos.forEach(function(p){ (p.pide_colores || []).forEach(function(c){
+      var k = normColor(c.color); nombre[k] = nombre[k] || c.color; cols[k] = (cols[k] || 0) + (+c.n || 0);
+    }) });
+    return Object.keys(cols).map(function(k){ return {color: nombre[k], n: cols[k]} }).sort(function(x, y){ return y.n - x.n });
+  }
+  function normColor(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim() }
+  /* Cuántos hay en bodega de un color pedido: el mismo nombre ("Rojo"); si no hay, los que empiezan así
+     ("Azul" → "Azul Extreme") o los que Odoo dejó cortados ("Naranja extreme" → "Naranja Extrem") */
+  function enBodega(color, bodega){
+    var p = normColor(color), igual = 0, parecido = 0, hayIgual = false;
+    (bodega || []).forEach(function(c){
+      var b = normColor(c.color);
+      if(b === p){ igual += +c.n || 0; hayIgual = true }
+      else if(b.indexOf(p + ' ') === 0 || (b.indexOf(' ') > 0 && p.indexOf(b) === 0)) parecido += +c.n || 0;
+    });
+    return hayIgual ? igual : parecido;
+  }
+  /* De qué colores faltan en bodega (pedido del usuario, 30-nov-2026), con lo que dijeron las sucursales */
+  function faltanColores(g){
+    return g.pideColores.map(function(c){ return {color: c.color, n: Math.max(0, c.n - enBodega(c.color, g.base.bodega_colores))} })
+      .filter(function(c){ return c.n > 0 });
+  }
+  function faltanSub(g){
+    if(!g.dijeron) return 'No dijeron colores';
+    var f = faltanColores(g);
+    var sin = g.total - g.dijeron;
+    return [f.length ? '' : 'De los colores que pidieron sí hay', sin > 0 ? num(sin) + (sin === 1 ? ' no dijo color' : ' no dijeron color') : ''].filter(Boolean).join(' · ');
   }
   // "SUNL / MOTOCARRO / 200 cc" → tipo MOTOCARRO, 200 cc; lo eléctrico y lo que no dice cc va al final de su tipo
   function categoria(p){
@@ -150,8 +181,12 @@
     var b = g.base, rollos = b.rollo ? 'Rollos' : '';
     var fig = window.Siluetas ? Siluetas.imagen(Siluetas.figura(g.pedidos.map(function(p){ return p.texto }).join(' ') + ' ' + (b.odoo || ''))) : '';
     // Una fila por sucursal con su número, como los colores: "10 [AGS] Aguascalientes"
+    // y abajo, en qué colores lo pidió (pedido del usuario, 30-nov-2026)
     var sucs = '<ul class="sr-colores sr-sucs">' + g.sucs.map(function(x){
-      return '<li><b>' + num(x.n) + '</b>' + cuadroChico(x.almacen) + '<span>' + esc(x.suc) + '</span></li>';
+      var cols = x.colores.length ? '<small class="sr-suc-cols">' + x.colores.map(function(c){
+          return '<i>' + num(c.n) + punto(c.color) + esc(c.color) + '</i>';
+        }).join('') + '</small>' : '<small class="sr-suc-cols sin">Sin color</small>';
+      return '<li><b>' + num(x.n) + '</b>' + cuadroChico(x.almacen) + '<span>' + esc(x.suc) + cols + '</span></li>';
     }).join('') + '</ul>';
     var sub = [rollos, g.sucs.length === 1 ? '1 sucursal' : g.sucs.length + ' sucursales',
       g.sinCant ? (g.sinCant === 1 ? '1 no dijo cuántas' : g.sinCant + ' no dijeron cuántas') : ''].filter(Boolean).join(' · ');
@@ -163,7 +198,7 @@
     var etq = g.nivel === 'noexiste' ? '<span class="etq anul">No hay en Odoo</span>'
       : g.falta > 0 ? '<span class="etq rojo">No alcanza</span>' : '<span class="etq ok">Alcanza</span>';
     var dif = !b.existe ? lado('–', '', '', null, etq)
-      : g.falta > 0 ? lado(num(g.falta), 'Faltan en bodega', '', null, etq)
+      : g.falta > 0 ? lado(num(g.falta), 'Faltan en bodega', faltanSub(g), faltanColores(g), etq)
       : lado(num((+b.bodega || 0) - g.total), 'Sobran en bodega', '', null, etq);
     return '<div class="tarjeta sr-fila sr-gen sr-' + g.nivel + '">' + pidio + bod + dif + '</div>';
   }
@@ -203,8 +238,8 @@
     vista = v.id;
     var copia = datos.copia ? new Date(datos.copia).toLocaleString('es-MX', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}) : '';
     m.innerHTML = '<div class="inv-vistas sr-pantalla"><nav class="vistas-menu" aria-label="Sucursales">' + lista.map(function(x){
-        return '<button type="button" class="vista' + (x.id === v.id ? ' on' : '') + (x.id === 'general' ? ' sr-top' : '') + '" data-sr="' + esc(x.id) + '">' + x.ico + '<span>' + esc(x.nombre) + '</span>' +
-          '<b class="' + (x.n ? 'rojo' : '') + '">' + x.n + '</b></button>';
+        // Sin el número de sospechosos (pedido del usuario, 30-nov-2026)
+        return '<button type="button" class="vista' + (x.id === v.id ? ' on' : '') + (x.id === 'general' ? ' sr-top' : '') + '" data-sr="' + esc(x.id) + '">' + x.ico + '<span>' + esc(x.nombre) + '</span></button>';
       }).join('') + (copia ? '<p class="sr-copia">Odoo al ' + esc(copia) + '</p>' : '') +
       '</nav><section class="vistas-cont">' + v.contenido() + '</section></div>';
   }
