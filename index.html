@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="icono.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="inventario.css?v=20261130-c">
+<link rel="stylesheet" href="inventario.css?v=20261130-d">
 <style>
 /* BMA Logística: se usa como un videojuego. Menú con contadores, un objetivo por vista,
    íconos de estado que se leen de un vistazo, inventario en casillas, atajos de teclado. */
@@ -188,6 +188,8 @@ h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.015em;margin
 .pop h3{margin:6px 8px 8px;font-size:13px;font-weight:600;color:var(--muted)}
 .pop button{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:start;gap:10px;width:100%;padding:8px;border:0;border-radius:8px;background:none;text-align:left;font-size:14px;line-height:20px}
 .pop button:hover{background:var(--raised)}
+.pop button.ver-todos{display:block;margin-top:6px;padding:10px;text-align:center;font-weight:600;color:var(--work);background:var(--work-bg)}
+.mi-ent{margin-top:10px}
 .pop .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center}
 .pop .ic svg{width:16px;height:16px}
 .pop .t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -416,6 +418,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   .mi .ic{width:28px;height:28px;border-radius:8px}
   .mi small,.mi .c kbd{display:none}
   .mi .c{font-size:15px}
+  .mi-ent{margin-top:0}
   h1{font-size:24px;line-height:30px}
   .slots{grid-template-columns:1fr}
 
@@ -495,8 +498,6 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     <nav class="tabs" role="tablist" aria-label="Secciones" id="tabs">
       <button class="tab" type="button" role="tab" data-t="ventas" aria-selected="true">Ventas <span class="n" id="nV"></span></button>
       <button class="tab" type="button" role="tab" data-t="rutas" aria-selected="false">Rutas <span class="n" id="nR"></span></button>
-      <button class="tab" type="button" role="tab" data-t="cambios" aria-selected="false">Cambios <span class="n" id="nC"></span></button>
-      <button class="tab" type="button" role="tab" data-t="entregados" aria-selected="false">Entregados <span class="n" id="nE"></span></button>
       <button class="tab" type="button" role="tab" data-t="showrooms" aria-selected="false" id="tabSr" hidden>Showrooms</button>
       <button class="tab" type="button" role="tab" data-t="inventario" aria-selected="false" id="tabInv" hidden>Inventario</button>
     </nav>
@@ -681,7 +682,9 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     $('menu').innerHTML = VISTAS.map(function(v,k){
       var n = b.filter(v.filtro).length;
       return '<button class="mi" type="button" data-v="'+v.id+'" aria-current="'+(st.tab==='ventas' && st.vista===v.id && !st.q.trim())+'"><span class="ic '+(v.ic||v.id)+'">'+ICON[v.ic||v.id]+'</span><span><b>'+v.nombre+'</b>'+(v.sub?'<small>'+v.sub+'</small>':'')+'</span><span class="c num">'+n+'</span></button>';
-    }).join('');
+    }).join('') +
+    // Entregados (30-nov-2026): antes era pestaña; va al final del menú, separado de lo que falta por entregar
+    '<button class="mi mi-ent" type="button" data-v="entregada" aria-current="'+(st.tab==='ventas' && st.vista==='entregada' && !st.q.trim())+'"><span class="ic entregada">'+ICON.entregada+'</span><span><b>Entregados</b></span><span class="c num">'+baseEntregados().length+'</span></button>';
     var listas = b.filter(function(u){return u.estado==='flete' && !u.faltante}).length; // las completas con faltante todavía no salen
     $('gm').style.width = (b.length ? listas/b.length*100 : 0)+'%';
     $('gt').textContent = listas+' de '+unidades(b.length);
@@ -734,17 +737,15 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   }
 
   function drawView(){
-    $('tabs').querySelectorAll('.tab').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.t===st.tab) });
-    var hace7 = Date.now() - 7*864e5;
-    $('nV').textContent = base().length; $('nE').textContent = baseEntregados().length;
-    var recientes = CAMBIOS.filter(function(c){ return new Date(c.fecha).getTime() > hace7 }).length;
-    $('nC').textContent = recientes || '';
+    // Cambios se abre desde la campana y es parte de Ventas: la pestaña Ventas sigue marcada
+    $('tabs').querySelectorAll('.tab').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.t===(st.tab==='cambios'?'ventas':st.tab)) });
+    $('nV').textContent = base().length;
     $('nR').textContent = base().filter(function(u){ return u.ruta }).length || '';
     drawAvisos();
     if(st.tab==='inventario' || st.tab==='showrooms') return;   // los dibujan inventario.js y showrooms.js
     if(st.tab==='cambios'){ drawCambios(); return; }
     if(st.tab==='rutas'){ drawRutas(); return; }
-    var ent = st.tab==='entregados';
+    var ent = st.vista==='entregada';
     $('modo').hidden = false;
     var v = ent ? {id:'entregada', nombre:'Entregados', objetivo:'Unidades que ya salieron (hoja ENTREGADO del Excel), de la venta más reciente a la más antigua.'} : VISTAS.find(function(x){return x.id===st.vista});
     var buscando = !!st.q.trim();
@@ -863,7 +864,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   }
   var AVISO_HORAS = 2;
   function drawAvisos(){
-    var en = st.tab==='ventas'; $('avisos').hidden = !en; if(!en){ cerrarAvisos(); return; }
+    var en = st.tab==='ventas' || st.tab==='cambios'; $('avisos').hidden = !en; if(!en){ cerrarAvisos(); return; }
     var desde = Date.now() - AVISO_HORAS*36e5;
     var l = CAMBIOS.filter(function(c){ return new Date(c.fecha).getTime() > desde });
     // El globito rojo cuenta solo los cambios que llegaron después de la última vez que se picó la campana
@@ -877,7 +878,9 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
       return '<button type="button"'+(u?' data-i="'+u.i+'"':'')+'><span class="ic '+x.ic+'">'+ICON[x.ic]+'</span>' +
         '<span style="min-width:0"><span class="t"><b>Remisión '+esc(c.remision||'—')+'</b> <span>· '+esc(tipo)+'</span></span><span class="chips">'+chips+'</span></span>' +
         '<small>'+hora(h)+'</small></button>';
-    }).join('') : '<p>Sin cambios en las últimas '+AVISO_HORAS+' horas.</p>');
+    }).join('') : '<p>Sin cambios en las últimas '+AVISO_HORAS+' horas.</p>') +
+      // Cambios (30-nov-2026): ya no es pestaña; se abre desde aquí
+      '<button type="button" class="ver-todos" id="verCambios">Ver todos los cambios</button>';
   }
   // Hasta qué momento ya se vieron los avisos (se recuerda en este navegador)
   function avisoVisto(){ try { return +localStorage.getItem('logistica.avisoVisto') || 0 } catch(e){ return 0 } }
@@ -1046,7 +1049,9 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   });
   $('q').addEventListener('input', function(e){ st.q=e.target.value; st.tipo=''; st.destino=''; st.vendedor=''; draw(); });
   $('campana').addEventListener('click', function(e){ e.stopPropagation(); var abierto = $('avPop').hidden; $('avPop').hidden = !abierto; $('campana').setAttribute('aria-expanded', abierto); if(abierto) marcarAvisosVistos(); });
-  $('avPop').addEventListener('click', function(e){ e.stopPropagation(); var b=e.target.closest('button[data-i]'); if(b){ cerrarAvisos(); abrir(+b.dataset.i); } });
+  $('avPop').addEventListener('click', function(e){ e.stopPropagation();
+    if(e.target.closest('#verCambios')){ cerrarAvisos(); st.tab='cambios'; st.tipo=''; st.destino=''; st.vendedor=''; st.q=''; $('q').value=''; draw(); scrollTo({top:0}); return; }
+    var b=e.target.closest('button[data-i]'); if(b){ cerrarAvisos(); abrir(+b.dataset.i); } });
   document.addEventListener('click', function(){ if(!$('avPop').hidden) cerrarAvisos(); });
   $('modo').addEventListener('click', function(e){ var b=e.target.closest('button'); if(!b) return; modo=b.dataset.m; try{ localStorage.setItem('logistica.modo', modo) }catch(err){} drawView(); });
   document.addEventListener('click', function(e){
