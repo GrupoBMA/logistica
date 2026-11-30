@@ -202,9 +202,11 @@ h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.015em;margin
 
 /* Vista de lista (como el modo Detalles de una carpeta de Windows) */
 .lista{display:flex;flex-direction:column;gap:6px}
-.lhead,.fila{display:grid;grid-template-columns:40px 92px minmax(0,1.6fr) 150px minmax(0,1.2fr) 74px 74px;align-items:center;gap:16px;padding:0 16px}
+.lhead,.fila{display:grid;grid-template-columns:40px 92px minmax(0,1.6fr) 150px minmax(0,1.2fr) 82px 74px 74px;align-items:center;gap:16px;padding:0 16px}
 .lhead{font-size:12px;color:var(--muted);padding-bottom:2px}
-.lhead span:nth-child(6),.lhead span:nth-child(7){text-align:right}
+.lhead span:nth-child(7),.lhead span:nth-child(8){text-align:right}
+.bod{display:inline-block;padding:2px 8px;border-radius:7px;background:var(--raised);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap}
+.slot .top > span:nth-child(2){justify-self:center}
 .fila{min-height:64px;padding:10px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--border);text-align:left;cursor:pointer;width:100%}
 .fila:hover{border-color:var(--text)}
 .fila .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
@@ -394,7 +396,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 @media (max-width:1100px){
   .lhead{display:none}
   .fila{grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:'ic veh dias' 'ic dest dias';gap:4px 12px;padding:12px}
-  .fila .c-rem,.fila .c-pasos,.fila .c-fecha{display:none}
+  .fila .c-rem,.fila .c-pasos,.fila .c-fecha,.fila .c-bod{display:none}
   .fila .c-ic{grid-area:ic} .fila .c-veh{grid-area:veh} .fila .c-dest{grid-area:dest} .fila .c-dias{grid-area:dias}
   .fila .c-veh .rem-m{display:inline}
 }
@@ -538,7 +540,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 <script src="siluetas.js?v=20261128-m"></script>
 <script src="showrooms.js?v=20261130-i"></script>
 <script src="showrooms-whatsapp.js?v=20261130-c"></script>
-<script src="cuenta.js?v=20261130-b"></script>
+<script src="cuenta.js?v=20261130-d"></script>
 <script>
 (function(){
   // Regreso de Google ("Conectar con Google"): la función logistica-google manda aquí ?google=ok|error&msg=
@@ -677,6 +679,8 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   function color(u){ return u.estado==='flete' && u.faltante ? 'fletefalta' : u.estado }
   function nombreEstado(u){ return color(u)==='fletefalta' ? 'Completo con faltante' : L.nombreDe(L.ESTADOS,u.estado) }
   function unidades(n){ return n===1?'1 unidad':n+' unidades' }
+  // Bodega 1 o Bodega 2 (columna ACTIVACION del Excel), en las casillas y en la lista (pedido del usuario, 30-nov-2026)
+  function nomBodega(u){ var b = L.BODEGAS.filter(function(x){ return x.id===u.bodega })[0]; return b ? b.nombre : '' }
 
   function drawMenu(){
     var b = base();
@@ -716,10 +720,11 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     return '<button class="fila" type="button" data-i="'+u.i+'" aria-label="Remisión '+esc(u.remision||'sin número')+', '+esc(u.modelo)+', '+L.nombreDe(L.ESTADOS,u.estado)+', '+esc(L.lugar(u))+(u.faltante?', con faltante':'')+'">' +
       '<span class="c-ic"><span class="ic '+color(u)+'" title="'+nombreEstado(u)+'">'+ICON[color(u)]+'</span></span>' +
       '<span class="c-rem num">'+esc(u.remision||'—')+'</span>' +
-      '<span class="c-veh"><b>'+esc(u.modelo)+(u.cant>1?' × '+u.cant:'')+' <span class="rem-m num">· '+esc(u.remision||'—')+'</span></b>' +
+      '<span class="c-veh"><b>'+esc(u.modelo)+(u.cant>1?' × '+u.cant:'')+' <span class="rem-m num">· '+esc(u.remision||'—')+(nomBodega(u)?' · '+nomBodega(u):'')+'</span></b>' +
         (u.faltante ? '<small class="falta">Falta: '+esc(u.faltante.toLowerCase())+'</small>' : '<small>'+esc(u.detalle)+'</small>') + '</span>' +
       '<span class="c-pasos">'+barras+'<span class="num">'+u.ok+'/5</span></span>' +
       '<span class="c-dest">'+destino(u)+'</span>' +
+      '<span class="c-bod">'+(nomBodega(u) ? '<span class="bod">'+nomBodega(u)+'</span>' : '—')+'</span>' +
       '<span class="c-fecha num">'+fecha(u.f)+'</span>' +
       (u.estado==='entregada' ? '<span class="c-dias"><small>Entregada</small></span></button>' : '<span class="c-dias num'+(u.dias>=VIEJA?' old':'')+'">'+(u.dias==null?'—':u.dias)+'<small>días</small></span></button>');
   }
@@ -728,7 +733,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     var mid = grande ? '<span class="prog5"><span class="bar5" aria-hidden="true">'+u.pasos.map(function(x){return '<i class="'+x+'"></i>'}).join('')+'</span><span>'+u.ok+' de 5</span></span>' : '';
     return '<button class="slot" type="button" data-i="'+u.i+'" aria-label="Remisión '+esc(u.remision||'sin número')+', '+esc(u.modelo)+', '+L.nombreDe(L.ESTADOS,u.estado)+', '+esc(L.lugar(u))+(u.faltante?', con faltante':'')+'">' +
       '<span class="top"><span class="izq"><span class="ic '+color(u)+'" title="'+nombreEstado(u)+'">'+ICON[color(u)]+'</span><span class="rem num"><small>Remisión</small>'+esc(u.remision||'—')+'</span></span>' +
-        '<span></span>' +
+        '<span>'+(nomBodega(u) ? '<span class="bod">'+nomBodega(u)+'</span>' : '')+'</span>' +
         '<span class="sold num"><small>Vendida</small>'+fecha(u.f)+'</span></span>' +
       '<span><span class="m">'+esc(u.modelo)+(u.cant>1?' <span class="q">× '+u.cant+'</span>':'')+'</span><span class="dt">'+esc(u.detalle)+'</span></span>' + mid +
       (u.faltante ? '<span class="miss" title="Falta: '+esc(u.faltante)+'">Falta: '+esc(u.faltante.toLowerCase())+'</span>' : '') +
@@ -803,7 +808,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     $('slots').className = modo==='lista' ? 'lista' : 'slots';
     var vacio = '<div class="empty">'+(buscando?'Nada coincide con la búsqueda.':'No hay unidades aquí.')+'</div>';
     $('slots').innerHTML = !l.length ? vacio : modo==='lista'
-      ? '<div class="lhead" aria-hidden="true"><span></span><span>Remisión</span><span>Vehículo</span><span>Taller</span><span>Destino</span><span>Vendida</span><span>'+(ent?'':'Días')+'</span></div>' + l.map(fila).join('')
+      ? '<div class="lhead" aria-hidden="true"><span></span><span>Remisión</span><span>Vehículo</span><span>Taller</span><span>Destino</span><span>Bodega</span><span>Vendida</span><span>'+(ent?'':'Días')+'</span></div>' + l.map(fila).join('')
       : l.map(slot).join('');
     $('legend').hidden = ent;
     $('legend').innerHTML = ['flete','taller','empezar','piezas'].map(function(e){ return '<span><span class="ic '+e+'">'+ICON[e]+'</span>'+L.nombreDe(L.ESTADOS,e)+'</span>' }).join('') +
