@@ -17,55 +17,48 @@ revoke all on bma.catalogo_comercial from public, anon, authenticated;
 
 delete from bma.catalogo_comercial;
 insert into bma.catalogo_comercial (orden, codigo, nombre, negocio, familia, modelo) values
-  -- Motocarros: por cilindraje (así sí lo manejan), con el 150 Plus y la cabina cerrada aparte
-  (10, 'AC150CAB%', null, 'SUNL', 'MOTOCARRO', '150 Plus'),
-  (11, 'AC150%',    null, 'SUNL', 'MOTOCARRO', '150'),
-  (12, 'MC200%CAB%',null, 'SUNL', 'MOTOCARRO', '200 con cabina'),
-  (13, 'MC200%',    null, 'SUNL', 'MOTOCARRO', '200'),
-  (14, 'CC300%',    null, 'SUNL', 'MOTOCARRO', '300 Cabina cerrada'),
-  (15, 'DR300%',    null, 'SUNL', 'MOTOCARRO', '300 Doble rodado'),
-  (16, 'DR350%',    null, 'SUNL', 'MOTOCARRO', '350 Doble eje'),
-  -- Mototaxis
-  (20, 'MT125%',    null, 'SUNL', 'MOTOTAXI', '125'),
-  (21, 'MT200-ANG%',null, 'SUNL', 'MOTOTAXI', '200 Angela'),
-  (22, 'MT200-MIN%',null, 'SUNL', 'MOTOTAXI', '200 Mini'),
-  (23, 'MT200%',    null, 'SUNL', 'MOTOTAXI', '200 Dongyan'),
-  (24, 'MTE%',      null, 'SUNL', 'MOTOTAXI', 'Eléctrico'),
-  -- ATV (cuatrimotos)
-  (30, 'ATV110%',      null, 'SUNL', 'ATV', '110'),
-  (31, 'ATV125-SR%',   null, 'SUNL', 'ATV', '125 Spider'),
-  (32, 'ATV125-CR-EQ%',null, 'SUNL', 'ATV', '125 Fang Power'),
-  (33, 'ATV125-CR%',   null, 'SUNL', 'ATV', '125 Xtreme'),
-  (34, 'ATV200-EQ%',   null, 'SUNL', 'ATV', '200 Fang Power'),
-  (35, 'ATV200%',      null, 'SUNL', 'ATV', '200 Raptor'),
-  (36, 'ATV250%',      null, 'SUNL', 'ATV', '250'),
-  -- Mini ATV: eléctrica, con encendido eléctrico y de jalón (manual)
-  (40, 'MATV-E%',      null, 'SUNL', 'MINI ATV', 'Eléctrica'),
-  (41, 'MATV50/CON%',  null, 'SUNL', 'MINI ATV', 'Con encendido eléctrico'),
-  (42, 'MATV50/SIN%',  null, 'SUNL', 'MINI ATV', 'De jalón'),
-  (43, null, 'MINI ATV%TRECK%', 'SUNL', 'MINI ATV', 'Treck'),
-  -- Mini cross y pocket
-  (50, 'MCROSS50-EQ%', null, 'SUNL', 'MINI CROSS', 'Lingsun'),
-  (51, 'MCROSS50%',    null, 'SUNL', 'MINI CROSS', 'Anwa'),
-  (52, null, 'MINIPOCKET%', 'SUNL', 'MINI CROSS', 'Pocket'),
-  -- Moto cross
-  (55, 'CROSS125%',    null, 'SUNL', 'CROSS', '125'),
-  -- UTV (los K) y Racer (con puertas)
-  (60, 'UTV150-K1%',   null, 'SUNL', 'UTV', 'K1'),
-  (61, 'UTV200-K3%',   null, 'SUNL', 'UTV', 'K3'),
-  (62, 'UTV175-K5%',   null, 'SUNL', 'UTV', 'K5'),
-  (65, 'UTV200/CON%',  null, 'SUNL', 'RACER', '200'),
-  (66, 'UTV250%',      null, 'SUNL', 'RACER', '250'),
-  (67, 'UTV400-4A%',   null, 'SUNL', 'RACER', '400 4 plazas'),
-  (68, 'UTV400%',      null, 'SUNL', 'RACER', '400'),
-  -- Go karts
-  (70, 'GK125%',       null, 'SUNL', 'GO KART', '125'),
-  (71, 'GK200%',       null, 'SUNL', 'GO KART', '200'),
-  -- Eléctricos
-  (80, 'SP1500%',      null, 'SUNL', 'ELÉCTRICOS', 'Súper patín'),
-  (81, null, '%PATIN%ELECTRICO%', 'SUNL', 'ELÉCTRICOS', 'Súper patín'),
-  (82, 'BICI-E%',      null, 'SUNL', 'ELÉCTRICOS', 'Bici eléctrica'),
-  (83, 'SILLA%',       null, 'SUNL', 'ELÉCTRICOS', 'Silla de ruedas');
+  -- Familias y modelos como en "Catalogo de variantes SUNL.xlsx" (aprobado por el usuario, 30-nov-2026)
+  (10, 'AC150CAB%', null, 'SUNL', 'Motocarros', '150 Plus'),
+  (11, 'AC150%',    null, 'SUNL', 'Motocarros', '150'),
+  (12, 'MC200%CAB%',null, 'SUNL', 'Motocarros', '200 con cabina'),
+  (13, 'MC200%',    null, 'SUNL', 'Motocarros', '200'),
+  (14, 'CC300%',    null, 'SUNL', 'Motocarros', '300 Cabina cerrada'),
+  (15, 'DR300%',    null, 'SUNL', 'Motocarros', '300 Doble rodado'),
+  (16, 'DR350%',    null, 'SUNL', 'Motocarros', '350 Doble eje'),
+  (20, 'MT125%',    null, 'SUNL', 'Mototaxis', '125'),
+  (21, 'MT200-ANG%',null, 'SUNL', 'Mototaxis', '200 Angela'),
+  (22, 'MT200-MIN%',null, 'SUNL', 'Mototaxis', '200 Mini'),
+  (23, 'MT200-T%',  null, 'SUNL', 'Mototaxis', '200 Dongyan con toldo'),
+  (24, 'MT200%',    null, 'SUNL', 'Mototaxis', '200 Dongyan'),
+  (25, 'MTE%',      null, 'SUNL', 'Mototaxis', 'Eléctrico'),
+  (30, 'ATV110%',      null, 'SUNL', 'ATV (cuatrimotos)', '110'),
+  (31, 'ATV125-SR%',   null, 'SUNL', 'ATV (cuatrimotos)', '125 Spider'),
+  (32, 'ATV125-CR-EQ%',null, 'SUNL', 'ATV (cuatrimotos)', '125 Fang Power'),
+  (33, 'ATV125-CR%',   null, 'SUNL', 'ATV (cuatrimotos)', '125 Xtreme'),
+  (34, 'ATV200-EQ%',   null, 'SUNL', 'ATV (cuatrimotos)', '200 Fang Power'),
+  (35, 'ATV200%',      null, 'SUNL', 'ATV (cuatrimotos)', '200 Raptor'),
+  (36, 'ATV250%',      null, 'SUNL', 'ATV (cuatrimotos)', '250'),
+  (40, 'MATV-E%',      null, 'SUNL', 'ATV (cuatrimotos)', 'Mini ATV eléctrica'),
+  (41, 'MATV50/CON%',  null, 'SUNL', 'ATV (cuatrimotos)', 'Mini ATV con encendido eléctrico'),
+  (42, 'MATV50/SIN%',  null, 'SUNL', 'ATV (cuatrimotos)', 'Mini ATV de jalón'),
+  (43, null, 'MINI ATV%TRECK%', 'SUNL', 'ATV (cuatrimotos)', 'Mini ATV Treck'),
+  (50, 'MCROSS50-EQ%', null, 'SUNL', 'Cross y minimotos', 'Mini cross Lingsun'),
+  (51, 'MCROSS50%',    null, 'SUNL', 'Cross y minimotos', 'Mini cross Anwa'),
+  (52, null, 'MINIPOCKET%', 'SUNL', 'Cross y minimotos', 'Minipocket'),
+  (55, 'CROSS125%',    null, 'SUNL', 'Cross y minimotos', 'Cross 125'),
+  (60, 'UTV150-K1%',   null, 'SUNL', 'UTV (razers)', 'K1'),
+  (61, 'UTV200-K3%',   null, 'SUNL', 'UTV (razers)', 'K3'),
+  (62, 'UTV175-K5%',   null, 'SUNL', 'UTV (razers)', 'K5'),
+  (65, 'UTV200/CON%',  null, 'SUNL', 'UTV (razers)', 'Racer 200'),
+  (66, 'UTV250%',      null, 'SUNL', 'UTV (razers)', 'Racer 250'),
+  (67, 'UTV400-4A%',   null, 'SUNL', 'UTV (razers)', 'Racer 400 4 plazas'),
+  (68, 'UTV400%',      null, 'SUNL', 'UTV (razers)', 'Racer 400'),
+  (70, 'GK125%',       null, 'SUNL', 'Go karts', '125'),
+  (71, 'GK200%',       null, 'SUNL', 'Go karts', '200'),
+  (80, 'SP1500%',      null, 'SUNL', 'Eléctricos', 'Súper patín'),
+  (81, null, '%PATIN%ELECTRICO%', 'SUNL', 'Eléctricos', 'Súper patín'),
+  (82, 'BICI-E%',      null, 'SUNL', 'Eléctricos', 'Bici eléctrica'),
+  (83, 'SILLA%',       null, 'SUNL', 'Eléctricos', 'Silla de ruedas');
 
 -- Categoría comercial de un producto: la primera regla que le queda, o null
 create or replace function bma.categoria_comercial(p_codigo text, p_nombre text) returns text
