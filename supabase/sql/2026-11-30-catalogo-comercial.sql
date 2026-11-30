@@ -102,3 +102,24 @@ begin
 end $$;
 revoke all on function bma.recategorizar(), bma.categoria_comercial(text, text) from public, anon, authenticated;
 select bma.recategorizar();
+
+-- 30-nov-2026 (segunda vuelta, pedido del usuario): los modelos se nombran como se lee la clave de Odoo, con el apodo
+-- entre paréntesis, y llevan su posición para mostrarse en ese orden (bma.odoo_productos.orden_comercial; Existencias
+-- de Administración la recibe como "orden").
+alter table bma.catalogo_comercial add column if not exists posicion int;
+update bma.catalogo_comercial set posicion = orden;
+update bma.catalogo_comercial c set modelo = v.m, posicion = v.p from (values
+  (30, '110', 30), (31, '125 sin reversa (Spider)', 31), (33, '125 con reversa (Xtreme Lingsun)', 32),
+  (32, '125 con reversa equipada (Fang Power)', 33), (35, '200 (Raptor)', 34), (34, '200 equipada (Fang Power)', 35), (36, '250', 36),
+  (41, 'Mini ATV con encendido eléctrico', 40), (42, 'Mini ATV sin encendido eléctrico (de jalón)', 41),
+  (40, 'Mini ATV eléctrica', 42), (43, 'Mini ATV Treck', 43)
+) v(o, m, p) where c.orden = v.o;
+alter table bma.odoo_productos add column if not exists orden_comercial int;
+create or replace function bma.posicion_comercial(p_codigo text, p_nombre text) returns int
+language sql stable set search_path to '' as $$
+  select c.posicion from bma.catalogo_comercial c
+  where (c.codigo is not null and regexp_replace(coalesce(p_codigo, ''), '^SEMINUE-', '') like c.codigo)
+     or (c.nombre is not null and p_codigo is null and translate(upper(coalesce(p_nombre, '')), 'ÁÉÍÓÚ', 'AEIOU') ilike c.nombre)
+  order by c.orden limit 1
+$$;
+-- (el disparador y bma.recategorizar() también llenan orden_comercial; bma_odoo_existencias regresa 'orden', p.orden_comercial)
