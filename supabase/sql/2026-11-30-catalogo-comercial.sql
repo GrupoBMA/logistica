@@ -123,3 +123,16 @@ language sql stable set search_path to '' as $$
   order by c.orden limit 1
 $$;
 -- (el disparador y bma.recategorizar() también llenan orden_comercial; bma_odoo_existencias regresa 'orden', p.orden_comercial)
+
+-- 30-nov-2026 (tercera vuelta, pedido del usuario): mismo estilo de nombres en UTV, mototaxis y cross y minimotos;
+-- y en motocarros el 150 antes del 150 Plus y el 200 antes del 200 con cabina.
+update bma.catalogo_comercial c set modelo = v.m, posicion = v.p from (values
+  (20, '125', 20), (24, '200 con cabina (Dongyan)', 21), (23, '200 con toldo (Dongyan)', 22), (21, '200 con cabina (Angela)', 23),
+  (22, '200 (Mini)', 24), (25, 'Eléctrico 800 W', 25),
+  (51, 'Mini cross 50 (Anwa)', 50), (50, 'Mini cross 50 equipada (Lingsun)', 51), (52, 'Minipocket', 52), (55, 'Cross 125', 55),
+  (60, '150 (K1)', 60), (62, '175 (K5)', 61), (61, '200 (K3)', 62), (65, '200 con puertas (Racer Fang Power)', 63),
+  (66, '250 con puertas (Racer Fang Power)', 64), (68, '400 con puertas (Racer Fang Power)', 65),
+  (67, '400 con puertas, 4 asientos (Racer Fang Power)', 66)
+) v(o, m, p) where c.orden = v.o;
+update bma.catalogo_comercial c set posicion = v.p from (values (11, 10), (10, 11), (13, 12), (12, 13)) v(o, p) where c.orden = v.o;
+select bma.recategorizar();
