@@ -43,6 +43,7 @@
     mapa: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 9.5h6v7M8.5 3.5v3M12 9.5h5.5"/></svg>',
     plegar: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M7.5 3.5v13"/></svg>',
     plan: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3M6.5 11.5l1.5 1.5 3-3"/></svg>',
+    taller: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16.5h14"/><path d="M5 16.5V8.5h10v8"/><path d="M8 8.5V5.5h4v3"/><path d="M8 12h4"/></svg>',
     showrooms: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 4.5 4h11L17 8.5"/><path d="M3 8.5h14v8H3z"/><path d="M8 16.5v-4h4v4"/></svg>',
     flecha: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg>'
   };
@@ -61,6 +62,8 @@
     {id: 'piezas',       grupo: 'Inventario',   nombre: 'Piezas',               sub: 'Disponibles, dañadas y faltantes', roles: ['admin','bodega','lectura']},
     {id: 'plan',         grupo: 'Producción',   nombre: 'Plan de armado',       sub: 'Lo que se arma esta semana',       roles: ['admin','bodega','lectura']},
     {id: 'produccion',   grupo: 'Producción',   nombre: 'Línea de producción',  sub: 'Pasar vehículos de etapa',         roles: ['admin','bodega','lectura']},
+    // Taller de aditamentos (30-nov-2026): cajas y toldos de los especiales, aparte del vehículo (inventario-taller.js)
+    {id: 'taller',       grupo: 'Producción',   nombre: 'Taller de aditamentos', sub: 'Cajas y toldos de los especiales', roles: ['admin','bodega','lectura']},
     {id: 'catalogos',    grupo: 'Administración', nombre: 'Catálogos',          sub: 'Modelos, colores, piezas',         roles: ['admin']},
     {id: 'cambios',      grupo: 'Administración', nombre: 'Cambios',            sub: 'Lo que corrigieron las bodegas',   roles: ['admin']}  ];
   var DIBUJAR = {};          // id de sección -> function(main)

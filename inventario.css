@@ -613,3 +613,16 @@ svg.linea{display:block;width:100%;height:auto}
 /* Dibujo del vehículo en la lista de órdenes y en la nota de la orden (30-nov-2026) */
 .venta-t .unidad .sil-c{width:40px;margin-right:2px}
 .nota-fila .sil-c{width:48px}
+
+/* Taller de aditamentos (30-nov-2026): cuatro columnas, una por paso */
+.ta-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:1100px){ .ta-cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:620px){ .ta-cols{grid-template-columns:minmax(0,1fr)} }
+.ta-pt{width:10px;height:10px;border-radius:3px;flex:none}
+.ta-arriba{display:flex;align-items:center;gap:10px}
+.ta-arriba .sil-c{width:44px}
+.ta-tit{flex:1;min-width:0}
+.ta-tit b{display:block;font-size:16px;font-weight:600;line-height:21px}
+.ta-tit small{display:block}
+.ta-dias{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ta-t .tc-btns .btn{font-size:15px}

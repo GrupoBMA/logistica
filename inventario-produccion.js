@@ -1,7 +1,7 @@
 /* Órdenes y producción. Diseño: docs/superpowers/specs/2026-11-20-produccion-ventas-design.md
    Nueva orden, de Cliente (la venta: remisión, vendedor, destino) o de Showroom (folio SR-1, SR-2…), con uno o varios
    vehículos → cada vehículo queda Por armar o Esperando piezas → Entrar a producción (siempre desde una orden) → etapas:
-   Armado → Revisión, mecánica y activación → (Herrería → Forrado, solo especiales) → Detallado y pintura → Revisión final → Listo.
+   Armado → Revisión, mecánica y activación → (Montaje, solo especiales; sus aditamentos se hacen en el Taller) → Detallado y pintura → Revisión final → Listo.
    El número de serie se pone al terminar Armado (26-nov-2026).
    Si la revisión encuentra un "Faltante de pieza", el vehículo queda en Faltantes hasta que se pongan.
    Si no pasa la revisión final, queda marcado (no_paso) hasta que pase. Cualquier paso se puede regresar.
@@ -14,16 +14,16 @@
   var ETAPAS = [
     {id: 'armado', nombre: 'Armado'},
     {id: 'revision', nombre: 'Revisión, mecánica y activación', corto: 'Revisión'},
-    // Sección lateral: los que no pasan la revisión (26-nov-2026); de aquí siguen a Detallado o a Herrería si son especiales
+    // Sección lateral: los que no pasan la revisión (26-nov-2026); de aquí siguen a Detallado o a Montaje si son especiales
     {id: 'reparacion', nombre: 'Reparación', lateral: true},
-    {id: 'herreria', nombre: 'Herrería', especial: true},
-    {id: 'forrado', nombre: 'Forrado', especial: true},
+    // Montaje (30-nov-2026): los aditamentos se hacen aparte en el Taller de aditamentos; aquí el especial espera su conjunto
+    {id: 'montaje', nombre: 'Montaje de aditamentos', corto: 'Montaje', especial: true},
     {id: 'detallado', nombre: 'Detallado y pintura'},
     {id: 'revision_final', nombre: 'Revisión final'},
     {id: 'listo', nombre: 'Listo'}
   ];
   function etapa(id){ return ETAPAS.filter(function(x){ return x.id===id })[0] || {id: id, nombre: id} }
-  // El recorrido de un vehículo: los especiales pasan por Herrería y Forrado; Reparación solo si está en ella
+  // El recorrido de un vehículo: los especiales pasan por Montaje; Reparación solo si está en ella
   function ruta(especial, conReparacion){ return ETAPAS.filter(function(x){ return (especial || !x.especial) && (conReparacion || !x.lateral) }) }
   function rutaDe(h){ return ruta(h.especial, h.etapa==='reparacion') }
   function indice(h){ return rutaDe(h).map(function(x){ return x.id }).indexOf(h.etapa) }
@@ -182,7 +182,7 @@
   // ---------------------------------------------------------------- Formulario de un vehículo (una sola pantalla)
   // 1. Modelo · 2. De fábrica (Cabina, Atrás, Hidráulico, Tipo) · 3. Color · 4. Aditamentos (opcionales) · 5. ¿Cuántos?
   // Lo que se contradice no se puede escoger (26-nov-2026). Si lleva algún aditamento, el vehículo es especial
-  // (pasa por Herrería y Forrado) sin tener que preguntarlo. Nada viene escogido de antemano (candado).
+  // (pasa por Montaje y su caja o toldo por el Taller de aditamentos) sin tener que preguntarlo. Nada viene escogido de antemano (candado).
   function nuevoForm(i){
     var p = i==null ? null : V.vehiculos[i];
     var f = {i: i, tipo: p ? H.tipoVeh(I.porId(E.cat.modelos, p.modelo_id)) : null, modelo_id: p ? p.modelo_id : null, sel: {}, adit: {}, color_id: p ? p.color_id : null,
@@ -282,7 +282,7 @@
     }
     if(k==='especial'){
       H.abrirLista({titulo: '¿Es especial?', ayuda: 'Lleva caja, toldo o algo que se le pone en la bodega',
-        grupos: [{opciones: [{valor: 'no', nombre: 'No'}, {valor: 'si', nombre: 'Sí', detalle: 'Pasa por Herrería y Forrado'}]}],
+        grupos: [{opciones: [{valor: 'no', nombre: 'No'}, {valor: 'si', nombre: 'Sí', detalle: 'Su caja o toldo se hace en el Taller de aditamentos'}]}],
         elegido: f.especial===true ? 'si' : f.especial===false ? 'no' : null}).then(function(v){
         if(v==='si') f.especial = true;
         else if(v==='no'){ f.especial = false; f.adit = {}; f.nota = ''; }
@@ -611,12 +611,15 @@
     if(h.etapa==='revision_final') return avanzar(h, {pasa: true}, alTerminar);
     return avanzar(h, {}, alTerminar);
   }
+  // ¿Ya está listo su conjunto en el Taller de aditamentos? (sin conjunto, no hay que esperar)
+  function tallerListo(h){ return !h.taller || h.taller==='listo' || h.taller==='montado' }
   function textoPaso(h){
     var sig = siguiente(h);
     if(h.faltantes) return '✓ Ya se pusieron las piezas';
     if(h.etapa==='armado') return '✓ Terminar armado';
     if(h.etapa==='revision') return 'Hacer la revisión';
     if(h.etapa==='reparacion') return '✓ Ya quedó';
+    if(h.etapa==='montaje') return tallerListo(h) ? '✓ Ya se montaron los aditamentos' : '';
     if(h.etapa==='revision_final') return '✓ Pasa la revisión final';
     return sig ? 'Pasar a '+sig.nombre : '';
   }
@@ -708,7 +711,8 @@
       var est = h.faltantes ? ['rojo', 'Faltan piezas', 'La revisión encontró piezas que faltan. No avanza hasta que se pongan.']
         : h.no_paso ? ['rojo', 'No pasó la revisión final', 'Hay que corregirlo antes de que salga.']
         : h.etapa==='listo' ? ['ok', 'Listo', sr ? 'Listo para showroom.' : 'Listo para enviar.']
-        : h.etapa==='reparacion' ? ['rojo', 'Reparación', 'No pasó la revisión. Cuando quede, sigue a '+(h.especial ? 'Herrería' : 'Detallado y pintura')+'.']
+        : h.etapa==='reparacion' ? ['rojo', 'Reparación', 'No pasó la revisión. Cuando quede, sigue a '+(h.especial ? 'Montaje' : 'Detallado y pintura')+'.']
+        : h.etapa==='montaje' && !tallerListo(h) ? ['pend', 'Montaje', 'Espera sus aditamentos: van en '+(H.tallerEtapa ? H.tallerEtapa(h.taller).nombre : h.taller)+' en el Taller de aditamentos.']
         : ['azul', et.nombre, 'Lleva '+dias(h.etapa_desde)+' en esta etapa.'];
       document.getElementById('ih').textContent = idVeh(h, v);
       document.getElementById('is').innerHTML = puntoColor(h.color_id)+esc(nombreVeh(h));
@@ -823,7 +827,7 @@
     }).catch(function(){});
   }
   H.alIniciar.push(refrescarCuentas);
-  H.prod = {ETAPAS: ETAPAS, etapa: etapa, ruta: ruta, rutaDe: rutaDe, indice: indice, siguiente: siguiente, anterior: anterior, nombreVeh: nombreVeh, colorHex: colorHex,
+  H.prod = {tallerListo: tallerListo, ETAPAS: ETAPAS, etapa: etapa, ruta: ruta, rutaDe: rutaDe, indice: indice, siguiente: siguiente, anterior: anterior, nombreVeh: nombreVeh, colorHex: colorHex,
     puntoColor: puntoColor, dias: dias, paraDe: paraDe, aviso: aviso, entrar: entrar, avanzar: avanzar, regresar: regresar, revision1: revision1,
     faltantesListos: faltantesListos, noPasa: noPasa, pasoPrincipal: pasoPrincipal, textoPaso: textoPaso,
     abrirFichaVeh: abrirFichaVeh, refrescarCuentas: refrescarCuentas, ESTADOS: ESTADOS, remisionDe: remisionDe, ordenDe: ordenDe, idVeh: idVeh};

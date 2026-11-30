@@ -2,8 +2,9 @@
    Banda en U vista desde arriba, solo SVG (sin librerías). La producción empieza en Armado (sin "En espera", 26-nov-2026):
    arriba Armado y Revisión, mecánica y activación; abajo, de derecha a izquierda, Detallado y pintura, Revisión final y Listo.
    Reparación es un desvío lateral por fuera de la U, arriba, para los que no pasan la revisión (26-nov-2026): sale de la
-   banda después de Revisión y vuelve a ella antes de la esquina. Herrería y Forrado son una rama aparte (por fuera, a la derecha) que
-   sale después de Revisión (o de Reparación) y vuelve antes de Detallado.
+   banda después de Revisión y vuelve a ella antes de la esquina. Montaje es una rama aparte (por fuera, a la derecha) que
+   sale después de Revisión (o de Reparación) y vuelve antes de Detallado: ahí el especial espera su conjunto del Taller
+   de aditamentos (30-nov-2026; antes eran Herrería y Forrado).
    Al picar un área, ARRIBA de la línea sale la lista de sus vehículos con sus pasos para avanzarlos o regresarlos,
    y ABAJO solo se ve cómo se mueven (pedido del usuario). */
 (function(){
@@ -12,10 +13,10 @@
   var POS = {
     // Más ancha y más baja para llenar el espacio (26-nov-2026); Reparación va por fuera de la U, arriba
     armado: [32,0,'arriba'], revision: [80,0,'arriba'], reparacion: [122,-17,'lateral'],
-    herreria: [202,11,'rama'], forrado: [202,33,'rama'],
+    montaje: [202,22,'rama'],
     detallado: [150,46,'abajo'], revision_final: [100,46,'abajo'], listo: [50,46,'abajo']
   };
-  var COLOR = {armado:'#f08a4b', revision:'#26a889', reparacion:'#e5533d', herreria:'#6c7a91', forrado:'#9a6ee0',
+  var COLOR = {armado:'#f08a4b', revision:'#26a889', reparacion:'#e5533d', montaje:'#6c7a91',
     detallado:'#e7698a', revision_final:'#3f9f5d', listo:'#7d848e'};
   function p(id){ return POS[id].slice(0, 2) }
   function ruta(a, b){
@@ -23,10 +24,10 @@
       'armado>revision': [p('armado'), p('revision')],
       'revision>reparacion': [p('revision'), [106,0], [106,-17], p('reparacion')],
       'reparacion>detallado': [p('reparacion'), [138,-17], [138,0], [178,0], [178,46], p('detallado')],
-      'reparacion>herreria': [p('reparacion'), [138,-17], [138,0], [178,0], [202,0], p('herreria')],
+      'reparacion>montaje': [p('reparacion'), [138,-17], [138,0], [178,0], [202,0], p('montaje')],
       'revision>detallado': [p('revision'), [178,0], [178,46], p('detallado')],
-      'revision>herreria': [p('revision'), [178,0], [202,0], p('herreria')], 'herreria>forrado': [p('herreria'), p('forrado')],
-      'forrado>detallado': [p('forrado'), [202,46], [178,46], p('detallado')],
+      'revision>montaje': [p('revision'), [178,0], [202,0], p('montaje')],
+      'montaje>detallado': [p('montaje'), [202,46], [178,46], p('detallado')],
       'detallado>revision_final': [p('detallado'), p('revision_final')],
       'revision_final>listo': [p('revision_final'), p('listo')]
     };
@@ -239,7 +240,7 @@
       // Pasos: el anterior regresa, el siguiente avanza (pedido del usuario: poder seleccionar los pasos)
       var pasos = r.map(function(x, k){
         var cl = k < i ? 'hecho' : k===i ? (atender(h) ? 'ahora falta' : 'ahora') : '';
-        var accion = !escribe ? '' : (k===i-1 ? 'regresar' : (k===i+1 && !atender(h) && h.etapa!=='revision' && h.etapa!=='revision_final' && !(h.etapa==='armado' && !h.serie) ? 'avanzar' : ''));
+        var accion = !escribe ? '' : (k===i-1 ? 'regresar' : (k===i+1 && !atender(h) && h.etapa!=='revision' && h.etapa!=='revision_final' && !(h.etapa==='armado' && !h.serie) && !(h.etapa==='montaje' && !P.tallerListo(h)) ? 'avanzar' : ''));
         return '<button type="button" class="ln-paso '+cl+(accion ? ' accion' : '')+'" '+(accion ? 'data-lp="'+accion+'" data-id="'+h.id+'" title="'+(accion==='regresar' ? 'Regresar a '+esc(x.nombre) : 'Pasar a '+esc(x.nombre))+'"' : 'disabled')+'>'+
           (k < i ? '✓ ' : '')+esc(x.nombre)+'</button>';
       }).join('<span class="ln-sep">›</span>');
@@ -253,6 +254,7 @@
       return '<div class="ln-vh'+(atender(h) ? ' atender' : '')+'"><div class="ln-vh-1"><span class="pt" style="background:'+(P.colorHex(h.color_id)||'#bbb')+'"></span>'+
         '<b>'+esc(P.idVeh(h))+'</b><span class="ln-n">'+esc(P.nombreVeh(h))+' · '+P.paraDe(h)+(h.venta && h.venta.especial_que ? ' · '+esc(h.venta.especial_que) : '')+'</span>'+
         (h.faltantes ? '<span class="etq rojo chica">Faltan piezas</span>' : '')+(h.no_paso ? '<span class="etq rojo chica">No pasó la revisión final</span>' : '')+(h.mecanica_pendiente ? '<span class="etq pend chica">Falta mecánica</span>' : '')+
+        (h.etapa==='montaje' && !P.tallerListo(h) ? '<span class="etq pend chica">Sus aditamentos van en '+esc(H.tallerEtapa ? H.tallerEtapa(h.taller).nombre : h.taller)+'</span>' : '')+
         '<span class="dias">'+esc(P.dias(h.etapa_desde))+'</span></div>'+
         '<div class="ln-pasos">'+pasos+'</div><div class="botones">'+bot+'</div></div>';
     }).join('')+'</div>';

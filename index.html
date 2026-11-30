@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="icono.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="inventario.css?v=20261130-n">
+<link rel="stylesheet" href="inventario.css?v=20261130-t">
 <style>
 /* BMA Logística: se usa como un videojuego. Menú con contadores, un objetivo por vista,
    íconos de estado que se leen de un vistazo, inventario en casillas, atajos de teclado. */
@@ -532,15 +532,16 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="logica.js?v=20261112-bodega1"></script>
 <script src="inventario-logica.js?v=20261128-b2"></script>
-<script src="inventario.js?v=20261130-a"></script>
+<script src="inventario.js?v=20261130-t"></script>
 <script src="inventario-iconos.js?v=20261123-a"></script>
 <script src="inventario-contenedores.js?v=20261130-a"></script>
 <script src="inventario-revision.js?v=20261130-b"></script>
 <script src="inventario-admin.js?v=20261128-b2"></script>
-<script src="inventario-produccion.js?v=20261130-c"></script>
-<script src="inventario-linea.js?v=20261128-b3"></script>
+<script src="inventario-produccion.js?v=20261130-t"></script>
+<script src="inventario-linea.js?v=20261130-t"></script>
 <script src="inventario-plan.js?v=20261126-m"></script>
-<script src="inventario-mapa.js?v=20261130-a"></script>
+<script src="inventario-taller.js?v=20261130-t"></script>
+<script src="inventario-mapa.js?v=20261130-t"></script>
 <script src="siluetas.js?v=20261128-m"></script>
 <script src="showrooms.js?v=20261130-l"></script>
 <script src="showrooms-whatsapp.js?v=20261130-c"></script>
@@ -1269,7 +1270,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
      que la cuenta es la bodega. La sesión sigue siendo admin, así que la app le pasa un Supabase con CANDADO DE SOLO
      CONSULTAR: deja pasar solo las funciones que leen; cualquier otra (guardar, avanzar, anular…) se rechaza con un
      aviso y no llega a la base. Si se agrega una función nueva que solo lee, sumarla a LECTURA. */
-  var LECTURA = ['inv_sesion', 'inv_catalogo', 'inv_contenedores', 'inv_contenedor', 'inv_inventario', 'inv_produccion', 'inv_ventas',
+  var LECTURA = ['inv_sesion', 'inv_taller', 'inv_catalogo', 'inv_contenedores', 'inv_contenedor', 'inv_inventario', 'inv_produccion', 'inv_ventas',
     'inv_vehiculo', 'inv_plan', 'inv_capacidad', 'inv_espera_armado', 'inv_bitacora'];
   function sbSoloConsulta(nombre){
     return {auth: sb.auth, rpc: function(f, args){

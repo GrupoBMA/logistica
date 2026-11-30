@@ -17,12 +17,13 @@
     recibir:      {nombre: 'Recibir', sub: 'contenedor', color: '#e0a92c', sec: 'recibir'},
     contenedores: {nombre: 'Contenedores por contar', color: '#4b63d6', sec: 'contenedores'},
     inventario:   {nombre: 'Inventario', color: '#26a889', sec: 'vehiculos'},
-    mostrador:    {nombre: 'Órdenes', color: '#e7698a', sec: 'ventas'}
+    mostrador:    {nombre: 'Órdenes', color: '#e7698a', sec: 'ventas'},
+    taller:       {nombre: 'Taller', sub: 'aditamentos', color: '#6c7a91', sec: 'taller'}
   };
   // Franja de arriba (más chica); abajo va la línea de producción completa
   var CAJAS = {
     recibir: {x: 11, y: 3, w: 20, h: 32}, contenedores: {x: 33, y: 3, w: 50, h: 32},
-    inventario: {x: 85, y: 3, w: 64, h: 32}, mostrador: {x: 151, y: 3, w: 45, h: 32}
+    inventario: {x: 85, y: 3, w: 64, h: 32}, mostrador: {x: 151, y: 3, w: 45, h: 32}, taller: {x: 198, y: 3, w: 30, h: 32}
   };
   var CONT_COLORES = ['#4b63d6', '#e0793c', '#2a9d8f', '#7a5cc4', '#c4512f', '#3f9f5d'];
 
@@ -108,10 +109,11 @@
       H.rpc('inv_inventario', {p_bodega: E.verBodega}),
       H.rpc('inv_produccion', {p_bodega: E.verBodega}),
       H.rpc('inv_ventas', {p_bodega: E.verBodega}),
-      H.rpc('inv_plan', {p_bodega: E.verBodega, p_semana: null})
+      H.rpc('inv_plan', {p_bodega: E.verBodega, p_semana: null}),
+      H.rpc('inv_taller', {p_bodega: E.verBodega})
     ]).then(function(r){
       if(E.seccion!=='mapa') return;
-      M.datos = {cont: r[0].filter(function(c){ return c.estado==='recibido' }), inv: r[1], prod: r[2], ventas: r[3], plan: r[4]};
+      M.datos = {cont: r[0].filter(function(c){ return c.estado==='recibido' }), inv: r[1], prod: r[2], ventas: r[3], plan: r[4], taller: r[5]};
       dibujar(p.mapa);
     }).catch(function(err){ p.mapa.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   };
@@ -137,14 +139,16 @@
     var ventas = Object.keys(porId).filter(function(k){ return porId[k].some(function(u){ return u.estado_venta!=='lista' }) }).length;
     var porArmar = d.ventas.filter(function(u){ return u.estado_venta==='por_armar' }).length;
     return {recibir: {n: null}, contenedores: {n: d.cont.length}, inventario: {n: espera, alerta: piezasMal},
-      mostrador: {n: ventas, alerta: porArmar}};
+      mostrador: {n: ventas, alerta: porArmar},
+      // Taller: los conjuntos en trabajo; punto rojo si un vehículo ya lo espera en Montaje y su conjunto no está listo
+      taller: {n: d.taller.length, alerta: d.taller.filter(function(t){ return t.vehiculo && t.vehiculo.etapa==='montaje' && t.etapa!=='listo' }).length}};
   }
 
   function dibujar(caja){
     var d = M.datos, k = conteos(d);
     // Una sola bodega (los muros son el borde de .mp-bodega): arriba las áreas, abajo la línea (pedido del usuario, 26-nov-2026)
     caja.innerHTML = '<div class="mp-bodega"><div class="mp-arriba"><span class="mp-puerta" aria-hidden="true"></span></div><div class="linea-caja mp-linea"></div></div>';
-    var svg = el('svg', {viewBox: '10 2 187 34', preserveAspectRatio: 'xMidYMid meet', class: 'mapa-svg', role: 'img', 'aria-label': 'Mapa de la bodega'}, q('.mp-arriba', caja));
+    var svg = el('svg', {viewBox: '10 2 219 34', preserveAspectRatio: 'xMidYMid meet', class: 'mapa-svg', role: 'img', 'aria-label': 'Mapa de la bodega'}, q('.mp-arriba', caja));
     el('defs', {}, svg).innerHTML =
       '<filter id="mpSombra" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy=".4" stdDeviation=".5" flood-color="#000" flood-opacity=".16"/></filter>'+
       '<filter id="mpSombraC" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy=".25" stdDeviation=".25" flood-color="#000" flood-opacity=".28"/></filter>'+
@@ -216,6 +220,15 @@
     el('circle', {cx: 173, cy: 12.2, r: 1.5, fill: '#4b63d6', filter: 'url(#mpSombraC)'}, gm); el('circle', {cx: 173, cy: 12.2, r: .75, fill: '#f0c8a0'}, gm);
     el('circle', {cx: 166, cy: 24, r: 1.5, fill: '#e7698a', filter: 'url(#mpSombraC)'}, gm); el('circle', {cx: 166, cy: 24, r: .75, fill: '#d8a77f'}, gm);
     motocarro(158, 31, '#d9483b', gm, 0);
+
+    // Taller de aditamentos: una caja por conjunto, del color de su paso (Herrería, Forrado, Pintura, Listo)
+    var gt = el('g', {class: 'mp-zona', 'data-zona': 'taller'}, capaC);
+    var COL_T = {herreria: '#6c7a91', forrado: '#9a6ee0', pintura: '#e7698a', listo: '#3f9f5d'};
+    d.taller.slice(0, 12).forEach(function(t, i){
+      el('rect', {x: 200.5 + (i % 4) * 6.6, y: 12 + Math.floor(i / 4) * 7, width: 5.4, height: 5, rx: .5, fill: COL_T[t.etapa] || '#999', filter: 'url(#mpSombraC)'}, gt);
+    });
+    if(d.taller.length > 12){ var mt = el('text', {class: 'mp-chico', x: 226.5, y: 34, 'text-anchor': 'end'}, gt); mt.textContent = '+'+(d.taller.length - 12)+' más'; }
+    if(!d.taller.length){ var st = el('text', {class: 'mp-chico', x: 213, y: 22, 'text-anchor': 'middle'}, gt); st.textContent = 'Sin trabajos'; }
 
     // Letreros con el nombre y el conteo de cada área
     Object.keys(CAJAS).forEach(function(id){
