@@ -45,28 +45,47 @@
   function lado(cant, titulo, sub, cols, extra){
     return '<div class="sr-lado"><div class="sr-arr"><span class="cant">' + cant + '</span>' +
       '<span class="txt">' + (titulo ? '<b>' + titulo + '</b>' : '') + (sub ? '<small>' + sub + '</small>' : '') + '</span>' +
-      (extra || '') + '</div>' + listaColores(cols) + '</div>';
+      '</div>' + (extra ? '<div class="sr-etq">' + extra + '</div>' : '') + listaColores(cols) + '</div>'; // la etiqueta en su renglón, para no apretar el texto
   }
 
-  /* Tres columnas por renglón (pedido del usuario, 27-nov-2026): lo que pidió, lo que tiene la sucursal en Odoo
-     y lo que hay en las bodegas; cada una con sus colores, uno por fila */
+  /* Cuatro columnas por renglón (27-nov-2026; ¿Alcanza? desde el 30-nov-2026): lo que pidió, lo que tiene la sucursal
+     en Odoo, lo que hay en las bodegas y si alcanza. Todas con la misma forma (pedido del usuario, 30-nov-2026: "que
+     tenga más orden"): el número grande y qué es en pocas palabras, abajo el detalle, la etiqueta a la derecha y los
+     colores, uno por fila. El nombre del producto de Odoo va una sola vez, abajo de lo que pidió. */
   function renglon(p, conSuc){
-    var nv = NIVEL[p.nivel], rollos = p.rollo ? 'Rollos' : '';
+    var nv = NIVEL[p.nivel], rollos = p.rollo ? 'rollos' : '';
     var fig = window.Siluetas ? Siluetas.imagen(Siluetas.figura(p.texto + ' ' + (p.odoo || ''))) : '';
     // Si ya trae los colores aparte, el texto va sin el paréntesis de colores
     var texto = sinCantidad(p);
     if((p.pide_colores || []).length) texto = texto.replace(/\s*\([^()]*\)\s*$/, '');
     var pidio = '<div class="sr-lado sr-pidio">' + (conSuc ? cuadro(p.almacen) : '') + fig +
       '<div class="sr-pidio-c">' + lado(p.cantidad == null ? '–' : esc(p.cantidad), esc(texto),
-        [conSuc ? esc(p.suc) : '', rollos, p.cantidad == null ? 'No dijo cuántas' : ''].filter(Boolean).join(' · '), p.pide_colores) + '</div></div>';
+        [conSuc ? esc(p.suc) : '', rollos ? 'En rollos' : '', p.cantidad == null ? 'No dijo cuántas' : '', p.existe ? 'En Odoo: ' + esc(p.odoo) : ''].filter(Boolean).join(' · '), p.pide_colores) + '</div></div>';
+    var etq = '<span class="etq ' + nv.etq + '">' + nv.nombre + '</span>';
     var suc = p.existe
-      ? lado(num(p.hay), esc(p.odoo), [rollos, 'Vendió ' + num(p.vendio) + ' en 30 días'].filter(Boolean).join(' · '), p.colores,
-          '<span class="etq ' + nv.etq + '">' + nv.nombre + '</span>')
-      : lado('–', '', 'No está en Odoo', null, '<span class="etq ' + nv.etq + '">' + nv.nombre + '</span>');
-    var bod = p.existe
-      ? lado(num(p.bodega), '', [rollos, 'Bodega 1: ' + num(p.bodega1), 'Bodega 2: ' + num(p.bodega2)].filter(Boolean).join(' · '), p.bodega_colores)
+      ? lado(num(p.hay), que(rollos ? 'rollos en la sucursal' : 'en la sucursal'), 'Vendió ' + num(p.vendio) + ' en 30 días', p.colores, etq)
+      : lado('–', '', 'No está en Odoo', null, etq);
+    var g = juntar([p])[0];
+    return '<div class="tarjeta sr-fila c4 sr-' + p.nivel + (g.falta > 0 ? ' no-alcanza' : '') + '">' + pidio + suc + celdaBodega(g) + celdaAlcanza(g) + '</div>';
+  }
+  // Qué es el número, en pocas palabras y sin negritas ("en bodega", "faltan")
+  function que(t){ return '<span class="sr-que">' + t + '</span>' }
+  function celdaBodega(g){
+    var b = g.base;
+    return b.existe
+      ? lado(num(b.bodega), que(b.rollo ? 'rollos en bodega' : 'en bodega'), 'Bodega 1: ' + num(b.bodega1) + ' · Bodega 2: ' + num(b.bodega2), b.bodega_colores)
       : lado('–', '', 'No está en Odoo');
-    return '<div class="tarjeta sr-fila sr-' + p.nivel + '">' + pidio + suc + bod + '</div>';
+  }
+  // ¿Alcanza? lo que hay en bodega para lo que se pidió; si alcanza en total pero falta algún color, se marca aparte
+  function celdaAlcanza(g){
+    var b = g.base, fc = faltanColores(g);
+    var etq = g.nivel === 'noexiste' ? '<span class="etq anul">No hay en Odoo</span>'
+      : g.falta > 0 ? '<span class="etq rojo">No alcanza</span>'
+      : fc.length ? '<span class="etq pend">Faltan colores</span>' : '<span class="etq ok">Alcanza</span>';
+    return !b.existe ? lado('–', '', '', null, etq)
+      : g.falta > 0 ? lado(num(g.falta), que('faltan'), faltanSub(g), fc, etq)
+      : fc.length ? lado(num((+b.bodega || 0) - g.total), que('sobran'), 'Pero faltan estos colores', fc, etq)
+      : lado(num((+b.bodega || 0) - g.total), que('sobran'), '', null, etq);
   }
   /* Separado por marca (pedido del usuario, 27-nov-2026): SUNL, Pastito, Alzator, Melamina y lo que no tiene marca en Odoo.
      La marca es la primera parte de la categoría de Odoo de los productos que cuentan (inv_showrooms la regresa). */
@@ -90,16 +109,17 @@
         '<div class="tarjetas">' + deTipo.map(pintarUno).join('') + '</div>';
     }).join('');
   }
+  /* Fila fija arriba que dice qué es cada columna (pedido del usuario, 30-nov-2026); se queda al deslizar */
+  function cabecera(cols){ return '<div class="sr-cols c' + cols.length + '">' + cols.map(function(c){ return '<span>' + c + '</span>' }).join('') + '</div>' }
   function tabla(lista, conSuc){
-    var cab = '<div class="sr-cols"><span>Lo que pidió</span><span>Inventario de la sucursal en Odoo</span><span>Inventario en bodega</span></div>';
-    return MARCAS.map(function(mk){
+    return cabecera(['Lo que pidió', 'Inventario de la sucursal', 'Inventario en bodega', '¿Alcanza?']) + MARCAS.map(function(mk){
       var suyos = lista.filter(function(p){ return marcaDe(p) === mk[0] });
       if(!suyos.length) return '';
       // En cada sucursal, por categoría como en el general (pedido del usuario, 28-nov-2026); "Lo más sospechoso" sigue
       // de lo más a lo menos sospechoso
       var cuerpo = conSuc ? '<div class="tarjetas">' + suyos.map(function(p){ return renglon(p, true) }).join('') + '</div>'
         : porCategoria(suyos, function(p){ return p }, function(p){ return sinCantidad(p) }, function(p){ return renglon(p, false) });
-      return '<section class="sr-marca"><h2 class="sr-marca-t">' + esc(mk[1]) + '<span>' + suyos.length + '</span></h2>' + cab + cuerpo + '</section>';
+      return '<section class="sr-marca"><h2 class="sr-marca-t">' + esc(mk[1]) + '<span>' + suyos.length + '</span></h2>' + cuerpo + '</section>';
     }).join('');
   }
 
@@ -192,32 +212,20 @@
         }).join('') + '</small>' : '<small class="sr-suc-cols sin">Sin color</small>';
       return '<li><b>' + num(x.n) + '</b>' + cuadroChico(x.almacen) + '<span>' + esc(x.suc) + cols + '</span></li>';
     }).join('') + '</ul>';
-    var sub = [rollos, g.sucs.length === 1 ? '1 sucursal' : g.sucs.length + ' sucursales',
+    var sub = [g.sucs.length === 1 ? '1 sucursal' : g.sucs.length + ' sucursales',
       g.sinCant ? (g.sinCant === 1 ? '1 no dijo cuántas' : g.sinCant + ' no dijeron cuántas') : ''].filter(Boolean).join(' · ');
     var pidio = '<div class="sr-lado sr-pidio">' + fig + '<div class="sr-pidio-c">' +
-      lado(num(g.total), esc(g.nombre), sub, g.colores) + sucs + '</div></div>';
-    var bod = b.existe
-      ? lado(num(b.bodega), '', [rollos, 'Bodega 1: ' + num(b.bodega1), 'Bodega 2: ' + num(b.bodega2)].filter(Boolean).join(' · '), b.bodega_colores)
-      : lado('–', '', 'No está en Odoo');
-    // Alcanza en total pero falta algún color: se marca aparte (pedido del usuario, 30-nov-2026)
-    var fc = faltanColores(g);
-    var etq = g.nivel === 'noexiste' ? '<span class="etq anul">No hay en Odoo</span>'
-      : g.falta > 0 ? '<span class="etq rojo">No alcanza</span>'
-      : fc.length ? '<span class="etq pend">Faltan colores</span>' : '<span class="etq ok">Alcanza</span>';
-    var dif = !b.existe ? lado('–', '', '', null, etq)
-      : g.falta > 0 ? lado(num(g.falta), 'Faltan en bodega', faltanSub(g), fc, etq)
-      : fc.length ? lado(num((+b.bodega || 0) - g.total), 'Sobran en bodega', 'Pero faltan estos colores', fc, etq)
-      : lado(num((+b.bodega || 0) - g.total), 'Sobran en bodega', '', null, etq);
-    return '<div class="tarjeta sr-fila sr-gen sr-' + g.nivel + '">' + pidio + bod + dif + '</div>';
+      // Con una sola sucursal, los colores del total serían los mismos que los de la sucursal: van una sola vez (30-nov-2026)
+      lado(num(g.total), esc(g.nombre) + (rollos ? ' <small class="sr-unidad">(rollos)</small>' : ''), sub, g.sucs.length > 1 ? g.colores : null) + sucs + '</div></div>';
+    return '<div class="tarjeta sr-fila sr-gen sr-' + g.nivel + (g.falta > 0 ? ' no-alcanza' : '') + '">' + pidio + celdaBodega(g) + celdaAlcanza(g) + '</div>';
   }
   function tablaGeneral(pedidos){
-    var cab = '<div class="sr-cols"><span>Lo que pidieron las sucursales</span><span>Inventario en bodega</span><span>¿Alcanza?</span></div>';
     var grupos = juntar(pedidos);
-    return MARCAS.map(function(mk){
+    return cabecera(['Lo que pidieron las sucursales', 'Inventario en bodega', '¿Alcanza?']) + MARCAS.map(function(mk){
       var suyos = grupos.filter(function(g){ return marcaDe(g.base) === mk[0] });
       if(!suyos.length) return '';
       var cuerpo = porCategoria(suyos, function(g){ return g.base }, function(g){ return g.nombre }, renglonGeneral);
-      return '<section class="sr-marca"><h2 class="sr-marca-t">' + esc(mk[1]) + '<span>' + suyos.length + '</span></h2>' + cab + cuerpo + '</section>';
+      return '<section class="sr-marca"><h2 class="sr-marca-t">' + esc(mk[1]) + '<span>' + suyos.length + '</span></h2>' + cuerpo + '</section>';
     }).join('');
   }
 

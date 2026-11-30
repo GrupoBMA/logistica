@@ -468,7 +468,11 @@ svg.linea{display:block;width:100%;height:auto}
 /* Showrooms contra Odoo (27-nov-2026): el número grande es lo que tiene hoy; la etiqueta, qué tan sospechoso */
 .tarjeta .txt small.sr-odoo{color:var(--faint);font-size:13px}
 /* Showrooms: 3 columnas (lo que pidió · sucursal en Odoo · bodega), cada una con sus colores uno por fila */
-.sr-cols{display:grid;grid-template-columns:1.25fr 1fr 1fr;padding:0 16px 8px;color:var(--muted);font-size:13px;font-weight:600}
+.sr-cols{display:grid;grid-template-columns:1.25fr 1fr 1fr;padding:10px 16px;margin:0 0 14px;color:var(--muted);font-size:13px;font-weight:600;
+  position:sticky;top:0;z-index:3;background:var(--ground);border-bottom:1px solid var(--border)} /* fila fija (30-nov-2026) */
+.sr-cols.c4,.tarjeta.sr-fila.c4{grid-template-columns:1.4fr 1fr 1fr 1fr}
+.sr-que{font-weight:500;color:var(--muted)}
+.sr-unidad{font-size:13px;font-weight:500;color:var(--muted)}
 .sr-cols span + span{padding-left:16px}
 .tarjeta.sr-fila{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:0;align-items:stretch}
 .sr-pantalla{margin-top:16px}
@@ -485,6 +489,7 @@ svg.linea{display:block;width:100%;height:auto}
 .sr-arr .cant{min-width:40px;text-align:right}
 .sr-arr .txt{flex:1;min-width:0}
 .sr-arr .etq{flex:none}
+.sr-etq{padding-left:52px} /* alineada con el texto, debajo del número */
 /* Colores: número (alineado a la derecha, siempre en el mismo lugar), círculo y nombre */
 .sr-colores{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:40px 14px 1fr;column-gap:10px;row-gap:4px;align-items:center}
 .sr-colores li{display:contents;font-size:14px;color:var(--muted)}
@@ -510,8 +515,8 @@ svg.linea{display:block;width:100%;height:auto}
 .sil-c{--hueco:color-mix(in srgb,var(--work) 11%,var(--surface));width:64px;aspect-ratio:64/40;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--hueco);color:var(--work)}
 .sil{width:80%;height:auto;fill:currentColor}
 .sil .h{fill:var(--hueco)}
-.tarjeta.sr-sospechoso > .sr-lado:nth-child(2) .cant{color:var(--neg)}
-.tarjeta.sr-gen.sr-sospechoso > .sr-lado:nth-child(3) .cant{color:var(--neg)}
+.tarjeta.sr-sospechoso:not(.sr-gen) > .sr-lado:nth-child(2) .cant{color:var(--neg)}
+.tarjeta.sr-gen.no-alcanza > .sr-lado:nth-child(3) .cant,.tarjeta.c4.no-alcanza > .sr-lado:nth-child(4) .cant{color:var(--neg)}
 @media (max-width:1100px){
   .sr-cols{display:none}
   .tarjeta.sr-fila{grid-template-columns:1fr}
