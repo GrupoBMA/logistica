@@ -591,3 +591,15 @@ svg.linea{display:block;width:100%;height:auto}
   .sr-pantalla .vista{min-height:42px;padding:5px 10px}
   .sr-pantalla .suc-sig{width:32px;height:32px}
 }
+/* Mandar por WhatsApp lo que pidió una sucursal (solo admin, 30-nov-2026; showrooms-whatsapp.js) */
+.sr-acciones{display:flex;justify-content:flex-end;margin:0 0 10px}
+.sr-wa{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:12px;background:#1f8f4e;color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.sr-wa:active{transform:scale(.97)}
+.srw-fondo{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.srw-caja{width:min(440px,100%);max-height:90vh;display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:18px;background:var(--surface);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.srw-caja h3{margin:0 0 4px;font-size:18px}
+.srw-msg{margin:0 0 6px;padding:12px;border-radius:12px;background:var(--raised);font:inherit;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow:auto;max-height:45vh}
+.srw-caja button{height:46px;border:0;border-radius:12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.srw-si{background:#1f8f4e;color:#fff}
+.srw-no{background:var(--raised);color:var(--text)}
+.srw-aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:310;padding:12px 18px;border-radius:12px;background:var(--text);color:var(--surface);font-size:15px}

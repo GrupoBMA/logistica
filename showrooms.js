@@ -16,6 +16,8 @@
   var NOMBRE = {'S-WAS': 'Guadalajara'};
   var ICO_TODAS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>';
   var vista = null, ultimo = null, raiz = null;
+  var mandaWA = false; // solo la cuenta admin manda por WhatsApp (30-nov-2026)
+  var ICO_WA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.4-.3z"/></svg>';
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';' }) }
   function num(n){ n = Math.round((+n || 0) * 10) / 10; return Number.isInteger(n) ? String(n) : n.toFixed(1) }
@@ -229,6 +231,23 @@
     }).join('');
   }
 
+  /* Lo que se manda por WhatsApp de una sucursal: sus pedidos por negocio y, dentro, por categoría y cc (sin títulos
+     de categoría en el mensaje; pedido del usuario, 30-nov-2026) */
+  function datosWA(alm){
+    var datos = ultimo, nombres = {};
+    MARCAS.forEach(function(m){ nombres[m[0]] = m[1] });
+    var pedidos = (datos.pedidos || []).filter(function(p){ return p.almacen === alm }).map(function(p){
+      var t = sinCantidad(p);
+      if((p.pide_colores || []).length) t = t.replace(/\s*\([^()]*\)\s*$/, '');
+      return Object.assign({}, p, {textoCorto: t, marcaNombre: nombres[marcaDe(p)]});
+    }).sort(function(a, b){
+      var ca = categoria(a), cb = categoria(b);
+      return ordenTipo(ca.tipo) - ordenTipo(cb.tipo) || ca.tipo.localeCompare(cb.tipo, 'es') || ca.cc - cb.cc || a.textoCorto.localeCompare(b.textoCorto, 'es');
+    });
+    var copia = datos.copia ? new Date(datos.copia).toLocaleString('es-MX', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}) : '';
+    return {sucursal: nombreSuc(datos, alm), pedidos: pedidos, marcas: MARCAS.map(function(m){ return m[1] }), copia: copia};
+  }
+
   // Pantalla fija en computadora (pedido del usuario, 30-nov-2026): mide lo que queda de la ventana y el menú de
   // sucursales y el contenido se deslizan cada uno por su lado, para ver todas las sucursales sin bajar la página
   function ajustar(){
@@ -267,7 +286,9 @@
         // Sin el número de sospechosos (pedido del usuario, 30-nov-2026)
         return '<button type="button" class="vista' + (x.id === v.id ? ' on' : '') + (x.id === 'general' ? ' sr-gen' : x.id === 'top' ? ' sr-top' : '') + '" data-sr="' + esc(x.id) + '">' + x.ico + '<span>' + esc(x.nombre) + '</span></button>';
       }).join('') + (copia ? '<p class="sr-copia">Odoo al ' + esc(copia) + '</p>' : '') +
-      '</nav><section class="vistas-cont">' + v.contenido() + '</section></div>';
+      '</nav><section class="vistas-cont">' + (mandaWA && v.id !== 'general' && v.id !== 'top'
+        ? '<div class="sr-acciones"><button type="button" class="sr-wa" data-wa="' + esc(v.id) + '">' + ICO_WA + 'Mandar por WhatsApp</button></div>' : '') +
+      v.contenido() + '</section></div>';
     ajustar(); // primero el alto, si no el menú todavía no se desliza y no se puede dejar donde iba
     var nuevo = raiz.querySelector('.vistas-menu'); if(nuevo) nuevo.scrollTop = bajado;
   }
@@ -278,11 +299,18 @@
       raiz.dataset.listo = '1';
       addEventListener('resize', function(){ if(!raiz.hidden) ajustar() });
       raiz.addEventListener('click', function(e){
+        var w = e.target.closest('[data-wa]');
+        if(w && ultimo && window.ShowroomWA){ ShowroomWA.mandar(datosWA(w.dataset.wa)); return; }
         var b = e.target.closest('[data-sr]'); if(!b || !ultimo) return;
         vista = b.dataset.sr; pintar(); window.scrollTo({top: 0});
       });
     }
     if(!ultimo) raiz.innerHTML = '<p class="inv-cargando">Cargando…</p>';
+    if(sb.auth) sb.auth.getSession().then(function(r){
+      var correo = r.data && r.data.session && r.data.session.user.email;
+      var antes = mandaWA; mandaWA = correo === 'admin@logistica.bma';
+      if(antes !== mandaWA && ultimo) pintar();
+    });
     sb.rpc('inv_showrooms').then(function(r){
       if(r.error) throw r.error;
       ultimo = r.data; pintar();
