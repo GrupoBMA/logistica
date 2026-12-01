@@ -282,7 +282,7 @@
     }
     if(k==='especial'){
       H.abrirLista({titulo: '¿Es especial?', ayuda: 'Lleva caja, toldo o algo que se le pone en la bodega',
-        grupos: [{opciones: [{valor: 'no', nombre: 'No'}, {valor: 'si', nombre: 'Sí', detalle: 'Su caja o toldo se hace en el Taller de aditamentos'}]}],
+        grupos: [{opciones: [{valor: 'no', nombre: 'No'}, {valor: 'si', nombre: 'Sí', detalle: 'Su caja o toldo se hace en Herrería'}]}],
         elegido: f.especial===true ? 'si' : f.especial===false ? 'no' : null}).then(function(v){
         if(v==='si') f.especial = true;
         else if(v==='no'){ f.especial = false; f.adit = {}; f.nota = ''; }
@@ -728,7 +728,7 @@
         : h.no_paso ? ['rojo', 'No pasó la revisión final', 'Hay que corregirlo antes de que salga.']
         : h.etapa==='listo' ? ['ok', 'Listo', sr ? 'Listo para showroom.' : 'Listo para enviar.']
         : h.etapa==='reparacion' ? ['rojo', 'Reparación', 'No pasó la revisión. Cuando quede, sigue a '+(h.especial ? 'Montaje' : 'Detallado y pintura')+'.']
-        : h.etapa==='montaje' && !tallerListo(h) ? ['pend', 'Montaje', 'Espera sus aditamentos: van en '+(H.tallerEtapa ? H.tallerEtapa(h.taller).nombre : h.taller)+' en el Taller de aditamentos.']
+        : h.etapa==='montaje' && !tallerListo(h) ? ['pend', 'Montaje', 'Espera sus aditamentos: van en '+(H.tallerEtapa ? H.tallerEtapa(h.taller).nombre : h.taller)+' en Herrería.']
         : ['azul', et.nombre, 'Lleva '+dias(h.etapa_desde)+' en esta etapa.'];
       document.getElementById('ih').textContent = idVeh(h, v);
       document.getElementById('is').innerHTML = puntoColor(h.color_id)+esc(nombreVeh(h));

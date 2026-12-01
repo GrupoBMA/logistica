@@ -60,9 +60,11 @@
   var L = null;              // la línea en pantalla
   var corriendo = false;     // un solo ciclo de animación para toda la vida de la página
 
-  function dibujar(caja, lista){
+  // opc.mapa (1-dic-2026): en el Mapa de la bodega la línea ocupa toda la pantalla y las demás áreas (Recibir, Contenedores,
+  // Inventario, Órdenes, el pizarrón del plan y Herrería) se dibujan alrededor con opc.mapa(api), en la misma hoja.
+  function dibujar(caja, lista, opc){
     var abierta = L && document.body.contains(L.caja) ? L.abierta : null;
-    L = {caja: caja, veh: {}, abierta: abierta, lateral: caja.classList.contains('mp-linea') || (window.innerWidth >= 900 && !caja.closest('.sobre-mapa'))};
+    L = {caja: caja, veh: {}, abierta: abierta, mapa: opc && opc.mapa, S: opc && opc.mapa ? 1.35 : 1, lateral: caja.classList.contains('mp-linea') || (window.innerWidth >= 900 && !caja.closest('.sobre-mapa'))};
     L.panel = document.createElement('div'); L.panel.className = 'ln-panel'+(L.lateral ? ' ln-lateral' : ''); caja.appendChild(L.panel);
     // En computadora el panel del área sale a la derecha, como las demás áreas del mapa (pedido del usuario, 1-dic-2026);
     // en tableta y celular sigue arriba de la línea. Si la pantalla ya está encima del mapa, también se queda arriba.
@@ -72,12 +74,13 @@
       L.panel.setAttribute('role', 'dialog');
     }
     L.panel.addEventListener('click', alClicPanel);
-    var svg = el('svg', {viewBox: '-6 -37 232 102', class: 'linea', role: 'img', 'aria-label': 'Línea de producción'});
+    var svg = el('svg', {viewBox: L.mapa ? '-92 -67 330 132' : '-6 -37 232 102', class: 'linea'+(L.mapa ? ' en-mapa' : ''), role: 'img', 'aria-label': L.mapa ? 'Mapa de la bodega' : 'Línea de producción'});
     caja.appendChild(svg); L.svg = svg;
     el('defs', {}, svg).innerHTML = '<filter id="lnSombra" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy=".35" stdDeviation=".45" flood-color="#000" flood-opacity=".14"/></filter>'+
       '<filter id="lnSombraVeh" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy=".25" stdDeviation=".25" flood-color="#000" flood-opacity=".25"/></filter>';
+    L.fondo = el('g', {}, svg);
     L.areas = el('g', {}, svg); var banda = el('g', {}, svg); var rod = el('g', {}, svg);
-    L.capaVeh = el('g', {}, svg); L.letreros = el('g', {}, svg);
+    L.capaVeh = el('g', {}, svg); L.letreros = el('g', {}, svg); L.encima = el('g', {}, svg);
 
     Object.keys(POS).forEach(function(id){
       var c = cajaArea(id), g = el('g', {class: 'ln-area', 'data-ln': id}, L.areas);
@@ -85,13 +88,14 @@
       el('rect', {class: 'orilla', x: c.x, y: c.y, width: c.w, height: c.h, rx: 2.2, fill: 'none', stroke: COLOR[id], 'stroke-opacity': .45, 'stroke-width': .25,
         'stroke-dasharray': POS[id][2]==='rama' || POS[id][2]==='lateral' ? '1 .7' : 'none'}, g);
     });
-    var U = 'M 6 0 H 178 V 46 H 4', RAMA = 'M 178 0 H 202 V 46 H 178', LADO = 'M 106 0 V -17 H 138 V 0';
+    // En el mapa la banda de regreso sigue hasta la puerta de salida, a la izquierda
+    var U = L.mapa ? 'M 6 0 H 178 V 46 H -86' : 'M 6 0 H 178 V 46 H 4', RAMA = 'M 178 0 H 202 V 46 H 178', LADO = 'M 106 0 V -17 H 138 V 0';
     // Desvío de Reparación (más delgado, por fuera de la U)
     el('path', {d: LADO, fill: 'none', stroke: '#2c5f6c', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-opacity': .7, filter: 'url(#lnSombra)'}, banda);
     el('path', {class: 'ln-flujo', d: LADO}, banda);
     el('path', {d: RAMA, fill: 'none', stroke: '#2c5f6c', 'stroke-width': 4.2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-opacity': .85, filter: 'url(#lnSombra)'}, banda);
     el('path', {d: U, fill: 'none', stroke: '#2c5f6c', 'stroke-width': 4.2, 'stroke-linejoin': 'round', filter: 'url(#lnSombra)'}, banda);
-    el('path', {d: 'M 4.2 42.4 L -2.5 46 L 4.2 49.6 Z', fill: '#2c5f6c'}, banda);
+    el('path', {d: L.mapa ? 'M -84.2 42.4 L -90.9 46 L -84.2 49.6 Z' : 'M 4.2 42.4 L -2.5 46 L 4.2 49.6 Z', fill: '#2c5f6c'}, banda);
     el('path', {class: 'ln-flujo', d: U}, banda);
     el('path', {class: 'ln-flujo', d: RAMA}, banda);
     Object.keys(POS).forEach(function(id){
@@ -108,6 +112,7 @@
       var v = ev.target.closest('[data-veh]'); if(v){ abrir(L.veh[v.dataset.veh].etapa); return; }
     });
     cargar(lista, false);
+    if(L.mapa) L.mapa({fondo: L.fondo, encima: L.encima, el: el, letrero: letrero, svg: svg});
     if(!corriendo) arrancar();
     if(document.fonts) document.fonts.ready.then(function(){ if(L) dibujarLetreros(); });
   }
@@ -129,6 +134,8 @@
   }
   var GIRO = {arriba: 0, abajo: 180, rama: 90, lateral: 0};
   function atender(h){ return h.faltantes || h.no_paso }
+  var DIAS_LARGO = 5;   // desde cuántos días en el mismo paso lleva aro amarillo (1-dic-2026; se puede cambiar)
+  function muchosDias(h){ return h.etapa!=='listo' && h.etapa_desde && (Date.now() - new Date(h.etapa_desde).getTime())/864e5 >= DIAS_LARGO }
 
   // ---------------------------------------------------------------- Datos
   function cargar(lista, animar){
@@ -146,7 +153,9 @@
       }
       v.h = h;
       if(v.etapa !== h.etapa){ v.ir = ruta(v.etapa, h.etapa); v.anim = true; v.etapa = h.etapa; }
-      v.g.querySelector('.ln-aro').setAttribute('opacity', atender(h) ? 1 : 0);
+      // Aro rojo: hay que atenderlo; aro amarillo: lleva muchos días en el mismo paso (1-dic-2026)
+      var aro = v.g.querySelector('.ln-aro'), largo = !atender(h) && muchosDias(h);
+      aro.setAttribute('opacity', atender(h) || largo ? 1 : 0); aro.setAttribute('stroke', largo ? '#e0a92c' : '#e5533d');
     });
     Object.keys(L.veh).forEach(function(id){
       if(vivos[id]) return;
@@ -213,7 +222,7 @@
   // ---------------------------------------------------------------- Letreros (nombre y conteo; en rojo los que hay que atender)
   function dibujarLetreros(){
     if(!L) return;
-    var capa = L.letreros; capa.innerHTML = '';
+    var capa = L.letreros, S = L.S; capa.innerHTML = '';
     Object.keys(POS).forEach(function(id){
       var c = cajaArea(id), lado = POS[id][2], g = el('g', {class: 'ln-area', 'data-ln': id}, capa), n, rojos = 0, txtRojo = '';
       var vs = L.lista.filter(function(h){ return h.etapa===id }); n = vs.length;
@@ -221,28 +230,39 @@
       if(f){ rojos = f; txtRojo = f + (f>1 ? ' faltan' : ' falta'); }
       else if(np){ rojos = np; txtRojo = np + (np>1 ? ' no pasaron' : ' no pasó'); }
       var rama = lado==='rama', lat = lado==='lateral';
-      var x0 = rama ? POS[id][0] + 4.6 : c.x + 1.2, y0 = rama ? c.y + 3.4 : lat ? c.y - 1.5 : lado==='abajo' ? c.y + c.h + 3.2 : c.y - 2;
-      var t = el('text', {class: 'ln-nombre', x: x0, y: y0}, g); t.textContent = H.prod.etapa(id).corto || nombreEtapa(id);
-      var cx = x0 + t.getComputedTextLength() + 2.2;
-      el('rect', {x: cx-1.7, y: y0-2.35, width: 3.4, height: 3, rx: 1.5, class: n ? 'ln-pill' : 'ln-pill cero'}, g);
-      el('text', {class: 'ln-cuenta', x: cx, y: y0-.85}, g).textContent = n;
+      var x0 = rama ? POS[id][0] + 4.6 : c.x + 1.2, y0 = rama ? c.y + 3.4*S : lat ? c.y - 1.5 : lado==='abajo' ? c.y + c.h + 3.2*S : c.y - 2;
+      var cx = letrero(g, x0, y0, H.prod.etapa(id).corto || nombreEtapa(id), n);
       if(rojos){
         // Abajo no cabe a un lado (se encima con el de junto): va en un segundo renglón
-        var w = txtRojo.length * .78 + 1.6, rx = lado==='abajo' ? x0 : cx + 2.6, ry = lado==='abajo' ? y0 + 1.6 : y0 - 2.35;
-        el('rect', {x: rx, y: ry, width: w, height: 3, rx: 1.5, fill: '#e5533d'}, g);
-        el('text', {class: 'ln-falta', x: rx + w/2, y: ry + 1.5}, g).textContent = txtRojo;
+        var w = (txtRojo.length * .78 + 1.6)*S, rx = lado==='abajo' ? x0 : cx + 2.6*S, ry = lado==='abajo' ? y0 + 1.6*S : y0 - 2.35*S;
+        el('rect', {x: rx, y: ry, width: w, height: 3*S, rx: 1.5*S, fill: '#e5533d'}, g);
+        el('text', {class: 'ln-falta', x: rx + w/2, y: ry + 1.5*S}, g).textContent = txtRojo;
       }
       var sub = lat ? 'no pasaron la revisión' : rama ? 'solo especiales' : id==='revision' ? 'mecánica y activación' : '';
-      if(sub) el('text', {class: 'ln-sub', x: x0, y: y0+2.1}, g).textContent = sub;
+      if(sub) el('text', {class: 'ln-sub', x: x0, y: y0+2.1*S}, g).textContent = sub;
       // Si hay más vehículos de los que caben dibujados, "+N" en la esquina del área
       var ocultos = n - lugares(id).length;
       if(ocultos > 0){
-        var tx = '+'+ocultos, ww = tx.length * 1.2 + 2, bx = c.x + c.w - ww - .8, by = lado==='abajo' ? c.y + .8 : c.y + c.h - 3.8;
-        el('rect', {x: bx, y: by, width: ww, height: 3, rx: 1.5, class: 'ln-mas'}, g);
-        el('text', {class: 'ln-mas-t', x: bx + ww/2, y: by + 1.5}, g).textContent = tx;
+        var tx = '+'+ocultos, ww = (tx.length * 1.2 + 2)*S, bx = c.x + c.w - ww - .8, by = lado==='abajo' ? c.y + .8 : c.y + c.h - 3.8*S;
+        el('rect', {x: bx, y: by, width: ww, height: 3*S, rx: 1.5*S, class: 'ln-mas'}, g);
+        el('text', {class: 'ln-mas-t', x: bx + ww/2, y: by + 1.5*S}, g).textContent = tx;
       }
     });
     L.svg.querySelectorAll('.ln-area').forEach(function(a){ a.classList.toggle('sel', a.dataset.ln===L.abierta) });
+  }
+  // Nombre del área y su conteo en una bolita; con alerta, un "!" amarillo que salta (lo usa también el mapa). Regresa el centro de la bolita.
+  function letrero(g, x0, y0, nombre, n, alerta){
+    var S = L.S, t = el('text', {class: 'ln-nombre', x: x0, y: y0}, g); t.textContent = nombre;
+    var cx = x0 + t.getComputedTextLength() + 2.2*S;
+    if(n==null) return cx;
+    el('rect', {x: cx-1.7*S, y: y0-2.35*S, width: 3.4*S, height: 3*S, rx: 1.5*S, class: n ? 'ln-pill' : 'ln-pill cero'}, g);
+    el('text', {class: 'ln-cuenta', x: cx, y: y0-.85*S}, g).textContent = n;
+    if(alerta){
+      var a = el('g', {class: 'mp-salta'}, el('g', {transform: 'translate('+(cx+4.4*S)+' '+(y0-1.2*S)+')'}, g));
+      el('circle', {r: 2*S, fill: '#f2b53a', stroke: '#fff', 'stroke-width': .4}, a);
+      el('text', {class: 'mp-excl', y: .95*S, style: 'font-size:'+(2.8*S)+'px'}, a).textContent = '!';
+    }
+    return cx;
   }
 
   // ---------------------------------------------------------------- Panel de arriba: los vehículos del área con sus pasos
@@ -308,7 +328,7 @@
         ((h.faltantes || h.no_paso || h.mecanica_pendiente || (h.etapa==='montaje' && !P.tallerListo(h))) ? '<span class="ln-etqs">'+
         (h.faltantes ? '<span class="etq rojo chica">Faltan piezas</span>' : '')+(h.no_paso ? '<span class="etq rojo chica">No pasó la revisión final</span>' : '')+(h.mecanica_pendiente ? '<span class="etq pend chica">Falta mecánica</span>' : '')+
         (h.etapa==='montaje' && !P.tallerListo(h) ? '<span class="etq pend chica">Sus aditamentos van en '+esc(H.tallerEtapa ? H.tallerEtapa(h.taller).nombre : h.taller)+'</span>' : '')+'</span>' : '')+
-        '</span><span class="dias">'+esc(P.dias(h.etapa_desde))+'</span>'+menu+'</div>'+
+        '</span><span class="dias'+(!atender(h) && muchosDias(h) ? ' largo' : '')+'">'+esc(P.dias(h.etapa_desde))+'</span>'+menu+'</div>'+
         '<div class="ln-pasos">'+pasos+'</div>'+(bot ? '<div class="botones">'+bot+'</div>' : '')+'</div>';
     }).join('')+'</div>';
     L.panel.innerHTML = html;

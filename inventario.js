@@ -63,7 +63,7 @@
     {id: 'plan',         grupo: 'Producción',   nombre: 'Plan de armado',       sub: 'Lo que se arma esta semana',       roles: ['admin','bodega','lectura']},
     {id: 'produccion',   grupo: 'Producción',   nombre: 'Línea de producción',  sub: 'Pasar vehículos de etapa',         roles: ['admin','bodega','lectura']},
     // Taller de aditamentos (30-nov-2026): cajas y toldos de los especiales, aparte del vehículo (inventario-taller.js)
-    {id: 'taller',       grupo: 'Producción',   nombre: 'Taller de aditamentos', sub: 'Cajas y toldos de los especiales', roles: ['admin','bodega','lectura']},
+    {id: 'taller',       grupo: 'Producción',   nombre: 'Herrería', sub: 'Cajas y toldos de los especiales', roles: ['admin','bodega','lectura']},
     {id: 'catalogos',    grupo: 'Administración', nombre: 'Catálogos',          sub: 'Modelos, colores, piezas',         roles: ['admin']},
     {id: 'cambios',      grupo: 'Administración', nombre: 'Cambios',            sub: 'Lo que corrigieron las bodegas',   roles: ['admin']}  ];
   var DIBUJAR = {};          // id de sección -> function(main)

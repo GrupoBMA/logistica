@@ -1,7 +1,6 @@
 /* Mapa de la bodega (26-nov-2026). Viene de la propuesta prototipos/bodega-mapa.html, que el usuario pidió como inicio de las bodegas.
-   Arriba, en una franja más chica, la bodega vista desde arriba (solo SVG): afuera el camión en la puerta del andén
-   (Recibir contenedor), adentro los contenedores por contar, el inventario y el mostrador (órdenes), con datos reales y su conteo.
-   Abajo, grande, la línea de producción TAL CUAL es en Producción (inventario-linea.js, con su panel y sus botones).
+   Desde el 1-dic-2026 es una sola hoja: la línea de producción (inventario-linea.js, con su panel y sus botones) ocupa la
+   pantalla y las demás áreas van alrededor (ver alrededor()).
    Al picar un área, su pantalla de siempre se abre ENCIMA del mapa, en un panel con pestañas (no saca de la pantalla
    principal; ✕, el fondo, Esc o "atrás" regresan al mapa). Solo en pantallas de 900 px o más; en chicas, el menú normal.
    Las bodegas en computadora no tienen menú: el mapa es el menú (28-nov-2026). */
@@ -18,12 +17,8 @@
     contenedores: {nombre: 'Contenedores por contar', color: '#4b63d6', sec: 'contenedores'},
     inventario:   {nombre: 'Inventario', color: '#26a889', sec: 'vehiculos'},
     mostrador:    {nombre: 'Órdenes', color: '#e7698a', sec: 'ventas'},
-    taller:       {nombre: 'Taller', sub: 'aditamentos', color: '#6c7a91', sec: 'taller'}
-  };
-  // Franja de arriba (más chica); abajo va la línea de producción completa
-  var CAJAS = {
-    recibir: {x: 11, y: 3, w: 20, h: 32}, contenedores: {x: 33, y: 3, w: 50, h: 32},
-    inventario: {x: 85, y: 3, w: 64, h: 32}, mostrador: {x: 151, y: 3, w: 45, h: 32}, taller: {x: 198, y: 3, w: 30, h: 32}
+    taller:       {nombre: 'Herrería', color: '#6c7a91', sec: 'taller'},
+    plan:         {nombre: 'Plan de la semana', color: '#2f4a3a', sec: 'plan'}
   };
   var CONT_COLORES = ['#4b63d6', '#e0793c', '#2a9d8f', '#7a5cc4', '#c4512f', '#3f9f5d'];
 
@@ -135,141 +130,143 @@
     if(!tenia && H.sinMenu() && E.seccion!=='mapa' && !M.sobre) H.ir('mapa');
   });
 
-  function conteos(d){
-    var espera = (d.inv.espera||[]).reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
-    var piezasMal = (d.inv.piezas||[]).filter(function(x){ return +x.danadas > 0 || +x.disponibles < 0 }).length + (d.inv.faltantes||[]).length;
-    var porId = {};
-    d.ventas.forEach(function(u){ (porId[u.id] = porId[u.id] || []).push(u) });
-    var ventas = Object.keys(porId).filter(function(k){ return porId[k].some(function(u){ return u.estado_venta!=='lista' }) }).length;
-    var porArmar = d.ventas.filter(function(u){ return u.estado_venta==='por_armar' }).length;
-    return {recibir: {n: null}, contenedores: {n: d.cont.length}, inventario: {n: espera, alerta: piezasMal},
-      mostrador: {n: ventas, alerta: porArmar},
-      // Taller: los conjuntos en trabajo; punto rojo si un vehículo ya lo espera en Montaje y su conjunto no está listo
-      taller: {n: d.taller.length, alerta: d.taller.filter(function(t){ return t.vehiculo && t.vehiculo.etapa==='montaje' && t.etapa!=='listo' }).length}};
-  }
 
+
+  // Toda la bodega en una sola hoja (1-dic-2026, pedido del usuario: "propuesta 1"): la línea de producción ocupa la pantalla
+  // y lo demás va alrededor, aparte de la banda. A la izquierda los materiales (tapete de Recibir en la puerta, Contenedores
+  // por contar e Inventario); arriba, colgado en el muro, el pizarrón del plan y abajo de él el escritorio de Órdenes (de ahí
+  // pasan a Armado); arriba a la derecha Herrería, que le manda las cajas a Montaje. Al picar algo se abre a la derecha.
+  // Antes (26 al 30-nov) era una franja de áreas arriba y la línea abajo, cada una en su dibujo.
   function dibujar(caja){
-    var d = M.datos, k = conteos(d);
-    // Una sola bodega (los muros son el borde de .mp-bodega): arriba las áreas, abajo la línea (pedido del usuario, 26-nov-2026)
-    caja.innerHTML = '<div class="mp-bodega"><div class="mp-arriba"><span class="mp-puerta" aria-hidden="true"></span></div><div class="linea-caja mp-linea"></div></div>';
-    var svg = el('svg', {viewBox: '10 2 219 34', preserveAspectRatio: 'xMidYMid meet', class: 'mapa-svg', role: 'img', 'aria-label': 'Mapa de la bodega'}, q('.mp-arriba', caja));
-    el('defs', {}, svg).innerHTML =
-      '<filter id="mpSombra" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy=".4" stdDeviation=".5" flood-color="#000" flood-opacity=".16"/></filter>'+
-      '<filter id="mpSombraC" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy=".25" stdDeviation=".25" flood-color="#000" flood-opacity=".28"/></filter>'+
-      '<pattern id="mpRayas" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1" height="2" fill="#e0a92c" fill-opacity=".35"/></pattern>';
+    var d = M.datos;
+    caja.innerHTML = '<div class="mp-bodega mp-todo"><div class="linea-caja mp-linea"></div></div>';
+    if(H.linea) H.linea.dibujar(q('.mp-linea', caja), d.prod, {mapa: function(api){ alrededor(api, d) }});
+  }
+  function alrededor(api, d){
+    var F = api.fondo, T = api.encima, svg = api.svg, escribe = H.puedeEscribir(), pd = pendientes(d);
+    var defs = svg.querySelector('defs');
+    defs.insertAdjacentHTML('beforeend', '<filter id="mpSombraC" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy=".25" stdDeviation=".25" flood-color="#000" flood-opacity=".28"/></filter>');
+    var zona = function(id, padre, x, y, w, h, color, punteada){
+      var g = el('g', {class: 'mp-zona', 'data-zona': id, tabindex: 0, role: 'button', 'aria-label': ZONAS[id] ? ZONAS[id].nombre : id}, padre);
+      if(color){
+        el('rect', {class: 'fondo', x: x, y: y, width: w, height: h, rx: 2.2, fill: color, 'fill-opacity': .12}, g);
+        el('rect', {class: 'orilla', x: x, y: y, width: w, height: h, rx: 2.2, fill: 'none', stroke: color, 'stroke-opacity': .5, 'stroke-width': .3, 'stroke-dasharray': punteada ? '1 .7' : 'none'}, g);
+      }
+      return g;
+    };
+    var flecha = function(dd, color, fin, padre){
+      el('path', {d: dd, fill: 'none', stroke: color, 'stroke-width': .35, 'stroke-dasharray': '.9 .9', 'stroke-linecap': 'round'}, padre || F);
+      el('path', {d: 'M -1 -.9 L 0 0 L -1 .9', transform: 'translate('+fin[0]+' '+fin[1]+') rotate('+fin[2]+')', fill: 'none', stroke: color, 'stroke-width': .35, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, padre || F);
+    };
 
-
-    var capaZ = el('g', {}, svg), capaC = el('g', {}, svg), capaL = el('g', {}, svg);
-    Object.keys(CAJAS).forEach(function(id){
-      if(id==='recibir' && !H.puedeEscribir()) return;
-      var c = CAJAS[id], z = ZONAS[id];
-      var g = el('g', {class: 'mp-zona', 'data-zona': id, tabindex: 0, role: 'button', 'aria-label': z.nombre+(k[id].n!=null ? ': '+k[id].n : '')}, capaZ);
-      el('rect', {class: 'fondo', x: c.x, y: c.y, width: c.w, height: c.h, rx: 2.2, fill: id==='recibir' ? 'url(#mpRayas)' : z.color, 'fill-opacity': id==='recibir' ? 1 : .12}, g);
-      el('rect', {class: 'orilla', x: c.x, y: c.y, width: c.w, height: c.h, rx: 2.2, fill: 'none', stroke: z.color}, g);
+    // Muros con las dos puertas (entrada de contenedores y salida), y el camión afuera
+    var muro = el('g', {}, F);
+    F.insertBefore(muro, F.firstChild);
+    el('rect', {x: -80, y: -65, width: 314, height: 128, rx: 2, fill: 'var(--surface)', stroke: 'var(--muted)', 'stroke-width': 1.3}, muro);
+    [[-34, 26], [40, 12]].forEach(function(pu){
+      el('rect', {x: -81, y: pu[0], width: 2, height: pu[1], fill: 'var(--raised)'}, muro);
+      for(var yy = pu[0] + 1; yy < pu[0] + pu[1]; yy += 1.6) el('line', {x1: -81, x2: -79, y1: yy, y2: yy, stroke: 'var(--muted)', 'stroke-width': .2}, muro);
     });
+    var cam = zona('recibir', F, 0, 0, 0, 0);
+    if(!escribe) cam.removeAttribute('role');
+    el('rect', {x: -89.5, y: -33, width: 5.4, height: 15, rx: .5, fill: '#c4512f', filter: 'url(#mpSombraC)'}, cam);
+    for(var cy = -31.8; cy < -18.5; cy += 1.3) el('line', {x1: -89.1, x2: -84.5, y1: cy, y2: cy, stroke: '#000', 'stroke-opacity': .13, 'stroke-width': .22}, cam);
+    el('rect', {x: -89.1, y: -17.4, width: 4.6, height: 4.6, rx: 1.1, fill: '#e8e6df', filter: 'url(#mpSombraC)'}, cam);
+    el('rect', {x: -88.6, y: -14.4, width: 3.6, height: 1.1, rx: .4, fill: '#9cc3e6'}, cam);
 
-    // Camión chico y vertical junto a la puerta del andén, solo como símbolo (pedido del usuario, 26-nov-2026), y el patín
-    if(H.puedeEscribir()){
-      // El camión va afuera, junto a la puerta del andén (fuera del muro), en su propio dibujito
-      var camSvg = el('svg', {viewBox: '1.5 7.5 6 21', class: 'mp-camion', role: 'button', 'aria-label': 'Recibir contenedor'}, q('.mp-arriba', caja));
-      var cam = el('g', {}, camSvg);
-      el('rect', {x: 2, y: 8, width: 5, height: 15, rx: .5, fill: '#c4512f', stroke: 'rgba(0,0,0,.25)', 'stroke-width': .15}, cam);
-      for(var cy = 9.2; cy < 22.5; cy += 1.3) el('line', {x1: 2.4, x2: 6.6, y1: cy, y2: cy, stroke: '#000', 'stroke-opacity': .13, 'stroke-width': .22}, cam);
-      el('rect', {x: 2.4, y: 23.6, width: 4.2, height: 4.6, rx: 1.1, fill: '#e8e6df', stroke: 'rgba(0,0,0,.2)', 'stroke-width': .15}, cam);
-      el('rect', {x: 2.9, y: 26.6, width: 3.2, height: 1.1, rx: .4, fill: '#9cc3e6'}, cam);
-      camSvg.addEventListener('click', function(){ abrirZona('recibir') });
-      var pat = el('g', {class: 'mp-zona', 'data-zona': 'recibir', filter: 'url(#mpSombraC)', transform: 'translate(20 29)'}, capaC);
-      el('rect', {x: -2, y: -1.4, width: 3.4, height: 2.8, rx: .5, fill: '#f2b53a'}, pat);
-      el('rect', {x: 1.4, y: -1.1, width: 2.4, height: .5, fill: '#55575c'}, pat);
-      el('rect', {x: 1.4, y: .6, width: 2.4, height: .5, fill: '#55575c'}, pat);
+    // Recibir: un tapete en la entrada; al picarlo se abre directo Recibir contenedor
+    if(escribe){
+      var gr = zona('recibir', F, 0, 0, 0, 0);
+      el('rect', {x: -78.6, y: -32.5, width: 6.4, height: 23, rx: 1, fill: '#f5d27a', stroke: '#e0a92c', 'stroke-width': .4, filter: 'url(#mpSombraC)'}, gr);
+      el('rect', {x: -77.7, y: -31.6, width: 4.6, height: 21.2, rx: .6, fill: 'none', stroke: '#e0a92c', 'stroke-width': .25, 'stroke-dasharray': '.7 .6'}, gr);
+      el('text', {class: 'mp-tapete', x: -75.4, y: -21, transform: 'rotate(-90 -75.4 -21)'}, gr).textContent = 'Recibir';
     }
 
-    // Contenedores por contar (los que todavía no se revisan), con su número
-    var gc = el('g', {class: 'mp-zona', 'data-zona': 'contenedores'}, capaC);
-    d.cont.slice(0, 4).forEach(function(c, i){
-      var px = 35.5 + (i % 2) * 23.5, py = 11.5 + Math.floor(i / 2) * 11, g = el('g', {filter: 'url(#mpSombraC)'}, gc);
-      el('rect', {x: px, y: py, width: 21, height: 8.2, rx: .5, fill: CONT_COLORES[i % CONT_COLORES.length], stroke: 'rgba(0,0,0,.22)', 'stroke-width': .15}, g);
-      for(var lx = px + 1.2; lx < px + 20.5; lx += 1.3) el('line', {x1: lx, x2: lx, y1: py+.4, y2: py+7.8, stroke: '#000', 'stroke-opacity': .12, 'stroke-width': .22}, g);
-      el('rect', {x: px+3, y: py+2.7, width: 15, height: 2.8, rx: 1.4, fill: 'rgba(0,0,0,.35)'}, g);
-      var t = el('text', {class: 'mp-num', x: px+10.5, y: py+4.15}, g); t.textContent = String(c.numero).slice(0, 14);
+    // Contenedores por contar
+    var gc = zona('contenedores', F, -70, -42, 40, 28, '#4b63d6');
+    d.cont.slice(0, 3).forEach(function(c, i){
+      var px = -67.5, py = -39.5 + i*7.8, g = el('g', {filter: 'url(#mpSombraC)'}, gc);
+      el('rect', {x: px, y: py, width: 35, height: 6.2, rx: .5, fill: CONT_COLORES[i % CONT_COLORES.length]}, g);
+      for(var lx = px + 1.2; lx < px + 34.5; lx += 1.3) el('line', {x1: lx, x2: lx, y1: py+.4, y2: py+5.8, stroke: '#000', 'stroke-opacity': .12, 'stroke-width': .22}, g);
+      el('rect', {x: px+9.5, y: py+1.6, width: 16, height: 3, rx: 1.5, fill: 'rgba(0,0,0,.35)'}, g);
+      el('text', {class: 'mp-num', x: px+17.5, y: py+3.15}, g).textContent = String(c.numero).slice(0, 14);
     });
-    if(d.cont.length > 4){ var mas = el('text', {class: 'mp-chico', x: 81.5, y: 7.6, 'text-anchor': 'end'}, gc); mas.textContent = '+'+(d.cont.length - 4)+' más'; }
-    if(!d.cont.length){ var nada = el('text', {class: 'mp-chico', x: 58, y: 22, 'text-anchor': 'middle'}, gc); nada.textContent = 'Nada por contar'; }
+    if(d.cont.length > 3) el('text', {class: 'mp-chico', x: -31.5, y: -15.5, 'text-anchor': 'end'}, gc).textContent = '+'+(d.cont.length - 3)+' más';
+    if(!d.cont.length) el('text', {class: 'mp-chico', x: -50, y: -27, 'text-anchor': 'middle'}, gc).textContent = 'Nada por contar';
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'contenedores'}, T), -68.8, -44, 'Contenedores', d.cont.length, pd.contenedores > 0);
 
-    // Inventario: anaqueles con las piezas (una caja por pieza; punto rojo si hay dañadas o faltan) y los motocarros en espera
-    var gi = el('g', {class: 'mp-zona', 'data-zona': 'inventario'}, capaC);
-    var tonos = ['#c9a36b', '#b98d55', '#d6b47e'], piezas = d.inv.piezas || [], faltan = {};
-    (d.inv.faltantes||[]).forEach(function(f){ faltan[f.pieza_id] = 1 });
-    [9.5, 16.3].forEach(function(ry, r){
-      el('rect', {x: 87, y: ry, width: 60, height: 5.4, rx: .6, class: 'mp-anaquel'}, gi);
-      for(var i = 0; i < 14; i++){
-        var pz = piezas[r*14 + i]; if(!pz) break;
-        el('rect', {x: 87.7 + i*4.22, y: ry+.7, width: 3.4, height: 4, rx: .3, fill: tonos[(i+r) % 3], 'fill-opacity': +pz.disponibles > 0 ? 1 : .35, filter: 'url(#mpSombraC)'}, gi);
-        if(+pz.danadas > 0 || faltan[pz.pieza_id] || +pz.disponibles < 0) el('circle', {class: 'mp-respira', cx: 87.7 + i*4.22 + 3.1, cy: ry+.9, r: .65, fill: 'var(--neg)'}, gi);
+    // Inventario: chico, solo para que se reconozca (un anaquel con cajas y los motocarros en espera)
+    var gi = zona('inventario', F, -70, -2, 40, 26, '#26a889');
+    var tonos = ['#c9a36b', '#b98d55', '#d6b47e'];
+    [1.5, 8.5].forEach(function(ry, r){
+      el('rect', {x: -67.5, y: ry, width: 18, height: 5, rx: .6, class: 'mp-anaquel'}, gi);
+      for(var k = 0; k < 4; k++) el('rect', {x: -66.9 + k*4.3, y: ry+.6, width: 3.5, height: 3.8, rx: .3, fill: tonos[(k+r) % 3], filter: 'url(#mpSombraC)'}, gi);
+    });
+    var motos = [];
+    (d.inv.espera||[]).forEach(function(e){ for(var j2 = 0; j2 < (+e.cantidad||0); j2++) motos.push(e.color_id) });
+    motos.slice(0, 6).forEach(function(c, k){ motocarro(-44.5 + (k % 2) * 7.5, 3.5 + Math.floor(k / 2) * 6.5, colorDe(c), gi, -90) });
+    var espera = motos.length;
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'inventario'}, T), -68.8, -4, 'Inventario', espera);
+    // Camino de los materiales: Recibir -> Contenedores -> Inventario -> Armado
+    flecha('M -50 -13.2 V -6', '#9aa0aa', [-50, -6, 90]);
+    flecha('M -29 11 H 17', '#9aa0aa', [17, 11, 0]);
+
+    // Pizarrón del plan de la semana, colgado en el muro de arriba (solo el título y el avance; al picarlo se abre el plan)
+    var pl = (d.plan && d.plan.items) || [], hechos = pl.filter(function(x){ return x.armado }).length;
+    var gp = zona('plan', T, 0, 0, 0, 0);
+    el('rect', {x: 15, y: -65.6, width: 1.2, height: 2, fill: 'var(--muted)'}, gp); el('rect', {x: 47, y: -65.6, width: 1.2, height: 2, fill: 'var(--muted)'}, gp);
+    el('rect', {x: 8, y: -64, width: 48, height: 12.5, rx: 1, fill: '#2f4a3a', stroke: '#a5835a', 'stroke-width': .9, filter: 'url(#mpSombraC)'}, gp);
+    el('text', {class: 'mp-piz', x: 11, y: -58.6}, gp).textContent = 'Plan de la semana';
+    el('text', {class: 'mp-piz chico', x: 53, y: -58.6, 'text-anchor': 'end'}, gp).textContent = pl.length ? hechos+' de '+pl.length : '';
+    el('rect', {x: 11, y: -56.2, width: 42, height: 1.5, rx: .75, fill: '#e9f1ea', 'fill-opacity': .22}, gp);
+    if(pl.length) el('rect', {x: 11, y: -56.2, width: Math.max(1.5, 42 * hechos / pl.length), height: 1.5, rx: .75, fill: '#9fe0b4'}, gp);
+
+    // Órdenes: escritorio abajo del pizarrón con dos charolas: las que ya pueden pasar a Armado y las que esperan piezas
+    var c = {}; d.ventas.forEach(function(u){ c[u.estado_venta] = (c[u.estado_venta]||0) + 1 });
+    var go = zona('mostrador', F, 0, 0, 0, 0);
+    el('rect', {x: 8, y: -42, width: 48, height: 13, rx: 1.2, fill: '#c9a36b', stroke: '#a48557', 'stroke-width': .4, filter: 'url(#mpSombraC)'}, go);
+    [[10.5, c.por_armar||0, '#e7698a', 'Por armar'], [33.5, c.esperando||0, '#e0a92c', 'Esperan piezas']].forEach(function(ch){
+      var x = ch[0], n = ch[1], g = el('g', {}, go);
+      el('rect', {x: x, y: -40.5, width: 20, height: 10, rx: .8, fill: 'rgba(255,255,255,.35)', stroke: '#a48557', 'stroke-width': .3}, g);
+      for(var k = 0; k < Math.min(n, 3); k++){
+        var hx = x + 3 + k*1.2, hy = -39.2 + k*.6;
+        el('rect', {x: hx, y: hy, width: 8, height: 6.4, rx: .3, fill: '#fff', stroke: '#d1d1d1', 'stroke-width': .15}, g);
+        el('rect', {x: hx+1, y: hy+1.2, width: 5, height: .7, fill: ch[2]}, g);
+      }
+      el('title', {}, g).textContent = ch[3]+': '+n;
+      if(n){
+        el('rect', {x: x+14, y: -38.2, width: 4.4, height: 3.6, rx: 1.8, class: 'ln-pill'}, g);
+        el('text', {class: 'ln-cuenta', x: x+16.2, y: -36.4}, g).textContent = n;
       }
     });
-    if(!piezas.length){ var sp = el('text', {class: 'mp-chico', x: 117, y: 15.6, 'text-anchor': 'middle'}, gi); sp.textContent = 'Sin piezas todavía'; }
-    var motos = [];
-    (d.inv.espera||[]).forEach(function(e){ for(var j = 0; j < (+e.cantidad||0); j++) motos.push(e.color_id) });
-    motos.slice(0, 16).forEach(function(c, i){ motocarro(90.5 + (i % 8) * 7.3, 26.5 + Math.floor(i / 8) * 5, colorDe(c), gi) });
-    if(motos.length > 16){ var mm = el('text', {class: 'mp-chico', x: 147.5, y: 7.6, 'text-anchor': 'end'}, gi); mm.textContent = '+'+(motos.length - 16)+' más'; }
-    if(!motos.length){ var sm = el('text', {class: 'mp-chico', x: 117, y: 29, 'text-anchor': 'middle'}, gi); sm.textContent = 'Ninguno en espera de armado'; }
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'mostrador'}, T), 9.2, -44.2, 'Órdenes', (c.por_armar||0) + (c.esperando||0), pd.mostrador > 0);
+    flecha('M 14 -28.4 C 14 -14 9 -8 7.2 -3', '#e7698a', [7.2, -3, 105]);
 
-    // Mostrador: barra en L, caja, la remisión, vendedor, cliente y un motocarro de exhibición
-    var gm = el('g', {class: 'mp-zona', 'data-zona': 'mostrador'}, capaC);
-    el('path', {d: 'M 156 17 H 177 V 31', fill: 'none', stroke: '#b07a55', 'stroke-width': 3.2, 'stroke-linejoin': 'round', filter: 'url(#mpSombra)'}, gm);
-    el('rect', {x: 170, y: 15.8, width: 4.6, height: 2.4, rx: .4, fill: '#3a3a3d'}, gm);
-    el('rect', {x: 170.8, y: 16.3, width: 3, height: 1.2, rx: .2, fill: '#7fd3a8'}, gm);
-    el('rect', {x: 159, y: 15.8, width: 6, height: 2.4, rx: .3, fill: '#f4f4f1', stroke: 'rgba(0,0,0,.15)', 'stroke-width': .12}, gm);
-    el('circle', {cx: 173, cy: 12.2, r: 1.5, fill: '#4b63d6', filter: 'url(#mpSombraC)'}, gm); el('circle', {cx: 173, cy: 12.2, r: .75, fill: '#f0c8a0'}, gm);
-    el('circle', {cx: 166, cy: 24, r: 1.5, fill: '#e7698a', filter: 'url(#mpSombraC)'}, gm); el('circle', {cx: 166, cy: 24, r: .75, fill: '#d8a77f'}, gm);
-    motocarro(158, 31, '#d9483b', gm, 0);
-
-    // Taller de aditamentos: una caja por conjunto, del color de su paso (Herrería, Forrado, Pintura, Listo)
-    var gt = el('g', {class: 'mp-zona', 'data-zona': 'taller'}, capaC);
+    // Herrería (antes "Taller de aditamentos"): una caja por conjunto del color de su paso
     var COL_T = {herreria: '#6c7a91', forrado: '#9a6ee0', pintura: '#e7698a', listo: '#3f9f5d'};
-    d.taller.slice(0, 12).forEach(function(t, i){
-      el('rect', {x: 200.5 + (i % 4) * 6.6, y: 12 + Math.floor(i / 4) * 7, width: 5.4, height: 5, rx: .5, fill: COL_T[t.etapa] || '#999', filter: 'url(#mpSombraC)'}, gt);
+    var gt = zona('taller', F, 150, -46, 44, 20, '#6c7a91');
+    d.taller.slice(0, 10).forEach(function(t, k){
+      el('rect', {x: 152.5 + (k % 5) * 8.2, y: -43.5 + Math.floor(k / 5) * 8, width: 6.4, height: 6, rx: .6, fill: COL_T[t.etapa] || '#999', filter: 'url(#mpSombraC)'}, gt);
     });
-    if(d.taller.length > 12){ var mt = el('text', {class: 'mp-chico', x: 226.5, y: 34, 'text-anchor': 'end'}, gt); mt.textContent = '+'+(d.taller.length - 12)+' más'; }
-    if(!d.taller.length){ var st = el('text', {class: 'mp-chico', x: 213, y: 22, 'text-anchor': 'middle'}, gt); st.textContent = 'Sin trabajos'; }
-
-    // Letreros con el nombre y el conteo de cada área
-    Object.keys(CAJAS).forEach(function(id){
-      if(id==='recibir' && !H.puedeEscribir()) return;
-      var c = CAJAS[id], z = ZONAS[id], g = el('g', {class: 'mp-zona', 'data-zona': id}, capaL);
-      var x0 = c.x + 1.8, y0 = c.y + 4.6;
-      var t = el('text', {class: 'mp-nombre', x: x0, y: y0}, g); t.textContent = z.nombre;
-      if(z.sub){ var s = el('text', {class: 'mp-chico', x: x0, y: y0+2.6}, g); s.textContent = z.sub; }
-      var kk = k[id]; if(kk.n==null) return;
-      var ancho = 2 + String(kk.n).length * 1.3, bx = x0 + t.getComputedTextLength() + 1 + ancho/2;
-      el('rect', {x: bx-ancho/2, y: y0-2.6, width: ancho, height: 3.1, rx: 1.55, class: kk.n ? 'mp-globo' : 'mp-globo cero'}, g);
-      var tn = el('text', {class: 'mp-cuenta', x: bx, y: y0-1.05}, g); tn.textContent = kk.n;
-      if(kk.alerta) el('circle', {class: 'mp-respira', cx: bx+ancho/2+1.4, cy: y0-1.05, r: .9, fill: 'var(--neg)'}, g);
+    if(!d.taller.length) el('text', {class: 'mp-chico', x: 172, y: -35, 'text-anchor': 'middle'}, gt).textContent = 'Sin trabajos';
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'taller'}, T), 151.2, -48.2, 'Herrería', d.taller.length, pd.taller > 0);
+    // De Herrería a Montaje: si un conjunto ya está listo y su vehículo lo espera, se ve la caja viajar
+    var CAMINO = 'M 194 -36 C 212 -36 212 -12 212 11';
+    flecha(CAMINO, '#6c7a91', [212, 11, 90]);
+    var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    d.taller.filter(function(t){ return t.etapa==='listo' && t.vehiculo && t.vehiculo.etapa==='montaje' }).slice(0, 3).forEach(function(t, k){
+      var caja2 = el('g', {}, T);
+      el('rect', {x: -2.2, y: -2, width: 4.4, height: 4, rx: .5, fill: '#3f9f5d', stroke: '#fff', 'stroke-width': .3, filter: 'url(#mpSombraC)'}, caja2);
+      if(quieto) caja2.setAttribute('transform', 'translate(212 8)');
+      else el('animateMotion', {dur: '2.8s', begin: (k*0.9)+'s', repeatCount: 'indefinite', path: CAMINO}, caja2);
     });
 
-    var pd = pendientes(d);
-    Object.keys(pd).forEach(function(id){
-      if(!pd[id] || !CAJAS[id]) return;
-      var c = CAJAS[id], g = el('g', {class: 'mp-zona mp-alerta', 'data-zona': id, transform: 'translate('+(c.x + c.w - 4)+' '+(c.y + 4.2)+')'}, capaL);
-      var gi = el('g', {class: 'mp-salta'}, g);
-      el('circle', {r: 2.6, fill: '#f2b53a', stroke: '#fff', 'stroke-width': .5, filter: 'url(#mpSombraC)'}, gi);
-      var tx = el('text', {class: 'mp-excl', y: 1.15}, gi); tx.textContent = '!';
-    });
+    // Al picar: se abre a la derecha. El pizarrón abre el Plan de armado; el tapete y el camión, Recibir contenedor
     svg.addEventListener('click', function(e){ var z = e.target.closest('.mp-zona'); if(z) abrirZona(z.dataset.zona); });
     svg.addEventListener('keydown', function(e){
       if(e.key!=='Enter' && e.key!==' ') return;
       var z = e.target.closest && e.target.closest('.mp-zona'); if(z){ e.preventDefault(); abrirZona(z.dataset.zona); }
     });
-
-    // La línea de producción, tal cual es en Producción (pedido del usuario, 26-nov-2026): misma banda, áreas, panel y botones
-    if(H.linea) H.linea.dibujar(q('.mp-linea', caja), d.prod);
-    // Pizarrón del plan de la semana, en la esquina de la línea: abre el Plan de armado
-    var pl = (d.plan && d.plan.items) || [], hechos = pl.filter(function(x){ return x.armado }).length;
-    var piz = document.createElement('button'); piz.type = 'button'; piz.className = 'mp-plan';
-    piz.innerHTML = '<span>Plan de la semana</span><b>'+(pl.length ? hechos+' de '+pl.length+' armados' : 'Sin planear')+'</b>';
-    piz.addEventListener('click', function(){ H.ir('plan') });
-    q('.mp-linea', caja).appendChild(piz);
   }
   function abrirZona(id){
     var sec = ZONAS[id].sec;
@@ -330,7 +327,7 @@
       acc.push({txt: 'Abrir el taller', sec: 'taller'});
       if(escribe) acc.push({txt: 'Hacer para existencia', sec: 'taller', nuevo: true, sec2: true});
     }
-    return {titulo: ZONAS[id].nombre==='Taller' ? 'Taller de aditamentos' : ZONAS[id].nombre==='Recibir' ? 'Recibir contenedor' : ZONAS[id].nombre, sub: sub, filas: filas, acc: acc};
+    return {titulo: ZONAS[id].nombre==='Recibir' ? 'Recibir contenedor' : ZONAS[id].nombre, sub: sub, filas: filas, acc: acc};
   }
   var ZONA_DE = {recibir: 'contenedores', contenedores: 'contenedores', vehiculos: 'inventario', piezas: 'inventario', venta: 'mostrador', ventas: 'mostrador', taller: 'taller'};
   var ACC = [];
