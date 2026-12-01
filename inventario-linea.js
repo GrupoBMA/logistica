@@ -43,9 +43,10 @@
 
   function dibujar(caja, lista){
     var abierta = L && document.body.contains(L.caja) ? L.abierta : null;
-    L = {caja: caja, veh: {}, abierta: abierta, lateral: caja.classList.contains('mp-linea')};
+    L = {caja: caja, veh: {}, abierta: abierta, lateral: caja.classList.contains('mp-linea') || (window.innerWidth >= 900 && !caja.closest('.sobre-mapa'))};
     L.panel = document.createElement('div'); L.panel.className = 'ln-panel'+(L.lateral ? ' ln-lateral' : ''); caja.appendChild(L.panel);
-    // En el mapa de la bodega el panel del área sale a la derecha, como las demás áreas (pedido del usuario, 1-dic-2026)
+    // En computadora el panel del área sale a la derecha, como las demás áreas del mapa (pedido del usuario, 1-dic-2026);
+    // en tableta y celular sigue arriba de la línea. Si la pantalla ya está encima del mapa, también se queda arriba.
     if(L.lateral){
       L.velo = document.createElement('div'); L.velo.className = 'ln-velo'; L.velo.hidden = !abierta; caja.appendChild(L.velo);
       L.velo.addEventListener('click', cerrar);
