@@ -238,21 +238,29 @@ svg.linea{display:block;width:100%;height:auto}
 .ln-filas{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
 .ln-fila{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface)}
 .ln-cant{margin-left:auto}
-.ln-vh-1 .pt{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.ln-vh{padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border)}
+.ln-vh{padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
 .ln-vh.atender{border-color:var(--neg);box-shadow:inset 4px 0 0 var(--neg)}
-.ln-vh-1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ln-vh-1 b{font-size:16px}
+/* Renglón de arriba (1-dic-2026): dibujo del vehículo, nombre y detalle, días y menú ⋯ */
+.ln-vh-1{display:flex;align-items:center;gap:12px}
+.ln-vh-1 .sil-c{width:52px}
+.ln-vh-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ln-vh-txt b{display:flex;align-items:center;gap:7px;font-size:16px}
+.ln-vh-txt .pt{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
 .ln-n{color:var(--muted);font-size:14px}
-.ln-vh .dias{margin-left:auto;color:var(--muted);font-size:14px}
-.ln-pasos{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:10px 0 0}
-.ln-sep{color:var(--faint)}
-.ln-paso{height:30px;padding:0 10px;border-radius:15px;border:1px solid transparent;background:var(--raised);color:var(--muted);font:inherit;font-size:13px;font-weight:600}
+.ln-etqs{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.ln-vh .dias{color:var(--muted);font-size:14px;white-space:nowrap}
+.ln-vh-1 .tc-menu{margin-left:0}
+/* Pasos con ícono: solo el actual lleva su nombre */
+.ln-pasos{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:12px 0 0}
+.ln-sep{width:10px;height:2px;border-radius:1px;background:var(--control)}
+.ln-paso{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;min-width:34px;padding:0;border-radius:17px;border:1px solid transparent;
+  background:var(--raised);color:var(--muted);font:inherit;font-size:13px;font-weight:600}
+.ln-paso.con-nombre{padding:0 12px 0 10px}
 .ln-paso.hecho{background:var(--ok-bg);color:var(--ok)}
-.ln-paso.ahora{background:var(--text);color:var(--surface)}
-.ln-paso.ahora.falta{background:var(--neg);color:#fff}
+.ln-paso.ahora{background:var(--work-bg);color:var(--work);border-color:var(--work)}
+.ln-paso.ahora.falta{background:color-mix(in srgb,var(--neg) 12%,var(--surface));color:var(--neg);border-color:var(--neg)}
 .ln-paso.accion{cursor:pointer;border-color:var(--control);background:var(--surface);color:var(--text)}
-.ln-paso.accion:hover{border-color:var(--text)}
+@media (hover:hover){ .ln-paso.accion:hover{border-color:var(--text)} }
 .ln-paso.hecho.accion{color:var(--ok);border-color:var(--ok)}
 .ln-paso:disabled{cursor:default}
 .ln-panel .botones,.botones{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
@@ -656,3 +664,5 @@ svg.linea{display:block;width:100%;height:auto}
 .mp-salta{animation:mpSalta 1.6s ease-in-out infinite}
 @keyframes mpSalta{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px)}}
 @media (prefers-reduced-motion:reduce){ .mp-salta{animation:none} }
+.ln-vh .tc-pop{min-width:260px}
+.ln-vh .tc-pop button{white-space:nowrap}

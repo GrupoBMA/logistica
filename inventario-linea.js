@@ -38,6 +38,24 @@
   function nombreEtapa(id){ return H.prod.etapa(id).nombre }
   function el(tag, attrs, padre){ var n = document.createElementNS(NS, tag); for(var k in attrs) n.setAttribute(k, attrs[k]); if(padre) padre.appendChild(n); return n; }
 
+  // Íconos de cada proceso (1-dic-2026, propuesta para el usuario; trazos al estilo Lucide)
+  var ICO_ETAPA = {
+    armado: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    revision: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+    reparacion: '<path d="m15 12-8.4 8.4a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.9-1.9A2 2 0 0 1 19 8.2V7l-2.3-2.3a6 6 0 0 0-4.2-1.7L9 3l.9.8A6.2 6.2 0 0 1 12 8.4V10l2 2h1.2a2 2 0 0 1 1.4.6l1.9 1.9"/>',
+    montaje: '<path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="m7.5 4.3 9 5.1"/>',
+    detallado: '<rect x="2" y="2" width="16" height="6" rx="2"/><path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="8" y="16" width="4" height="6" rx="1"/>',
+    revision_final: '<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    listo: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2q2 0 3.1-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"/>'
+  };
+  function icoEtapa(id, t){ return '<svg viewBox="0 0 24 24" width="'+(t||16)+'" height="'+(t||16)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO_ETAPA[id]||'<circle cx="12" cy="12" r="4"/>')+'</svg>' }
+  H.icoEtapa = icoEtapa;
+  var ICO_MAS = '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="15.5" cy="10" r="1.7"/></svg>';
+  function icoVeh(h){
+    var m = ((E.cat && E.cat.modelos) || []).filter(function(x){ return x.id===h.modelo_id })[0];
+    return m && H.icoTipo && H.tipoVeh ? H.icoTipo(H.tipoVeh(m)) : '';
+  }
+
   var L = null;              // la línea en pantalla
   var corriendo = false;     // un solo ciclo de animación para toda la vida de la página
 
@@ -262,32 +280,41 @@
     if(id==='armado' && escribe) html += '<div class="botones" style="margin:0 0 6px"><button type="button" class="btn prin" data-lp="entrar">+ Entrar a producción</button></div>';
     if(!vs.length) html += '<p class="ln-pista">No hay vehículos en esta área.</p>';
     html += '<div class="ln-filas">'+vs.map(function(h){
-      var r = P.rutaDe(h), i = P.indice(h), sig = P.siguiente(h), ant = P.anterior(h);
-      // Pasos: el anterior regresa, el siguiente avanza (pedido del usuario: poder seleccionar los pasos)
+      var r = P.rutaDe(h), i = P.indice(h), ant = P.anterior(h);
+      // Pasos con ícono (1-dic-2026): solo el paso actual lleva su nombre; los demás, el ícono (el nombre sale al pasar el mouse).
+      // El anterior regresa y el siguiente avanza (pedido del usuario: poder seleccionar los pasos)
       var pasos = r.map(function(x, k){
         var cl = k < i ? 'hecho' : k===i ? (atender(h) ? 'ahora falta' : 'ahora') : '';
         var accion = !escribe ? '' : (k===i-1 ? 'regresar' : (k===i+1 && !atender(h) && h.etapa!=='revision' && h.etapa!=='revision_final' && !(h.etapa==='armado' && !h.serie) && !(h.etapa==='montaje' && !P.tallerListo(h)) ? 'avanzar' : ''));
-        return '<button type="button" class="ln-paso '+cl+(accion ? ' accion' : '')+'" '+(accion ? 'data-lp="'+accion+'" data-id="'+h.id+'" title="'+(accion==='regresar' ? 'Regresar a '+esc(x.nombre) : 'Pasar a '+esc(x.nombre))+'"' : 'disabled')+'>'+
-          (k < i ? '✓ ' : '')+esc(x.nombre)+'</button>';
-      }).join('<span class="ln-sep">›</span>');
+        var tit = accion==='regresar' ? 'Regresar a '+x.nombre : accion==='avanzar' ? 'Pasar a '+x.nombre : x.nombre;
+        return '<button type="button" class="ln-paso '+cl+(accion ? ' accion' : '')+(k===i ? ' con-nombre' : '')+'" title="'+esc(tit)+'" aria-label="'+esc(tit)+'" '+
+          (accion ? 'data-lp="'+accion+'" data-id="'+h.id+'"' : 'disabled')+'>'+icoEtapa(x.id)+(k===i ? '<span>'+esc(x.nombre)+'</span>' : '')+'</button>';
+      }).join('<span class="ln-sep"></span>');
       var t = P.textoPaso(h), bot = '';
       if(escribe){
         if(t) bot += '<button type="button" class="btn prin" data-lp="paso" data-id="'+h.id+'">'+esc(t)+'</button>';
         if(h.etapa==='revision_final' && !h.faltantes) bot += '<button type="button" class="btn" data-lp="nopasa" data-id="'+h.id+'">No pasa</button>';
-        bot += '<button type="button" class="btn" data-lp="regresar" data-id="'+h.id+'">↩ Regresar a '+esc(ant ? ant.nombre : 'En espera de armado')+'</button>';
       }
-      bot += '<button type="button" class="btn" data-lp="ficha" data-id="'+h.id+'">Ver ficha</button>';
-      return '<div class="ln-vh'+(atender(h) ? ' atender' : '')+'"><div class="ln-vh-1"><span class="pt" style="background:'+(P.colorHex(h.color_id)||'#bbb')+'"></span>'+
-        '<b>'+esc(P.idVeh(h))+'</b><span class="ln-n">'+esc(P.nombreVeh(h))+' · '+P.paraDe(h)+(h.venta && h.venta.especial_que ? ' · '+esc(h.venta.especial_que) : '')+'</span>'+
+      // Menú ⋯ de la esquina (pedido del usuario, 1-dic-2026): Ver ficha y Regresar
+      var menu = '<span class="tc-menu"><button type="button" class="tc-mas" data-tc-menu aria-haspopup="true" aria-expanded="false" aria-label="Más opciones">'+ICO_MAS+'</button>'+
+        '<span class="tc-pop" role="menu" hidden><button type="button" role="menuitem" data-lp="ficha" data-id="'+h.id+'">Ver ficha</button>'+
+        (escribe ? '<button type="button" role="menuitem" data-lp="regresar" data-id="'+h.id+'">↩ Regresar a '+esc(ant ? ant.nombre : 'En espera de armado')+'</button>' : '')+'</span></span>';
+      // Lo de "Showroom SR-3" ya va en el nombre; solo se repite si el vehículo ya tiene serie (entonces el nombre es la serie)
+      var detalle = P.nombreVeh(h)+(h.serie ? ' · '+P.paraDe(h) : '')+(h.venta && h.venta.especial_que ? ' · '+h.venta.especial_que : '');
+      return '<div class="ln-vh'+(atender(h) ? ' atender' : '')+'"><div class="ln-vh-1">'+icoVeh(h)+
+        '<span class="ln-vh-txt"><b><span class="pt" style="background:'+(P.colorHex(h.color_id)||'#bbb')+'"></span>'+esc(P.idVeh(h))+'</b>'+
+        '<span class="ln-n">'+esc(detalle)+'</span>'+
+        ((h.faltantes || h.no_paso || h.mecanica_pendiente || (h.etapa==='montaje' && !P.tallerListo(h))) ? '<span class="ln-etqs">'+
         (h.faltantes ? '<span class="etq rojo chica">Faltan piezas</span>' : '')+(h.no_paso ? '<span class="etq rojo chica">No pasó la revisión final</span>' : '')+(h.mecanica_pendiente ? '<span class="etq pend chica">Falta mecánica</span>' : '')+
-        (h.etapa==='montaje' && !P.tallerListo(h) ? '<span class="etq pend chica">Sus aditamentos van en '+esc(H.tallerEtapa ? H.tallerEtapa(h.taller).nombre : h.taller)+'</span>' : '')+
-        '<span class="dias">'+esc(P.dias(h.etapa_desde))+'</span></div>'+
-        '<div class="ln-pasos">'+pasos+'</div><div class="botones">'+bot+'</div></div>';
+        (h.etapa==='montaje' && !P.tallerListo(h) ? '<span class="etq pend chica">Sus aditamentos van en '+esc(H.tallerEtapa ? H.tallerEtapa(h.taller).nombre : h.taller)+'</span>' : '')+'</span>' : '')+
+        '</span><span class="dias">'+esc(P.dias(h.etapa_desde))+'</span>'+menu+'</div>'+
+        '<div class="ln-pasos">'+pasos+'</div>'+(bot ? '<div class="botones">'+bot+'</div>' : '')+'</div>';
     }).join('')+'</div>';
     L.panel.innerHTML = html;
   }
   function alClicPanel(ev){
     var b = ev.target.closest('[data-lp]'); if(!b) return;
+    var pop = b.closest('.tc-pop'); if(pop){ pop.hidden = true; }
     var a = b.dataset.lp, P = H.prod, h = L.lista.filter(function(x){ return x.id===+b.dataset.id })[0];
     if(a==='cerrar'){ cerrar(); return; }
     if(a==='entrar'){ P.entrar(null, function(){ refrescar() }); return; }
