@@ -253,9 +253,9 @@ svg.linea{display:block;width:100%;height:auto}
 /* Pasos con ícono: solo el actual lleva su nombre */
 .ln-pasos{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:12px 0 0}
 .ln-sep{width:10px;height:2px;border-radius:1px;background:var(--control)}
-.ln-paso{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;min-width:34px;padding:0;border-radius:17px;border:1px solid transparent;
+.ln-paso{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0;border-radius:20px;border:1px solid transparent;
   background:var(--raised);color:var(--muted);font:inherit;font-size:13px;font-weight:600}
-.ln-paso.con-nombre{padding:0 12px 0 10px}
+.ln-paso.con-nombre{padding:0 14px 0 10px}
 .ln-paso.hecho{background:var(--ok-bg);color:var(--ok)}
 .ln-paso.ahora{background:var(--work-bg);color:var(--work);border-color:var(--work)}
 .ln-paso.ahora.falta{background:color-mix(in srgb,var(--neg) 12%,var(--surface));color:var(--neg);border-color:var(--neg)}
