@@ -1,7 +1,8 @@
 /* Órdenes y producción. Diseño: docs/superpowers/specs/2026-11-20-produccion-ventas-design.md
    Nueva orden, de Cliente (la venta: remisión, vendedor, destino) o de Showroom (folio SR-1, SR-2…), con uno o varios
    vehículos → cada vehículo queda Por armar o Esperando piezas → Entrar a producción (siempre desde una orden) → etapas:
-   Armado → Revisión, mecánica y activación → (Montaje, solo especiales; sus aditamentos se hacen en el Taller) → Detallado y pintura → Revisión final → Listo.
+   Armado → Revisión, mecánica y activación → Detallado y pintura → (Montaje, solo especiales; sus aditamentos se hacen en Herrería) → Revisión final → Listo.
+   (Desde el 1-dic-2026 Montaje va después de Detallado y pintura; antes iba antes.)
    El número de serie se pone al terminar Armado (26-nov-2026).
    Si la revisión encuentra un "Faltante de pieza", el vehículo queda en Faltantes hasta que se pongan.
    Si no pasa la revisión final, queda marcado (no_paso) hasta que pase. Cualquier paso se puede regresar.
@@ -14,11 +15,11 @@
   var ETAPAS = [
     {id: 'armado', nombre: 'Armado'},
     {id: 'revision', nombre: 'Revisión, mecánica y activación', corto: 'Revisión'},
-    // Sección lateral: los que no pasan la revisión (26-nov-2026); de aquí siguen a Detallado o a Montaje si son especiales
+    // Sección lateral: los que no pasan la revisión (26-nov-2026); de aquí siguen a Detallado y pintura
     {id: 'reparacion', nombre: 'Reparación', lateral: true},
-    // Montaje (30-nov-2026): los aditamentos se hacen aparte en el Taller de aditamentos; aquí el especial espera su conjunto
-    {id: 'montaje', nombre: 'Montaje de aditamentos', corto: 'Montaje', especial: true},
     {id: 'detallado', nombre: 'Detallado y pintura'},
+    // Montaje (30-nov-2026; después de Detallado desde el 1-dic-2026): los aditamentos se hacen aparte en Herrería; aquí el especial espera su conjunto
+    {id: 'montaje', nombre: 'Montaje de aditamentos', corto: 'Montaje', especial: true},
     {id: 'revision_final', nombre: 'Revisión final'},
     {id: 'listo', nombre: 'Listo'}
   ];
@@ -727,7 +728,7 @@
       var est = h.faltantes ? ['rojo', 'Faltan piezas', 'La revisión encontró piezas que faltan. No avanza hasta que se pongan.']
         : h.no_paso ? ['rojo', 'No pasó la revisión final', 'Hay que corregirlo antes de que salga.']
         : h.etapa==='listo' ? ['ok', 'Listo', sr ? 'Listo para showroom.' : 'Listo para enviar.']
-        : h.etapa==='reparacion' ? ['rojo', 'Reparación', 'No pasó la revisión. Cuando quede, sigue a '+(h.especial ? 'Montaje' : 'Detallado y pintura')+'.']
+        : h.etapa==='reparacion' ? ['rojo', 'Reparación', 'No pasó la revisión. Cuando quede, sigue a Detallado y pintura.']
         : h.etapa==='montaje' && !tallerListo(h) ? ['pend', 'Montaje', 'Espera sus aditamentos: van en '+(H.tallerEtapa ? H.tallerEtapa(h.taller).nombre : h.taller)+' en Herrería.']
         : ['azul', et.nombre, 'Lleva '+dias(h.etapa_desde)+' en esta etapa.'];
       document.getElementById('ih').textContent = idVeh(h, v);

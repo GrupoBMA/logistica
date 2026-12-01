@@ -2,7 +2,9 @@
    Banda en U vista desde arriba, solo SVG (sin librerías). La producción empieza en Armado (sin "En espera", 26-nov-2026):
    arriba Armado y Revisión, mecánica y activación; abajo, de derecha a izquierda, Detallado y pintura, Revisión final y Listo.
    Reparación es un desvío lateral por fuera de la U, arriba, para los que no pasan la revisión (26-nov-2026): sale de la
-   banda después de Revisión y vuelve a ella antes de la esquina. Montaje es una rama aparte (por fuera, a la derecha) que
+   banda después de Revisión y vuelve a ella antes de la esquina. Desde el 1-dic-2026 Montaje va DESPUÉS de Detallado y
+   pintura: es un desvío de la banda de abajo hacia adentro de la U, entre Detallado y Revisión final (solo especiales).
+   Antes era una rama aparte (por fuera, a la derecha) que
    sale después de Revisión (o de Reparación) y vuelve antes de Detallado: ahí el especial espera su conjunto del Taller
    de aditamentos (30-nov-2026; antes eran Herrería y Forrado).
    Al picar un área, ARRIBA de la línea sale la lista de sus vehículos con sus pasos para avanzarlos o regresarlos,
@@ -13,18 +15,19 @@
   var POS = {
     // Más ancha y más baja para llenar el espacio (26-nov-2026); Reparación va por fuera de la U, arriba
     armado: [32,0,'arriba'], revision: [80,0,'arriba'], reparacion: [122,-17,'lateral'],
-    montaje: [202,22,'rama'],
+    montaje: [131,24,'desvio'],
     detallado: [150,46,'abajo'], revision_final: [100,46,'abajo'], listo: [50,46,'abajo']
   };
   // B: dónde va la banda de abajo. En el mapa crece para llenar la pantalla a lo alto (1-dic-2026); en Producción es 46.
-  // XC: la vuelta de la U; XR: la rama de Montaje. En el mapa se recorren a la izquierda (y las estaciones de abajo también)
-  // para dejar a la derecha la mini línea de Herrería que llega a Montaje (1-dic-2026, pedido del usuario).
-  var B = 46, XC = 178, XR = 202;
+  // XC: la vuelta de la U. Montaje (1-dic-2026) es un desvío de la banda de abajo hacia adentro de la U: sube junto a
+  // Detallado (DX1), cruza arriba en DY0 y baja antes de Revisión final (DX2).
+  var B = 46, XC = 178, DX1 = 146, DX2 = 116, DY0 = 24;
   function ponerAlto(b, mapa){
-    B = b; XC = mapa ? 150 : 178; XR = mapa ? 172 : 202;
+    B = b; XC = mapa ? 215 : 178;
     POS.detallado[1] = POS.revision_final[1] = POS.listo[1] = B;
-    POS.detallado[0] = mapa ? 120 : 150; POS.revision_final[0] = mapa ? 70 : 100; POS.listo[0] = mapa ? 20 : 50;
-    POS.montaje[0] = XR; POS.montaje[1] = Math.round(B * 22 / 46);
+    POS.detallado[0] = mapa ? 185 : 162; POS.revision_final[0] = 100; POS.listo[0] = mapa ? 30 : 50;
+    DX1 = POS.detallado[0] - 16; DX2 = POS.revision_final[0] + 16; DY0 = B - (mapa ? 26 : 22);
+    POS.montaje[0] = (DX1 + DX2) / 2; POS.montaje[1] = DY0;
   }
   var COLOR = {armado:'#f08a4b', revision:'#26a889', reparacion:'#e5533d', montaje:'#6c7a91',
     detallado:'#e7698a', revision_final:'#3f9f5d', listo:'#7d848e'};
@@ -34,10 +37,9 @@
       'armado>revision': [p('armado'), p('revision')],
       'revision>reparacion': [p('revision'), [106,0], [106,-17], p('reparacion')],
       'reparacion>detallado': [p('reparacion'), [138,-17], [138,0], [XC,0], [XC,B], p('detallado')],
-      'reparacion>montaje': [p('reparacion'), [138,-17], [138,0], [XC,0], [XR,0], p('montaje')],
       'revision>detallado': [p('revision'), [XC,0], [XC,B], p('detallado')],
-      'revision>montaje': [p('revision'), [XC,0], [XR,0], p('montaje')],
-      'montaje>detallado': [p('montaje'), [XR,B], [XC,B], p('detallado')],
+      'detallado>montaje': [p('detallado'), [DX1,B], [DX1,DY0], p('montaje')],
+      'montaje>revision_final': [p('montaje'), [DX2,DY0], [DX2,B], p('revision_final')],
       'detallado>revision_final': [p('detallado'), p('revision_final')],
       'revision_final>listo': [p('revision_final'), p('listo')]
     };
@@ -79,6 +81,7 @@
     if(opc && opc.mapa){
       var r = caja.getBoundingClientRect(), extra = r.width ? Math.min(170, Math.max(0, 336 * r.height / r.width - 132)) : 0;
       T = Math.round(extra * .4); DY = Math.round(extra * .6);
+      DY = Math.max(DY, 48);   // en el mapa la U necesita alto para Montaje y la mini línea de Herrería
     }
     ponerAlto(46 + DY, !!(opc && opc.mapa));
     L = {caja: caja, veh: {}, abierta: abierta, mapa: opc && opc.mapa, S: opc && opc.mapa ? 1.35 : 1, T: T, B: B, lateral: caja.classList.contains('mp-linea') || (window.innerWidth >= 900 && !caja.closest('.sobre-mapa'))};
@@ -103,10 +106,10 @@
       var c = cajaArea(id), g = el('g', {class: 'ln-area', 'data-ln': id}, L.areas);
       el('rect', {class: 'fondo', x: c.x, y: c.y, width: c.w, height: c.h, rx: 2.2, fill: COLOR[id], 'fill-opacity': .13}, g);
       el('rect', {class: 'orilla', x: c.x, y: c.y, width: c.w, height: c.h, rx: 2.2, fill: 'none', stroke: COLOR[id], 'stroke-opacity': .45, 'stroke-width': .25,
-        'stroke-dasharray': POS[id][2]==='rama' || POS[id][2]==='lateral' ? '1 .7' : 'none'}, g);
+        'stroke-dasharray': POS[id][2]==='desvio' || POS[id][2]==='lateral' ? '1 .7' : 'none'}, g);
     });
     // En el mapa la banda de regreso sigue hasta la puerta de salida, a la izquierda
-    var U = L.mapa ? 'M 6 0 H '+XC+' V '+B+' H -86' : 'M 6 0 H 178 V 46 H 4', RAMA = 'M '+XC+' 0 H '+XR+' V '+B+' H '+XC, LADO = 'M 106 0 V -17 H 138 V 0';
+    var U = L.mapa ? 'M 6 0 H '+XC+' V '+B+' H -86' : 'M 6 0 H 178 V 46 H 4', RAMA = 'M '+DX1+' '+B+' V '+DY0+' H '+DX2+' V '+B, LADO = 'M 106 0 V -17 H 138 V 0';
     // Desvío de Reparación (más delgado, por fuera de la U)
     el('path', {d: LADO, fill: 'none', stroke: '#2c5f6c', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-opacity': .7, filter: 'url(#lnSombra)'}, banda);
     el('path', {class: 'ln-flujo', d: LADO}, banda);
@@ -116,7 +119,7 @@
     el('path', {class: 'ln-flujo', d: U}, banda);
     el('path', {class: 'ln-flujo', d: RAMA}, banda);
     Object.keys(POS).forEach(function(id){
-      var x = POS[id][0], y = POS[id][1], vert = POS[id][2]==='rama', w = vert ? 7 : 11, h = vert ? 11 : 7;   // Reparación va acostada
+      var x = POS[id][0], y = POS[id][1], vert = false, w = 11, h = 7;
       var g = el('g', {class: 'ln-area', 'data-ln': id, filter: 'url(#lnSombra)'}, rod);
       el('rect', {x: x-w/2, y: y-h/2, width: w, height: h, rx: 1, fill: '#fff', stroke: COLOR[id], 'stroke-width': .35}, g);
       for(var i=1; i<8; i++){
@@ -129,7 +132,7 @@
       var v = ev.target.closest('[data-veh]'); if(v){ abrir(L.veh[v.dataset.veh].etapa); return; }
     });
     cargar(lista, false);
-    if(L.mapa) L.mapa({fondo: L.fondo, encima: L.encima, el: el, letrero: letrero, svg: svg, T: T, B: B, montajeY: POS.montaje[1], XR: XR});
+    if(L.mapa) L.mapa({fondo: L.fondo, encima: L.encima, el: el, letrero: letrero, svg: svg, T: T, B: B, XC: XC, montaje: {x: POS.montaje[0], y: POS.montaje[1], x1: DX1, x2: DX2}});
     if(!corriendo) arrancar();
     if(document.fonts) document.fonts.ready.then(function(){ if(L) dibujarLetreros(); });
   }
@@ -139,17 +142,17 @@
     if(lado==='arriba') return {x: x-13, y: y-9, w: 26, h: 26};
     if(lado==='abajo') return {x: x-11.5, y: y-17, w: 23, h: 26};
     if(lado==='lateral') return {x: x-14, y: y-14, w: 28, h: 19};
-    return {x: x-6, y: y-8, w: 26, h: 16};
+    return {x: x-13, y: y-9, w: 26, h: 15};   // Montaje (desvío)
   }
   function lugares(id){
     var x = POS[id][0], y = POS[id][1], lado = POS[id][2], res = [];
     if(lado==='arriba') [7.5, 13.5].forEach(function(fy){ [-7, 0, 7].forEach(function(fx){ res.push([x+fx, y+fy]) }) });
     else if(lado==='abajo') [-7.5, -13.5].forEach(function(fy){ [-6.5, 0, 6.5].forEach(function(fx){ res.push([x+fx, y+fy]) }) });
     else if(lado==='lateral') [-7, 0, 7].forEach(function(fx){ res.push([x+fx, y-8]) });
-    else [1, 5.2].forEach(function(fy){ [8, 14].forEach(function(fx){ res.push([x+fx, y+fy]) }) });
+    else [[-6, 0], [6, 0], [0, 0], [-6, 4.5], [6, 4.5]].forEach(function(d){ res.push([x+d[0], y+d[1]]) });
     return res;
   }
-  var GIRO = {arriba: 0, abajo: 180, rama: 90, lateral: 0};
+  var GIRO = {arriba: 0, abajo: 180, desvio: 180, lateral: 0};
   function atender(h){ return h.faltantes || h.no_paso }
   var DIAS_LARGO = 5;   // desde cuántos días en el mismo paso lleva aro amarillo (1-dic-2026; se puede cambiar)
   function muchosDias(h){ return h.etapa!=='listo' && h.etapa_desde && (Date.now() - new Date(h.etapa_desde).getTime())/864e5 >= DIAS_LARGO }
@@ -246,8 +249,8 @@
       var f = vs.filter(function(h){ return h.faltantes }).length, np = vs.filter(function(h){ return h.no_paso }).length;
       if(f){ rojos = f; txtRojo = f + (f>1 ? ' faltan' : ' falta'); }
       else if(np){ rojos = np; txtRojo = np + (np>1 ? ' no pasaron' : ' no pasó'); }
-      var rama = lado==='rama', lat = lado==='lateral';
-      var x0 = rama ? POS[id][0] + 4.6 : c.x + 1.2, y0 = rama ? c.y + 3.4*S : lat ? c.y - 1.5 : lado==='abajo' ? c.y + c.h + 3.2*S : c.y - 2;
+      var rama = lado==='desvio', lat = lado==='lateral';
+      var x0 = c.x + 1.2, y0 = lat ? c.y - 1.5 : lado==='abajo' ? c.y + c.h + 3.2*S : c.y - 2;
       var cx = letrero(g, x0, y0, H.prod.etapa(id).corto || nombreEtapa(id), n);
       if(rojos){
         // Abajo no cabe a un lado (se encima con el de junto): va en un segundo renglón
