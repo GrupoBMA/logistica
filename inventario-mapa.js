@@ -121,8 +121,11 @@
     var top = p.mapa.getBoundingClientRect().top;
     p.mapa.style.height = Math.max(420, window.innerHeight - Math.max(top, 0) - 16) + 'px';
   }
+  var tRedibujo = null;
   window.addEventListener('resize', function(){
     if(!E.raiz) return; medir();
+    clearTimeout(tRedibujo);
+    tRedibujo = setTimeout(function(){ var p = partes(); if(p && E.seccion==='mapa' && M.datos && q('.mp-todo', p.mapa)) dibujar(p.mapa); }, 250);
     // Si la ventana se achica con una pantalla encima del mapa, se queda la pantalla sola
     if(q('.inv.sobre-mapa', E.raiz) && !cabe()){ var p = partes(); p.inv.classList.remove('sobre-mapa', 'con-mapa'); M.sobre = false; }
     // Sin menú (bodegas en computadora) la única forma de moverse es el mapa: al agrandar la ventana se regresa a él
@@ -144,6 +147,8 @@
   }
   function alrededor(api, d){
     var F = api.fondo, T = api.encima, svg = api.svg, escribe = H.puedeEscribir(), pd = pendientes(d);
+    // Lo de arriba sube DT y lo de abajo baja hasta B para llenar la pantalla a lo alto (1-dic-2026)
+    var DT = api.T || 0, B = api.B || 46, mY = api.montajeY || 22, arriba = 'translate(0 '+(-DT)+')';
     var defs = svg.querySelector('defs');
     defs.insertAdjacentHTML('beforeend', '<filter id="mpSombraC" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy=".25" stdDeviation=".25" flood-color="#000" flood-opacity=".28"/></filter>');
     var zona = function(id, padre, x, y, w, h, color, punteada){
@@ -162,12 +167,12 @@
     // Muros con las dos puertas (entrada de contenedores y salida), y el camión afuera
     var muro = el('g', {}, F);
     F.insertBefore(muro, F.firstChild);
-    el('rect', {x: -80, y: -65, width: 314, height: 128, rx: 2, fill: 'var(--surface)', stroke: 'var(--muted)', 'stroke-width': 1.3}, muro);
-    [[-34, 26], [40, 12]].forEach(function(pu){
+    el('rect', {x: -80, y: -65 - DT, width: 314, height: 128 + DT + B - 46, rx: 2, fill: 'var(--surface)', stroke: 'var(--muted)', 'stroke-width': 1.3}, muro);
+    [[-34 - DT, 26], [B - 6, 12]].forEach(function(pu){
       el('rect', {x: -81, y: pu[0], width: 2, height: pu[1], fill: 'var(--raised)'}, muro);
       for(var yy = pu[0] + 1; yy < pu[0] + pu[1]; yy += 1.6) el('line', {x1: -81, x2: -79, y1: yy, y2: yy, stroke: 'var(--muted)', 'stroke-width': .2}, muro);
     });
-    var cam = zona('recibir', F, 0, 0, 0, 0);
+    var cam = zona('recibir', F, 0, 0, 0, 0); cam.setAttribute('transform', arriba);
     if(!escribe) cam.removeAttribute('role');
     el('rect', {x: -89.5, y: -33, width: 5.4, height: 15, rx: .5, fill: '#c4512f', filter: 'url(#mpSombraC)'}, cam);
     for(var cy = -31.8; cy < -18.5; cy += 1.3) el('line', {x1: -89.1, x2: -84.5, y1: cy, y2: cy, stroke: '#000', 'stroke-opacity': .13, 'stroke-width': .22}, cam);
@@ -176,14 +181,14 @@
 
     // Recibir: un tapete en la entrada; al picarlo se abre directo Recibir contenedor
     if(escribe){
-      var gr = zona('recibir', F, 0, 0, 0, 0);
+      var gr = zona('recibir', F, 0, 0, 0, 0); gr.setAttribute('transform', arriba);
       el('rect', {x: -78.6, y: -32.5, width: 6.4, height: 23, rx: 1, fill: '#f5d27a', stroke: '#e0a92c', 'stroke-width': .4, filter: 'url(#mpSombraC)'}, gr);
       el('rect', {x: -77.7, y: -31.6, width: 4.6, height: 21.2, rx: .6, fill: 'none', stroke: '#e0a92c', 'stroke-width': .25, 'stroke-dasharray': '.7 .6'}, gr);
       el('text', {class: 'mp-tapete', x: -75.4, y: -21, transform: 'rotate(-90 -75.4 -21)'}, gr).textContent = 'Recibir';
     }
 
     // Contenedores por contar
-    var gc = zona('contenedores', F, -70, -42, 40, 28, '#4b63d6');
+    var gc = zona('contenedores', F, -70, -42, 40, 28, '#4b63d6'); gc.setAttribute('transform', arriba);
     d.cont.slice(0, 3).forEach(function(c, i){
       var px = -67.5, py = -39.5 + i*7.8, g = el('g', {filter: 'url(#mpSombraC)'}, gc);
       el('rect', {x: px, y: py, width: 35, height: 6.2, rx: .5, fill: CONT_COLORES[i % CONT_COLORES.length]}, g);
@@ -193,7 +198,7 @@
     });
     if(d.cont.length > 3) el('text', {class: 'mp-chico', x: -31.5, y: -15.5, 'text-anchor': 'end'}, gc).textContent = '+'+(d.cont.length - 3)+' más';
     if(!d.cont.length) el('text', {class: 'mp-chico', x: -50, y: -27, 'text-anchor': 'middle'}, gc).textContent = 'Nada por contar';
-    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'contenedores'}, T), -68.8, -44, 'Contenedores', d.cont.length, pd.contenedores > 0);
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'contenedores', transform: arriba}, T), -68.8, -44, 'Contenedores', d.cont.length, pd.contenedores > 0);
 
     // Inventario: chico, solo para que se reconozca (un anaquel con cajas y los motocarros en espera)
     var gi = zona('inventario', F, -70, -2, 40, 26, '#26a889');
@@ -208,12 +213,12 @@
     var espera = motos.length;
     api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'inventario'}, T), -68.8, -4, 'Inventario', espera);
     // Camino de los materiales: Recibir -> Contenedores -> Inventario -> Armado
-    flecha('M -50 -13.2 V -6', '#9aa0aa', [-50, -6, 90]);
+    flecha('M -50 '+(-13.2 - DT)+' V -6', '#9aa0aa', [-50, -6, 90]);
     flecha('M -29 11 H 17', '#9aa0aa', [17, 11, 0]);
 
     // Pizarrón del plan de la semana, colgado en el muro de arriba (solo el título y el avance; al picarlo se abre el plan)
     var pl = (d.plan && d.plan.items) || [], hechos = pl.filter(function(x){ return x.armado }).length;
-    var gp = zona('plan', T, 0, 0, 0, 0);
+    var gp = zona('plan', T, 0, 0, 0, 0); gp.setAttribute('transform', arriba);
     el('rect', {x: 15, y: -65.6, width: 1.2, height: 2, fill: 'var(--muted)'}, gp); el('rect', {x: 47, y: -65.6, width: 1.2, height: 2, fill: 'var(--muted)'}, gp);
     el('rect', {x: 8, y: -64, width: 48, height: 12.5, rx: 1, fill: '#2f4a3a', stroke: '#a5835a', 'stroke-width': .9, filter: 'url(#mpSombraC)'}, gp);
     el('text', {class: 'mp-piz', x: 11, y: -58.6}, gp).textContent = 'Plan de la semana';
@@ -223,7 +228,7 @@
 
     // Órdenes: escritorio abajo del pizarrón con dos charolas: las que ya pueden pasar a Armado y las que esperan piezas
     var c = {}; d.ventas.forEach(function(u){ c[u.estado_venta] = (c[u.estado_venta]||0) + 1 });
-    var go = zona('mostrador', F, 0, 0, 0, 0);
+    var go = zona('mostrador', F, 0, 0, 0, 0); go.setAttribute('transform', arriba);
     el('rect', {x: 8, y: -42, width: 48, height: 13, rx: 1.2, fill: '#c9a36b', stroke: '#a48557', 'stroke-width': .4, filter: 'url(#mpSombraC)'}, go);
     [[10.5, c.por_armar||0, '#e7698a', 'Por armar'], [33.5, c.esperando||0, '#e0a92c', 'Esperan piezas']].forEach(function(ch){
       var x = ch[0], n = ch[1], g = el('g', {}, go);
@@ -239,25 +244,25 @@
         el('text', {class: 'ln-cuenta', x: x+16.2, y: -36.4}, g).textContent = n;
       }
     });
-    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'mostrador'}, T), 9.2, -44.2, 'Órdenes', (c.por_armar||0) + (c.esperando||0), pd.mostrador > 0);
-    flecha('M 14 -28.4 C 14 -14 9 -8 7.2 -3', '#e7698a', [7.2, -3, 105]);
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'mostrador', transform: arriba}, T), 9.2, -44.2, 'Órdenes', (c.por_armar||0) + (c.esperando||0), pd.mostrador > 0);
+    flecha('M 14 '+(-28.4 - DT)+' C 14 -14 9 -8 7.2 -3', '#e7698a', [7.2, -3, 105]);
 
     // Herrería (antes "Taller de aditamentos"): una caja por conjunto del color de su paso
     var COL_T = {herreria: '#6c7a91', forrado: '#9a6ee0', pintura: '#e7698a', listo: '#3f9f5d'};
-    var gt = zona('taller', F, 150, -46, 44, 20, '#6c7a91');
+    var gt = zona('taller', F, 150, -46, 44, 20, '#6c7a91'); gt.setAttribute('transform', arriba);
     d.taller.slice(0, 10).forEach(function(t, k){
       el('rect', {x: 152.5 + (k % 5) * 8.2, y: -43.5 + Math.floor(k / 5) * 8, width: 6.4, height: 6, rx: .6, fill: COL_T[t.etapa] || '#999', filter: 'url(#mpSombraC)'}, gt);
     });
     if(!d.taller.length) el('text', {class: 'mp-chico', x: 172, y: -35, 'text-anchor': 'middle'}, gt).textContent = 'Sin trabajos';
-    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'taller'}, T), 151.2, -48.2, 'Herrería', d.taller.length, pd.taller > 0);
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'taller', transform: arriba}, T), 151.2, -48.2, 'Herrería', d.taller.length, pd.taller > 0);
     // De Herrería a Montaje: si un conjunto ya está listo y su vehículo lo espera, se ve la caja viajar
-    var CAMINO = 'M 194 -36 C 212 -36 212 -12 212 11';
-    flecha(CAMINO, '#6c7a91', [212, 11, 90]);
+    var CAMINO = 'M 194 '+(-36 - DT)+' C 212 '+(-36 - DT)+' 212 '+(mY - 24)+' 212 '+(mY - 11);
+    flecha(CAMINO, '#6c7a91', [212, mY - 11, 90]);
     var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     d.taller.filter(function(t){ return t.etapa==='listo' && t.vehiculo && t.vehiculo.etapa==='montaje' }).slice(0, 3).forEach(function(t, k){
       var caja2 = el('g', {}, T);
       el('rect', {x: -2.2, y: -2, width: 4.4, height: 4, rx: .5, fill: '#3f9f5d', stroke: '#fff', 'stroke-width': .3, filter: 'url(#mpSombraC)'}, caja2);
-      if(quieto) caja2.setAttribute('transform', 'translate(212 8)');
+      if(quieto) caja2.setAttribute('transform', 'translate(212 '+(mY - 14)+')');
       else el('animateMotion', {dur: '2.8s', begin: (k*0.9)+'s', repeatCount: 'indefinite', path: CAMINO}, caja2);
     });
 
