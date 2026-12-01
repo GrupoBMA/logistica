@@ -683,3 +683,6 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .mp-piz.chico{font-size:2.3px;font-weight:500;fill-opacity:.75}
 .ln-vh .dias.largo{color:#b7791f;font-weight:600}
 .mp-paso-t{font-size:3.4px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.mp-tablon{font-size:2.5px;font-weight:700;fill:#5a3e1c}
+.mp-pantalla{font-size:3.4px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums}
+.mp-tablon.chico{font-size:1.7px;font-weight:600}

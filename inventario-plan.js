@@ -1,21 +1,20 @@
-/* Plan de armado por semana (26-nov-2026, pedido del usuario). Cada bodega tiene el suyo y lo hacen sus gerentes
-   (entran con la cuenta de la bodega). Arriba, lo planeado para la semana con su avance; un vehículo cuenta como
-   armado cuando sale de Armado (ya tiene número de serie). Lo que no se armó pasa solo a la semana actual.
+/* Plan de armado DIARIO (26-nov-2026 por semana; diario desde el 1-dic-2026, pedido del usuario). Cada bodega tiene el
+   suyo y lo hacen sus gerentes (entran con la cuenta de la bodega). Arriba, lo planeado para el día con su avance; un
+   vehículo cuenta como armado cuando sale de Armado (ya tiene número de serie). Lo que no se armó pasa solo a hoy.
+   (En la base el día se sigue llamando "semana": inv_plan.semana, p_semana.)
    Abajo, las recomendaciones: primero las órdenes de clientes y luego las de showroom, de la más antigua a la más
    reciente, diciendo si ya se pueden armar (hay vehículo en espera y alcanzan las piezas) o por qué no.
    Al final, qué se puede armar con lo que hay en el inventario (inv_capacidad). */
 (function(){
   var H = window.InventarioApp._h, E = H.E, esc = H.esc, q = H.q;
-  var S = {semana: null};   // la semana que se está viendo (lunes, AAAA-MM-DD)
+  var S = {semana: null};   // el día que se está viendo (AAAA-MM-DD)
 
   var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   function fecha(iso){ return new Date(iso + 'T12:00:00') }
   function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') }
   function masDias(isoD, n){ var d = fecha(isoD); d.setDate(d.getDate() + n); return iso(d) }
-  function nombreSemana(lunes){
-    var a = fecha(lunes), b = fecha(masDias(lunes, 6));
-    return 'Semana del '+a.getDate()+(a.getMonth()!==b.getMonth() ? ' de '+MESES[a.getMonth()] : '')+' al '+b.getDate()+' de '+MESES[b.getMonth()];
-  }
+  var DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  function nombreSemana(dia){ var d = fecha(dia); return DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()] }
   function diaCorto(isoD){ var d = fecha(isoD); return d.getDate()+' de '+MESES[d.getMonth()] }
   function clave(x){ return [x.bodega, x.modelo_id, (x.opciones||[]).slice().sort(function(a, b){ return a - b }).join(','), x.color_id].join('|') }
 
@@ -43,10 +42,10 @@
       });
 
       var html = '<header class="inv-cab"><h1>Plan de armado</h1></header>'+
-        '<div class="pl-semana"><button type="button" class="btn" data-pl="sem" data-d="-7" aria-label="Semana anterior">‹</button>'+
-        '<b>'+esc(nombreSemana(plan.semana))+'</b>'+(actual ? '<span class="etq azul chica">Esta semana</span>' : pasada ? '<span class="etq anul chica">Ya pasó</span>' : '')+
-        '<button type="button" class="btn" data-pl="sem" data-d="7" aria-label="Semana siguiente">›</button>'+
-        (actual ? '' : '<button type="button" class="btn-link" data-pl="hoy">Ir a esta semana</button>')+'</div>';
+        '<div class="pl-semana"><button type="button" class="btn" data-pl="sem" data-d="-1" aria-label="Día anterior">‹</button>'+
+        '<b>'+esc(nombreSemana(plan.semana))+'</b>'+(actual ? '<span class="etq azul chica">Hoy</span>' : pasada ? '<span class="etq anul chica">Ya pasó</span>' : '')+
+        '<button type="button" class="btn" data-pl="sem" data-d="1" aria-label="Día siguiente">›</button>'+
+        (actual ? '' : '<button type="button" class="btn-link" data-pl="hoy">Ir a hoy</button>')+'</div>';
 
       // ---- Lo planeado
       html += '<section class="pl-caja"><div class="pl-cab"><h2>'+(pasada ? 'Lo que se planeó' : 'Lo que se va a armar')+'</h2>'+
@@ -62,7 +61,7 @@
         var est = x.armado ? '<span class="etq ok chica">✓ Armado'+(x.vehiculo && x.vehiculo.serie ? ' · '+esc(x.vehiculo.serie) : '')+'</span>'
           : x.vehiculo ? '<span class="etq azul chica">En armado</span>'
           : '<span class="etq pend chica">Por empezar</span>';
-        var vieja = x.semana < plan.semana ? '<span class="etq rojo chica">Pendiente de la semana del '+esc(diaCorto(x.semana))+'</span>' : '';
+        var vieja = x.semana < plan.semana ? '<span class="etq rojo chica">Pendiente del '+esc(diaCorto(x.semana))+'</span>' : '';
         return '<div class="tarjeta"><span class="txt"><b>'+P.puntoColor(x.color_id)+esc(P.nombreVeh(x))+'</b>'+
           '<small>'+esc(P.ordenDe(x))+(x.partes > 1 ? ' · '+x.parte+' de '+x.partes : '')+(x.especial ? ' · Especial: '+esc(x.especial_que) : '')+'</small></span>'+
           vieja+est+(escribe && !x.vehiculo ? '<span class="btns"><button type="button" class="btn" data-pl="quitar" data-u="'+x.unidad_id+'">Quitar</button></span>' : '')+'</div>';
@@ -114,12 +113,12 @@
     if(a==='poner' || a==='quitar'){
       b.disabled = true;
       var llamada = a==='poner' ? H.rpc('inv_plan_poner', {p_unidad: +b.dataset.u, p_semana: S.semana}) : H.rpc('inv_plan_quitar', {p_unidad: +b.dataset.u});
-      llamada.then(function(){ H.avisar(a==='poner' ? 'Se agregó al plan de la semana.' : 'Se quitó del plan.'); contar(); H.DIBUJAR.plan(m); })
+      llamada.then(function(){ H.avisar(a==='poner' ? 'Se agregó al plan del día.' : 'Se quitó del plan.'); contar(); H.DIBUJAR.plan(m); })
         .catch(function(err){ b.disabled = false; H.prod.aviso('No se pudo', H.mensaje(err)); });
     }
   });
 
-  // Burbuja del menú: lo que falta armar del plan de esta semana
+  // Burbuja del menú: lo que falta armar del plan de hoy
   function contar(){
     H.rpc('inv_plan', {p_bodega: E.verBodega, p_semana: null}).then(function(p){
       H.CUENTA.plan = (p.items||[]).filter(function(x){ return !x.armado }).length || ''; H.dibujarMenu();

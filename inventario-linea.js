@@ -24,17 +24,18 @@
   // RX1/RX2/RY: el desvío de Reparación (sale después de Revisión). En el mapa (1-dic-2026, pedido del usuario) cada
   // estación es un recuadro grande pegado a la banda, sin espacio de sobra, con sus vehículos acomodados en rejilla:
   // los de arriba van abajo de la banda y los de abajo arriba de ella. H1/H2: alto de esos recuadros; MAPA: si es el mapa.
-  var B = 46, XC = 178, DX1 = 146, DX2 = 116, DY0 = 24, RX1 = 106, RX2 = 138, RY = -17, H1 = 26, H2 = 26, H3 = 15, MAPA = false;
+  var X0 = 6, B = 46, XC = 178, DX1 = 146, DX2 = 116, DY0 = 24, RX1 = 106, RX2 = 138, RY = -17, H1 = 26, H2 = 26, H3 = 15, MAPA = false;
   function ponerAlto(b, mapa){
     B = b; MAPA = !!mapa;
     if(mapa){
-      XC = 222; RX1 = 146; RX2 = 178; RY = -20;
-      POS.armado[0] = 38; POS.revision[0] = 104; POS.reparacion[0] = 162; POS.reparacion[1] = RY;
-      POS.detallado[0] = 194; POS.revision_final[0] = 97; POS.listo[0] = 36;
-      DX1 = 170; DX2 = 126; DY0 = B - 22;
+      // Como el dibujo del usuario (1-dic-2026): la línea va a lo ancho de la bodega, desde el muro de la izquierda
+      XC = 222; RX1 = 169; RX2 = 201; RY = -20; X0 = -62;
+      POS.armado[0] = -30; POS.revision[0] = 52; POS.reparacion[0] = 185; POS.reparacion[1] = RY;
+      POS.detallado[0] = 178; POS.revision_final[0] = 31; POS.listo[0] = -40;
+      DX1 = 130; DX2 = 78; DY0 = B - 22;
       H1 = H2 = Math.max(28, Math.min(50, Math.round((B - 24) / 2))); H3 = 18;
     } else {
-      XC = 178; RX1 = 106; RX2 = 138; RY = -17;
+      XC = 178; RX1 = 106; RX2 = 138; RY = -17; X0 = 6;
       POS.armado[0] = 32; POS.revision[0] = 80; POS.reparacion[0] = 122; POS.reparacion[1] = RY;
       POS.detallado[0] = 162; POS.revision_final[0] = 100; POS.listo[0] = 50;
       DX1 = 146; DX2 = 116; DY0 = B - 22; H1 = H2 = 26; H3 = 15;
@@ -122,7 +123,7 @@
         'stroke-dasharray': POS[id][2]==='desvio' || POS[id][2]==='lateral' ? '1 .7' : 'none'}, g);
     });
     // En el mapa la banda de regreso sigue hasta la puerta de salida, a la izquierda
-    var U = L.mapa ? 'M 6 0 H '+XC+' V '+B+' H -86' : 'M 6 0 H 178 V 46 H 4', RAMA = 'M '+DX1+' '+B+' V '+DY0+' H '+DX2+' V '+B, LADO = 'M '+RX1+' 0 V '+RY+' H '+RX2+' V 0';
+    var U = L.mapa ? 'M '+X0+' 0 H '+XC+' V '+B+' H -86' : 'M 6 0 H 178 V 46 H 4', RAMA = 'M '+DX1+' '+B+' V '+DY0+' H '+DX2+' V '+B, LADO = 'M '+RX1+' 0 V '+RY+' H '+RX2+' V 0';
     // Desvío de Reparación (más delgado, por fuera de la U)
     el('path', {d: LADO, fill: 'none', stroke: '#2c5f6c', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-opacity': .7, filter: 'url(#lnSombra)'}, banda);
     el('path', {class: 'ln-flujo', d: LADO}, banda);
@@ -150,7 +151,7 @@
     if(document.fonts) document.fonts.ready.then(function(){ if(L) dibujarLetreros(); });
   }
 
-  var ANCHO_MAPA = {armado: 60, revision: 60, reparacion: 40, montaje: 40, detallado: 40, revision_final: 54, listo: 56};
+  var ANCHO_MAPA = {armado: 60, revision: 60, reparacion: 36, montaje: 40, detallado: 40, revision_final: 54, listo: 56};
   function cajaArea(id){
     var x = POS[id][0], y = POS[id][1], lado = POS[id][2];
     if(MAPA){
@@ -198,7 +199,7 @@
         // Uno nuevo entra por el principio de la banda y se acomoda en su área
         v = L.veh[h.id] = {id: h.id, etapa: h.etapa};
         v.g = motocarro(h);
-        var ini = animar ? [6, 0] : lugares(h.etapa)[0];
+        var ini = animar ? [X0, 0] : lugares(h.etapa)[0];
         v.x = ini[0]; v.y = ini[1]; v.r = 0;
       }
       v.h = h;
@@ -211,7 +212,7 @@
       if(vivos[id]) return;
       var v = L.veh[id];
       // Salió de producción (regresó a En espera de armado): se va por el principio de la banda y desaparece
-      if(animar && v.etapa==='armado'){ v.ir = [p('armado'), [6, 0]]; v.anim = true; v.borrar = true; v.etapa = 'fuera'; }
+      if(animar && v.etapa==='armado'){ v.ir = [p('armado'), [X0, 0]]; v.anim = true; v.borrar = true; v.etapa = 'fuera'; }
       else { v.g.remove(); delete L.veh[id]; }
     });
     acomodar(animar);

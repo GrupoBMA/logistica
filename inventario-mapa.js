@@ -15,10 +15,11 @@
   var ZONAS = {
     recibir:      {nombre: 'Recibir', sub: 'contenedor', color: '#e0a92c', sec: 'recibir'},
     contenedores: {nombre: 'Contenedores por contar', color: '#4b63d6', sec: 'contenedores'},
-    inventario:   {nombre: 'Inventario', color: '#26a889', sec: 'vehiculos'},
+    inventario:   {nombre: 'Inventario', color: '#26a889', sec: 'piezas'},
+    control:      {nombre: 'Control', color: '#3a6ea5', sec: 'vehiculos'},
     mostrador:    {nombre: 'Órdenes', color: '#e7698a', sec: 'ventas'},
     taller:       {nombre: 'Herrería', color: '#6c7a91', sec: 'taller'},
-    plan:         {nombre: 'Plan de la semana', color: '#2f4a3a', sec: 'plan'}
+    plan:         {nombre: 'Plan de armado', color: '#2f4a3a', sec: 'plan'}
   };
   var CONT_COLORES = ['#4b63d6', '#e0793c', '#2a9d8f', '#7a5cc4', '#c4512f', '#3f9f5d'];
 
@@ -168,11 +169,11 @@
     var muro = el('g', {}, F);
     F.insertBefore(muro, F.firstChild);
     el('rect', {x: -80, y: -65 - DT, width: 320, height: 128 + DT + B - 46, rx: 2, fill: 'var(--surface)', stroke: 'var(--muted)', 'stroke-width': 1.3}, muro);
-    [[-34 - DT, 26], [B - 6, 12]].forEach(function(pu){
+    [[-52 - DT, 26], [B - 6, 12]].forEach(function(pu){
       el('rect', {x: -81, y: pu[0], width: 2, height: pu[1], fill: 'var(--raised)'}, muro);
       for(var yy = pu[0] + 1; yy < pu[0] + pu[1]; yy += 1.6) el('line', {x1: -81, x2: -79, y1: yy, y2: yy, stroke: 'var(--muted)', 'stroke-width': .2}, muro);
     });
-    var cam = zona('recibir', F, 0, 0, 0, 0); cam.setAttribute('transform', arriba);
+    var cam = zona('recibir', F, 0, 0, 0, 0); cam.setAttribute('transform', 'translate(0 '+(-DT - 18)+')');
     if(!escribe) cam.removeAttribute('role');
     el('rect', {x: -89.5, y: -33, width: 5.4, height: 15, rx: .5, fill: '#c4512f', filter: 'url(#mpSombraC)'}, cam);
     for(var cy = -31.8; cy < -18.5; cy += 1.3) el('line', {x1: -89.1, x2: -84.5, y1: cy, y2: cy, stroke: '#000', 'stroke-opacity': .13, 'stroke-width': .22}, cam);
@@ -181,71 +182,90 @@
 
     // Recibir: un tapete en la entrada; al picarlo se abre directo Recibir contenedor
     if(escribe){
-      var gr = zona('recibir', F, 0, 0, 0, 0); gr.setAttribute('transform', arriba);
+      var gr = zona('recibir', F, 0, 0, 0, 0); gr.setAttribute('transform', 'translate(0 '+(-DT - 18)+')');
       el('rect', {x: -78.6, y: -32.5, width: 6.4, height: 23, rx: 1, fill: '#f5d27a', stroke: '#e0a92c', 'stroke-width': .4, filter: 'url(#mpSombraC)'}, gr);
       el('rect', {x: -77.7, y: -31.6, width: 4.6, height: 21.2, rx: .6, fill: 'none', stroke: '#e0a92c', 'stroke-width': .25, 'stroke-dasharray': '.7 .6'}, gr);
       el('text', {class: 'mp-tapete', x: -75.4, y: -21, transform: 'rotate(-90 -75.4 -21)'}, gr).textContent = 'Recibir';
     }
 
-    // Contenedores por contar
-    var gc = zona('contenedores', F, -70, -42, 40, 28, '#4b63d6'); gc.setAttribute('transform', arriba);
+    // Arriba, de izquierda a derecha (como el dibujo del usuario, 1-dic-2026): Contenedores por contar, Inventario (solo
+    // piezas), el tablón de Órdenes y el pizarrón del Plan de armado colgados en el muro, y abajo de ellos el escritorio
+    // con la computadora de Control (el inventario de vehículos). La línea va abajo de todo esto, a lo ancho.
+    var gc = zona('contenedores', F, -66, -52, 42, 28, '#4b63d6'); gc.setAttribute('transform', arriba);
     d.cont.slice(0, 3).forEach(function(c, i){
-      var px = -67.5, py = -39.5 + i*7.8, g = el('g', {filter: 'url(#mpSombraC)'}, gc);
-      el('rect', {x: px, y: py, width: 35, height: 6.2, rx: .5, fill: CONT_COLORES[i % CONT_COLORES.length]}, g);
-      for(var lx = px + 1.2; lx < px + 34.5; lx += 1.3) el('line', {x1: lx, x2: lx, y1: py+.4, y2: py+5.8, stroke: '#000', 'stroke-opacity': .12, 'stroke-width': .22}, g);
-      el('rect', {x: px+9.5, y: py+1.6, width: 16, height: 3, rx: 1.5, fill: 'rgba(0,0,0,.35)'}, g);
-      el('text', {class: 'mp-num', x: px+17.5, y: py+3.15}, g).textContent = String(c.numero).slice(0, 14);
+      var px = -63.5, py = -49.5 + i*7.8, g = el('g', {filter: 'url(#mpSombraC)'}, gc);
+      el('rect', {x: px, y: py, width: 37, height: 6.2, rx: .5, fill: CONT_COLORES[i % CONT_COLORES.length]}, g);
+      for(var lx = px + 1.2; lx < px + 36.5; lx += 1.3) el('line', {x1: lx, x2: lx, y1: py+.4, y2: py+5.8, stroke: '#000', 'stroke-opacity': .12, 'stroke-width': .22}, g);
+      el('rect', {x: px+10.5, y: py+1.6, width: 16, height: 3, rx: 1.5, fill: 'rgba(0,0,0,.35)'}, g);
+      el('text', {class: 'mp-num', x: px+18.5, y: py+3.15}, g).textContent = String(c.numero).slice(0, 14);
     });
-    if(d.cont.length > 3) el('text', {class: 'mp-chico', x: -31.5, y: -15.5, 'text-anchor': 'end'}, gc).textContent = '+'+(d.cont.length - 3)+' más';
-    if(!d.cont.length) el('text', {class: 'mp-chico', x: -50, y: -27, 'text-anchor': 'middle'}, gc).textContent = 'Nada por contar';
-    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'contenedores', transform: arriba}, T), -68.8, -44, 'Contenedores', d.cont.length, pd.contenedores > 0);
+    if(d.cont.length > 3) el('text', {class: 'mp-chico', x: -25.5, y: -25.5, 'text-anchor': 'end'}, gc).textContent = '+'+(d.cont.length - 3)+' más';
+    if(!d.cont.length) el('text', {class: 'mp-chico', x: -45, y: -37, 'text-anchor': 'middle'}, gc).textContent = 'Nada por contar';
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'contenedores', transform: arriba}, T), -64.8, -54, 'Contenedores', d.cont.length, pd.contenedores > 0);
 
-    // Inventario: chico, solo para que se reconozca (un anaquel con cajas y los motocarros en espera)
-    var gi = zona('inventario', F, -70, -2, 40, 26, '#26a889');
+    // Inventario: solo piezas (los vehículos pasaron a Control); anaqueles con cajas
+    var gi = zona('inventario', F, -18, -52, 36, 28, '#26a889'); gi.setAttribute('transform', arriba);
     var tonos = ['#c9a36b', '#b98d55', '#d6b47e'];
-    [1.5, 8.5].forEach(function(ry, r){
-      el('rect', {x: -67.5, y: ry, width: 18, height: 5, rx: .6, class: 'mp-anaquel'}, gi);
-      for(var k = 0; k < 4; k++) el('rect', {x: -66.9 + k*4.3, y: ry+.6, width: 3.5, height: 3.8, rx: .3, fill: tonos[(k+r) % 3], filter: 'url(#mpSombraC)'}, gi);
+    [-49, -41, -33].forEach(function(ry, r){
+      el('rect', {x: -15.5, y: ry, width: 31, height: 5.4, rx: .6, class: 'mp-anaquel'}, gi);
+      for(var k = 0; k < 7; k++) el('rect', {x: -14.9 + k*4.3, y: ry+.7, width: 3.5, height: 4, rx: .3, fill: tonos[(k+r) % 3], filter: 'url(#mpSombraC)'}, gi);
     });
-    var motos = [];
-    (d.inv.espera||[]).forEach(function(e){ for(var j2 = 0; j2 < (+e.cantidad||0); j2++) motos.push(e.color_id) });
-    motos.slice(0, 6).forEach(function(c, k){ motocarro(-44.5 + (k % 2) * 7.5, 3.5 + Math.floor(k / 2) * 6.5, colorDe(c), gi, -90) });
-    var espera = motos.length;
-    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'inventario'}, T), -68.8, -4, 'Inventario', espera);
+    var mal = (d.inv.piezas||[]).filter(function(x){ return +x.danadas > 0 }).length + (d.inv.faltantes||[]).length;
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'inventario', transform: arriba}, T), -16.8, -54, 'Inventario', null);
+    if(mal) el('circle', {class: 'mp-respira', cx: 16, cy: -50 - DT, r: .9, fill: 'var(--neg)'}, T);
     // Camino de los materiales: Recibir -> Contenedores -> Inventario -> Armado
-    flecha('M -50 '+(-13.2 - DT)+' V -6', '#9aa0aa', [-50, -6, 90]);
-    flecha('M -29 11 H 6', '#9aa0aa', [6, 11, 0]);
+    flecha('M -71.5 '+(-38 - DT)+' H -67', '#9aa0aa', [-67, -38 - DT, 0]);
+    flecha('M -24 '+(-38 - DT)+' H -18.6', '#9aa0aa', [-18.6, -38 - DT, 0]);
+    flecha('M 0 '+(-23.5 - DT)+' C 0 -12 -10 -8 -14 -3', '#9aa0aa', [-14, -3, 120]);
 
-    // Pizarrón del plan de la semana, colgado en el muro de arriba (solo el título y el avance; al picarlo se abre el plan)
+    // Tablón de Órdenes, colgado junto al pizarrón: dos columnas de hojas, las que ya pueden pasar a Armado y las que
+    // esperan piezas (pedido del usuario, 1-dic-2026; antes era un escritorio con charolas)
+    var c = {}; d.ventas.forEach(function(u){ c[u.estado_venta] = (c[u.estado_venta]||0) + 1 });
+    var go = zona('mostrador', T, 0, 0, 0, 0); go.setAttribute('transform', arriba);
+    el('rect', {x: 30, y: -65.6, width: 1.2, height: 2, fill: 'var(--muted)'}, go); el('rect', {x: 66, y: -65.6, width: 1.2, height: 2, fill: 'var(--muted)'}, go);
+    el('rect', {x: 24, y: -64, width: 50, height: 19, rx: 1, fill: '#d9b07a', stroke: '#a5835a', 'stroke-width': .9, filter: 'url(#mpSombraC)'}, go);
+    el('text', {class: 'mp-tablon', x: 27, y: -60.2}, go).textContent = 'Órdenes';
+    [[27, c.por_armar||0, '#e7698a', 'Por armar'], [51, c.esperando||0, '#e0a92c', 'Esperan piezas']].forEach(function(ch){
+      var x = ch[0], n = ch[1], g = el('g', {}, go);
+      for(var k = 0; k < Math.min(n, 4); k++){
+        var hx = x + (k % 2) * 6.5, hy = -58 + Math.floor(k / 2) * 6.2;
+        el('rect', {x: hx, y: hy, width: 5.6, height: 5.4, rx: .3, fill: '#fff', stroke: '#d1d1d1', 'stroke-width': .15, transform: 'rotate('+((k % 2) ? 3 : -3)+' '+(hx+2.8)+' '+(hy+2.7)+')'}, g);
+        el('rect', {x: hx+1, y: hy+1.1, width: 3.6, height: .7, fill: ch[2]}, g);
+        el('circle', {cx: hx+2.8, cy: hy+.4, r: .5, fill: ch[2]}, g);
+      }
+      if(!n) el('rect', {x: x, y: -57.5, width: 19, height: 10, rx: .8, fill: 'none', stroke: '#a5835a', 'stroke-width': .25, 'stroke-dasharray': '.7 .6'}, g);
+      el('title', {}, g).textContent = ch[3]+': '+n;
+      el('text', {class: 'mp-tablon chico', x: x, y: -46.3}, g).textContent = ch[3];
+      el('rect', {x: x + 14.4, y: -61.8, width: 4.6, height: 3.4, rx: 1.7, class: n ? 'ln-pill' : 'ln-pill cero'}, g);
+      el('text', {class: 'ln-cuenta', x: x + 16.7, y: -60.1}, g).textContent = n;
+    });
+    if(pd.mostrador > 0){
+      var al = el('g', {class: 'mp-salta'}, el('g', {transform: 'translate(74 -64)'}, go));
+      el('circle', {r: 2.7, fill: '#f2b53a', stroke: '#fff', 'stroke-width': .4}, al);
+      el('text', {class: 'mp-excl', y: 1.28, style: 'font-size:3.8px'}, al).textContent = '!';
+    }
+    flecha('M 30 '+(-44.5 - DT)+' C 24 -20 6 -10 -2 -3', '#e7698a', [-2, -3, 150]);
+
+    // Pizarrón del Plan de armado (diario desde el 1-dic-2026), colgado en el muro: título y avance de hoy; abre el plan
     var pl = (d.plan && d.plan.items) || [], hechos = pl.filter(function(x){ return x.armado }).length;
     var gp = zona('plan', T, 0, 0, 0, 0); gp.setAttribute('transform', arriba);
-    el('rect', {x: 15, y: -65.6, width: 1.2, height: 2, fill: 'var(--muted)'}, gp); el('rect', {x: 47, y: -65.6, width: 1.2, height: 2, fill: 'var(--muted)'}, gp);
-    el('rect', {x: 8, y: -64, width: 48, height: 12.5, rx: 1, fill: '#2f4a3a', stroke: '#a5835a', 'stroke-width': .9, filter: 'url(#mpSombraC)'}, gp);
-    el('text', {class: 'mp-piz', x: 11, y: -58.6}, gp).textContent = 'Plan de la semana';
-    el('text', {class: 'mp-piz chico', x: 53, y: -58.6, 'text-anchor': 'end'}, gp).textContent = pl.length ? hechos+' de '+pl.length : '';
-    el('rect', {x: 11, y: -56.2, width: 42, height: 1.5, rx: .75, fill: '#e9f1ea', 'fill-opacity': .22}, gp);
-    if(pl.length) el('rect', {x: 11, y: -56.2, width: Math.max(1.5, 42 * hechos / pl.length), height: 1.5, rx: .75, fill: '#9fe0b4'}, gp);
+    el('rect', {x: 86, y: -65.6, width: 1.2, height: 2, fill: 'var(--muted)'}, gp); el('rect', {x: 122, y: -65.6, width: 1.2, height: 2, fill: 'var(--muted)'}, gp);
+    el('rect', {x: 80, y: -64, width: 50, height: 13, rx: 1, fill: '#2f4a3a', stroke: '#a5835a', 'stroke-width': .9, filter: 'url(#mpSombraC)'}, gp);
+    el('text', {class: 'mp-piz', x: 83, y: -58.6}, gp).textContent = 'Plan de armado';
+    el('text', {class: 'mp-piz chico', x: 127, y: -58.6, 'text-anchor': 'end'}, gp).textContent = pl.length ? 'Hoy '+hechos+' de '+pl.length : 'Hoy';
+    el('rect', {x: 83, y: -56, width: 44, height: 1.5, rx: .75, fill: '#e9f1ea', 'fill-opacity': .22}, gp);
+    if(pl.length) el('rect', {x: 83, y: -56, width: Math.max(1.5, 44 * hechos / pl.length), height: 1.5, rx: .75, fill: '#9fe0b4'}, gp);
 
-    // Órdenes: escritorio abajo del pizarrón con dos charolas: las que ya pueden pasar a Armado y las que esperan piezas
-    var c = {}; d.ventas.forEach(function(u){ c[u.estado_venta] = (c[u.estado_venta]||0) + 1 });
-    var go = zona('mostrador', F, 0, 0, 0, 0); go.setAttribute('transform', arriba);
-    el('rect', {x: 8, y: -42, width: 48, height: 13, rx: 1.2, fill: '#c9a36b', stroke: '#a48557', 'stroke-width': .4, filter: 'url(#mpSombraC)'}, go);
-    [[10.5, c.por_armar||0, '#e7698a', 'Por armar'], [33.5, c.esperando||0, '#e0a92c', 'Esperan piezas']].forEach(function(ch){
-      var x = ch[0], n = ch[1], g = el('g', {}, go);
-      el('rect', {x: x, y: -40.5, width: 20, height: 10, rx: .8, fill: 'rgba(255,255,255,.35)', stroke: '#a48557', 'stroke-width': .3}, g);
-      for(var k = 0; k < Math.min(n, 3); k++){
-        var hx = x + 3 + k*1.2, hy = -39.2 + k*.6;
-        el('rect', {x: hx, y: hy, width: 8, height: 6.4, rx: .3, fill: '#fff', stroke: '#d1d1d1', 'stroke-width': .15}, g);
-        el('rect', {x: hx+1, y: hy+1.2, width: 5, height: .7, fill: ch[2]}, g);
-      }
-      el('title', {}, g).textContent = ch[3]+': '+n;
-      if(n){
-        el('rect', {x: x+14, y: -38.2, width: 4.4, height: 3.6, rx: 1.8, class: 'ln-pill'}, g);
-        el('text', {class: 'ln-cuenta', x: x+16.2, y: -36.4}, g).textContent = n;
-      }
-    });
-    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'mostrador', transform: arriba}, T), 9.2, -44.2, 'Órdenes', (c.por_armar||0) + (c.esperando||0), pd.mostrador > 0);
-    flecha('M 14 '+(-28.4 - DT)+' C 14 -14 9 -8 7.2 -3', '#e7698a', [7.2, -3, 105]);
+    // Escritorio con la computadora de Control: el inventario de vehículos (en espera de armado)
+    var esperaV = (d.inv.espera||[]).reduce(function(sum, e){ return sum + (+e.cantidad||0) }, 0);
+    var gk = zona('control', F, 0, 0, 0, 0); gk.setAttribute('transform', arriba);
+    el('rect', {x: 84, y: -40, width: 42, height: 12, rx: 1.2, fill: '#c9a36b', stroke: '#a48557', 'stroke-width': .4, filter: 'url(#mpSombraC)'}, gk);
+    el('rect', {x: 97, y: -39.2, width: 16, height: 9.6, rx: .9, fill: '#2b2f36', stroke: '#55595f', 'stroke-width': .35}, gk);
+    el('rect', {x: 98.2, y: -38.1, width: 13.6, height: 7.2, rx: .5, fill: '#3a6ea5'}, gk);
+    el('text', {class: 'mp-pantalla', x: 105, y: -34.4}, gk).textContent = esperaV;
+    el('rect', {x: 101, y: -30.2, width: 8, height: 1.4, rx: .4, fill: '#55595f'}, gk);
+    el('rect', {x: 88, y: -35, width: 6.5, height: 3.6, rx: .5, fill: '#e8e6df'}, gk);
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'control', transform: arriba}, T), 85.2, -41.6, 'Control', esperaV);
 
     // Herrería como su propia mini línea (1-dic-2026, pedido del usuario): horizontal, dentro de la U arriba a la derecha:
     // H → F → P → ✓ (Para montar), con sus conjuntos como cajitas de su color, y la banda baja hasta Montaje (que va
@@ -253,10 +273,10 @@
     var COL_T = {herreria: '#6c7a91', forrado: '#9a6ee0', pintura: '#e7698a', listo: '#3f9f5d'};
     var PASOS_T = [['herreria', 'H', 'Herrería'], ['forrado', 'F', 'Forrado'], ['pintura', 'P', 'Pintura'], ['listo', '✓', 'Para montar']];
     var mo = api.montaje || {x: 148, y: 70}, mc = mo.caja || {x: mo.x - 20, y: mo.y - 18, w: 40, h: 18};
-    var hy = 19, xBaja = mc.x + mc.w - 8, xs = [206, 193, 180, 167];
-    var marco = zona('taller', F, 140, 5, 79, hy + 13, '#6c7a91', true);
+    var hy = 19, xBaja = mc.x + mc.w - 8, xs = [168, 155, 142, 129];
+    var marco = zona('taller', F, 100, 5, 79, hy + 13, '#6c7a91', true);
     marco.querySelector('.fondo').setAttribute('fill-opacity', .05);
-    var BANDA_T = 'M 214 '+hy+' H '+xBaja+' V '+(mc.y - .5);
+    var BANDA_T = 'M 176 '+hy+' H '+xBaja+' V '+(mc.y - .5);
     el('path', {d: BANDA_T, fill: 'none', stroke: '#1d4049', 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-opacity': .85}, F);
     el('path', {d: BANDA_T, class: 'ln-flujo'}, F);
     var porPaso = {}; d.taller.forEach(function(t){ (porPaso[t.etapa] = porPaso[t.etapa] || []).push(t) });
@@ -271,7 +291,7 @@
       });
       if(ts.length > 3) el('text', {class: 'mp-chico', x: x + 5, y: hy + 7.1}, g).textContent = '+'+(ts.length - 3);
     });
-    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'taller'}, T), 142, 11.2, 'Herrería', d.taller.length, pd.taller > 0);
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'taller'}, T), 102, 11.2, 'Herrería', d.taller.length, pd.taller > 0);
     // Si un conjunto ya está listo y su vehículo lo espera en Montaje, se ve la caja bajar por la mini línea hasta Montaje
     var CAMINO = 'M '+xs[3]+' '+hy+' H '+xBaja+' V '+(mc.y - 1);
     var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -322,11 +342,16 @@
     } else if(id==='inventario'){
       var esp = (d.inv.espera||[]).reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
       var mal = (d.inv.piezas||[]).filter(function(x){ return +x.danadas > 0 }).length, falt = (d.inv.faltantes||[]).length;
-      sub = 'Lo que hay en la bodega';
-      fila('En espera de armado', esp, '#26a889', 'vehiculos');
+      sub = 'Las piezas de la bodega';
       fila('Piezas dañadas', mal, '#e5533d', 'piezas');
       fila('Piezas que faltan', falt, '#e0a92c', 'piezas');
-      acc.push({txt: 'Ver vehículos', sec: 'vehiculos'}, {txt: 'Ver piezas', sec: 'piezas', sec2: true});
+      acc.push({txt: 'Ver piezas', sec: 'piezas'});
+    } else if(id==='control'){
+      // Control (1-dic-2026): el inventario de vehículos
+      var espV = (d.inv.espera||[]).reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
+      sub = 'Los vehículos de la bodega';
+      fila('En espera de armado', espV, '#3a6ea5', 'vehiculos');
+      acc.push({txt: 'Ver vehículos', sec: 'vehiculos'});
     } else if(id==='mostrador'){
       var c = {}; d.ventas.forEach(function(u){ c[u.estado_venta] = (c[u.estado_venta]||0) + 1 });
       sub = 'Vehículos de las órdenes';
@@ -350,7 +375,7 @@
     }
     return {titulo: ZONAS[id].nombre==='Recibir' ? 'Recibir contenedor' : ZONAS[id].nombre, sub: sub, filas: filas, acc: acc};
   }
-  var ZONA_DE = {recibir: 'contenedores', contenedores: 'contenedores', vehiculos: 'inventario', piezas: 'inventario', venta: 'mostrador', ventas: 'mostrador', taller: 'taller'};
+  var ZONA_DE = {recibir: 'contenedores', contenedores: 'contenedores', vehiculos: 'control', piezas: 'inventario', venta: 'mostrador', ventas: 'mostrador', taller: 'taller'};
   var ACC = [];
   function resumen(sec){
     var p = partes(), res = q('.mp-res', p.panel), ac = q('.mp-acc', p.panel);

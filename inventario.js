@@ -58,9 +58,10 @@
     // "Ventas" pasó a "Órdenes": de cliente o de showroom (pedido del usuario, 26-nov-2026)
     {id: 'venta',        grupo: 'Órdenes',      nombre: 'Nueva orden',          sub: 'De cliente o de showroom',         roles: ['admin','bodega']},
     {id: 'ventas',       grupo: 'Órdenes',      nombre: 'Lista de órdenes',     sub: 'Por armar, esperando piezas…',     roles: ['admin','bodega','lectura']},
-    {id: 'vehiculos',    grupo: 'Inventario',   nombre: 'Vehículos',            sub: 'Listos, en proceso, en espera…',   roles: ['admin','bodega','lectura']},
+    // Control (1-dic-2026, pedido del usuario): la computadora del mapa; el inventario de vehículos pasó aquí e Inventario solo maneja piezas
+    {id: 'vehiculos',    grupo: 'Control',      nombre: 'Vehículos',            sub: 'Listos, en proceso, en espera…',   roles: ['admin','bodega','lectura']},
     {id: 'piezas',       grupo: 'Inventario',   nombre: 'Piezas',               sub: 'Disponibles, dañadas y faltantes', roles: ['admin','bodega','lectura']},
-    {id: 'plan',         grupo: 'Producción',   nombre: 'Plan de armado',       sub: 'Lo que se arma esta semana',       roles: ['admin','bodega','lectura']},
+    {id: 'plan',         grupo: 'Producción',   nombre: 'Plan de armado',       sub: 'Lo que se arma hoy',       roles: ['admin','bodega','lectura']},
     {id: 'produccion',   grupo: 'Producción',   nombre: 'Línea de producción',  sub: 'Pasar vehículos de etapa',         roles: ['admin','bodega','lectura']},
     // Taller de aditamentos (30-nov-2026): cajas y toldos de los especiales, aparte del vehículo (inventario-taller.js)
     {id: 'taller',       grupo: 'Producción',   nombre: 'Herrería', sub: 'Cajas y toldos de los especiales', roles: ['admin','bodega','lectura']},
