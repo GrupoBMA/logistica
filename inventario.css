@@ -376,6 +376,15 @@ svg.linea{display:block;width:100%;height:auto}
   padding:16px 22px 24px;border-radius:22px;background:var(--ground);box-shadow:0 24px 60px rgba(0,0,0,.25),0 0 0 1px var(--border);animation:mpEntra .24s cubic-bezier(.2,.8,.2,1)}
 .ln-lateral .ln-cab{position:sticky;top:-16px;z-index:2;margin:-16px -22px 10px;padding:16px 22px 12px;background:var(--ground)}
 .ln-lateral .ln-cab .t-x{width:40px;height:40px;background:var(--raised)}
+/* Flechas para pasar de una estación a otra (1-dic-2026) */
+.ln-fls{margin-left:auto;display:flex;gap:6px}
+.ln-panel .ln-fls + .t-x{margin-left:0}
+.ln-fl{width:40px;height:40px;border-radius:999px;border:0;background:var(--raised);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:transform .12s ease}
+.ln-fl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ln-fl:active{transform:scale(.94)}
+.ln-fl:disabled{opacity:.3;cursor:default}
+@media (hover:hover){ .ln-fl:not(:disabled):hover{background:var(--active)} }
+@media (prefers-reduced-motion: reduce){ .ln-fl{transition:none} }
 .ln-lateral .ln-filas{max-height:none;overflow:visible}
 .ln-velo{position:fixed;inset:0;z-index:7;background:rgba(10,10,10,.28);animation:mpAparece .2s ease-out}
 .ln-velo[hidden]{display:none}

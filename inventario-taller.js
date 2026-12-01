@@ -50,10 +50,11 @@
     var mod = I.porId(E.cat.modelos, t.modelo_id), tipo = H.tipoVeh(mod), e = etapa(t.etapa), escribe = H.puedeEscribir();
     var adit = I.nombreAditamentos(t.aditamentos || [], E.cat);
     var veh = t.venta ? I.nombreModelo({modelo_id: t.modelo_id, opciones: t.venta.opciones || []}, E.cat) : (mod ? mod.nombre : '');
+    var ico = mod ? H.icoTipo(tipo) : (window.Siluetas ? Siluetas.imagen('caja') : '');
     var col = t.venta && t.venta.color_id!=null ? I.porId(E.cat.colores, t.venta.color_id) : null, hx = col && H.hexColor(col.nombre);
     var html = '<div class="tc ta-t">'+
-      '<div class="ta-arriba">'+H.icoTipo(tipo)+'<span class="ta-tit"><b>'+esc(adit || 'Especial')+'</b><small>'+esc(deQuien(t))+'</small></span><span class="ta-dias">'+esc(dias(t.etapa_desde))+'</span></div>'+
-      '<small>'+(hx ? '<span class="pt-col" style="background:'+hx+'"></span>' : '')+esc(veh)+(col ? ' · '+esc(col.nombre) : '')+'</small>'+
+      '<div class="ta-arriba">'+ico+'<span class="ta-tit"><b>'+esc(adit || 'Especial')+'</b><small>'+esc(deQuien(t))+'</small></span><span class="ta-dias">'+esc(dias(t.etapa_desde))+'</span></div>'+
+      (veh ? '<small>'+(hx ? '<span class="pt-col" style="background:'+hx+'"></span>' : '')+esc(veh)+(col ? ' · '+esc(col.nombre) : '')+'</small>' : '')+
       (t.nota ? '<small>Nota: '+esc(t.nota)+'</small>' : '')+
       (t.venta ? '<div class="tc-etq">'+estadoVeh(t)+'</div>' : '');
     if(escribe){
@@ -82,24 +83,27 @@
   }
   function peso(t){ return !t.venta ? 2 : (t.vehiculo && t.vehiculo.etapa==='montaje' ? 0 : 1) }
 
-  // ---------------------------------------------------------------- Para existencia: modelo, caja, toldo, nota y cuántos
+  // ---------------------------------------------------------------- Para existencia: caja, toldo, nota y cuántos (sin modelo)
   function despl(titulo, k, valor, attrs, vacio){
     return '<label class="campo"><span>'+titulo+'</span><button type="button" class="elegir" data-ta="f" data-k="'+k+'" '+(attrs||'')+'>'+
       '<span><span class="va'+(valor ? '' : ' vacio')+'">'+(valor || vacio || 'Escoge')+'</span></span><span class="fl">'+H.ICO.flecha+'</span></button></label>';
   }
   function nomOpcion(x, id){ var o = x.opciones.filter(function(o){ return o.id===id })[0]; return o ? esc(o.nombre) : '' }
+  // Solo los aditamentos (pedido del usuario, 1-dic-2026: "en herrería solo son los aditamentos"); sin modelo
+  function aditamentos(){
+    return activos(E.cat.caracteristicas).filter(function(c){ return c.aditamento })
+      .sort(function(a, b){ return (a.orden||0) - (b.orden||0) })
+      .map(function(c){ return {car: c, opciones: activos(c.opciones)} }).filter(function(x){ return x.opciones.length });
+  }
   function formExistencia(){
-    var f = T.form, html = '', mod = f.modelo_id!=null ? I.porId(E.cat.modelos, f.modelo_id) : null;
+    var f = T.form, html = '';
     if(E.rol==='admin') html += despl('Bodega', 'bodega', f.bodega ? esc(H.nombreBodega(f.bodega)) : '');
-    html += despl('Modelo', 'modelo', mod ? H.icoTipo(H.tipoVeh(mod))+esc(mod.nombre) : '');
-    if(mod){
-      H.aditamentosDeModelo(f.modelo_id).forEach(function(x){
-        html += despl(esc(x.car.nombre), 'adit', nomOpcion(x, f.adit[x.car.id]), 'data-car="'+x.car.id+'"', 'Ninguno');
-      });
-      html += '<label class="campo ancho"><span>Nota <small style="color:var(--muted);font-weight:400">· opcional</small></span>'+
-        '<input id="taNota" autocomplete="off" value="'+esc(f.nota)+'"></label>'+
-        '<div class="campo"><span>¿Cuántos?</span>'+H.contador('taCant', f.cantidad, 1)+'</div>';
-    }
+    aditamentos().forEach(function(x){
+      html += despl(esc(x.car.nombre), 'adit', nomOpcion(x, f.adit[x.car.id]), 'data-car="'+x.car.id+'"', 'Ninguno');
+    });
+    html += '<label class="campo ancho"><span>Nota <small style="color:var(--muted);font-weight:400">· opcional</small></span>'+
+      '<input id="taNota" autocomplete="off" value="'+esc(f.nota)+'"></label>'+
+      '<div class="campo"><span>¿Cuántos?</span>'+H.contador('taCant', f.cantidad, 1)+'</div>';
     return '<div class="vf"><h2 class="vf-tit">Hacer para existencia</h2><div class="rc-form">'+(f.error ? '<p class="inv-error">'+esc(f.error)+'</p>' : '')+
       '<div class="rc-campos">'+html+'</div></div>'+
       '<div class="acciones"><button type="button" class="btn" data-ta="f" data-k="cancelar">Cancelar</button>'+
@@ -117,17 +121,8 @@
       H.abrirLista({titulo: 'Bodega', grupos: [{opciones: H.BODEGAS}], elegido: f.bodega}).then(function(v){ if(v) f.bodega = v; listo(); });
       return;
     }
-    if(k==='modelo'){
-      // Solo los modelos que llevan aditamentos
-      var ops = activos(E.cat.modelos).filter(function(x){ return H.aditamentosDeModelo(x.id).length })
-        .map(function(x){ return {valor: x.id, nombre: x.nombre, ico: H.icoTipo(H.tipoVeh(x))} });
-      H.abrirLista({titulo: 'Modelo', grupos: [{opciones: ops}], elegido: f.modelo_id}).then(function(v){
-        if(v!=null && v!==f.modelo_id){ f.modelo_id = v; f.adit = {}; } listo();
-      });
-      return;
-    }
     if(k==='adit'){
-      var carId = +b.dataset.car, x = H.aditamentosDeModelo(f.modelo_id).filter(function(y){ return y.car.id===carId })[0];
+      var carId = +b.dataset.car, x = aditamentos().filter(function(y){ return y.car.id===carId })[0];
       var otras = {}; Object.keys(f.adit).forEach(function(kk){ if(+kk!==carId) otras[kk] = f.adit[kk] });
       var bloq = I.bloqueadas(H.valores(otras), E.cat);
       var lista = [{valor: 0, nombre: 'Ninguno'}].concat(x.opciones.map(function(o){
@@ -144,12 +139,11 @@
     if(k==='guardar'){
       var adit = H.valores(f.adit);
       if(E.rol==='admin' && !f.bodega) f.error = 'Escoge la bodega.';
-      else if(f.modelo_id==null) f.error = 'Escoge el modelo.';
       else if(!adit.length) f.error = 'Escoge la caja o el toldo.';
       else if(!(f.cantidad >= 1)) f.error = 'Escribe cuántos.';
       if(f.error){ listo(); return; }
       b.disabled = true; b.textContent = 'Guardando…';
-      H.rpc('inv_taller_existencia', {p: {bodega: f.bodega, modelo_id: f.modelo_id, aditamentos: adit, nota: f.nota, cantidad: f.cantidad}}).then(function(){
+      H.rpc('inv_taller_existencia', {p: {bodega: f.bodega, aditamentos: adit, nota: f.nota, cantidad: f.cantidad}}).then(function(){
         H.avisar((f.cantidad===1 ? 'Se agregó 1 conjunto' : 'Se agregaron '+f.cantidad+' conjuntos')+' para existencia. Empiezan en Herrería.');
         T.form = null; H.DIBUJAR.taller(m);
       }).catch(function(err){ f.error = H.mensaje(err); listo(); });

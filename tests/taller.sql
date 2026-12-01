@@ -54,7 +54,7 @@ begin
   insert into r(caso,ok,detalle) values ('regresar a Montaje devuelve el conjunto a listo', j->>'etapa' = 'montaje' and pg_temp.v('select etapa from logistica.inv_taller where id = '||tid) = 'listo', j->>'etapa');
 
   -- Existencia: se crea sin orden, y una orden igual la toma en vez de crear otra
-  j := public.inv_taller_existencia(jsonb_build_object('modelo_id', m, 'aditamentos', jsonb_build_array(caja), 'cantidad', 2));
+  j := public.inv_taller_existencia(jsonb_build_object('aditamentos', jsonb_build_array(caja), 'cantidad', 2));
   insert into r(caso,ok,detalle) values ('para existencia crea 2', (j->>'creados')::int = 2, j::text);
   tid2 := pg_temp.v('select id from logistica.inv_taller where unidad_id is null and bodega = ''bodega1'' and aditamentos = array['||caja||']::bigint[] order by id limit 1')::bigint;
   perform public.inv_taller_avanzar(tid2);
@@ -63,7 +63,8 @@ begin
   uid2 := pg_temp.v('select id from logistica.inv_venta_unidades where venta_id = '||(j->>'id'))::bigint;
   insert into r(caso,ok,detalle) values ('una orden igual toma el de existencia más avanzado', pg_temp.v('select unidad_id from logistica.inv_taller where id = '||tid2)::bigint = uid2, tid2::text);
   insert into r(caso,ok) values ('no se creó otro para esa orden', pg_temp.v('select count(*) from logistica.inv_taller where unidad_id = '||uid2)::int = 1);
-  begin perform public.inv_taller_existencia(jsonb_build_object('modelo_id', m, 'aditamentos', '[]'::jsonb, 'cantidad', 1)); insert into r(caso,ok) values ('existencia sin aditamentos se rechaza', false);
+  insert into r(caso,ok) values ('al tomarlo, el conjunto se queda con el modelo de la orden', pg_temp.v('select modelo_id from logistica.inv_taller where unidad_id = '||uid2)::bigint = m);
+  begin perform public.inv_taller_existencia(jsonb_build_object('aditamentos', '[]'::jsonb, 'cantidad', 1)); insert into r(caso,ok) values ('existencia sin aditamentos se rechaza', false);
   exception when others then insert into r(caso,ok,detalle) values ('existencia sin aditamentos se rechaza', true, sqlerrm); end;
   -- Quitar uno de existencia desde Herrería; uno de orden no se quita
   tid2 := pg_temp.v('select id from logistica.inv_taller where unidad_id is null and bodega = ''bodega1'' and etapa = ''herreria'' order by id desc limit 1')::bigint;

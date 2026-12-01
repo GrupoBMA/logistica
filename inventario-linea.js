@@ -351,6 +351,19 @@
     var insp = document.getElementById('insp'); if(insp && insp.classList.contains('on')) return;
     cerrar();
   });
+  // La estación de antes y la de después en el orden de la línea
+  function vecinas(id){
+    var l = H.prod.ETAPAS, i = l.map(function(x){ return x.id }).indexOf(id);
+    return [i > 0 ? l[i-1] : null, i > -1 && i < l.length-1 ? l[i+1] : null];
+  }
+  function irA(id){ if(!id || !L) return; L.abierta = id; dibujarLetreros(); pintarPanel(); if(L.panel) L.panel.scrollTop = 0; }
+  // Flechas del teclado: ← → cambian de estación con el panel abierto
+  document.addEventListener('keydown', function(e){
+    if((e.key!=='ArrowLeft' && e.key!=='ArrowRight') || !L || !L.abierta || !document.body.contains(L.caja)) return;
+    if(document.documentElement.classList.contains('hoja-on') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||'')) return;
+    var insp = document.getElementById('insp'); if(insp && insp.classList.contains('on')) return;
+    var v = vecinas(L.abierta)[e.key==='ArrowLeft' ? 0 : 1]; if(v){ e.preventDefault(); irA(v.id); }
+  });
   function alTerminar(id, msg){ H.prod.refrescarCuentas(); if(msg) H.avisar(msg); refrescar(); }
   function pintarPanel(){
     if(!L || !L.panel) return;
@@ -361,7 +374,13 @@
     var html = '<div class="ln-cab"><span class="ln-ico" style="background:'+COLOR[id]+'"></span><b>'+esc(nombreEtapa(id))+'</b>';
     var vs = L.lista.filter(function(h){ return h.etapa===id })
       .sort(function(a, b){ return (atender(b)?1:0) - (atender(a)?1:0) || String(a.etapa_desde).localeCompare(String(b.etapa_desde)) });
-    html += '<small>'+vs.length+(vs.length===1 ? ' vehículo' : ' vehículos')+'</small><button type="button" class="t-x" data-lp="cerrar" aria-label="Cerrar">✕</button></div>';
+    // Flechas para pasar a la estación de antes o de después, sin pestañas (pedido del usuario, 1-dic-2026)
+    var vec = vecinas(id), flecha = function(e, dir){
+      return '<button type="button" class="ln-fl" data-lp="ir" data-ir="'+(e ? e.id : '')+'"'+(e ? ' title="'+esc(e.nombre)+'" aria-label="'+(dir<0 ? 'Anterior: ' : 'Siguiente: ')+esc(e.nombre)+'"' : ' disabled aria-hidden="true"')+'>'+
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(dir<0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7')+'"/></svg></button>';
+    };
+    html += '<small>'+vs.length+(vs.length===1 ? ' vehículo' : ' vehículos')+'</small>'+
+      '<span class="ln-fls">'+flecha(vec[0], -1)+flecha(vec[1], 1)+'</span><button type="button" class="t-x" data-lp="cerrar" aria-label="Cerrar">✕</button></div>';
     // La producción empieza en Armado: de aquí se mete un vehículo de una orden
     if(id==='armado' && escribe) html += '<div class="botones" style="margin:0 0 6px"><button type="button" class="btn prin" data-lp="entrar">+ Entrar a producción</button></div>';
     if(!vs.length) html += '<p class="ln-pista">No hay vehículos en esta área.</p>';
@@ -402,6 +421,7 @@
     var b = ev.target.closest('[data-lp]'); if(!b) return;
     var pop = b.closest('.tc-pop'); if(pop){ pop.hidden = true; }
     var a = b.dataset.lp, P = H.prod, h = L.lista.filter(function(x){ return x.id===+b.dataset.id })[0];
+    if(a==='ir'){ irA(b.dataset.ir); return; }
     if(a==='cerrar'){ cerrar(); return; }
     if(a==='entrar'){ P.entrar(null, function(){ refrescar() }); return; }
     if(!h) return;
