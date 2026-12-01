@@ -350,6 +350,15 @@ svg.linea{display:block;width:100%;height:auto}
 /* La línea ocupa lo que queda; su panel (vehículos del área) se desliza si es largo */
 .mp-linea{flex:1;min-height:0;display:flex;flex-direction:column}
 .mp-linea .ln-panel{flex:none;max-height:45%;overflow:auto;overscroll-behavior:contain}
+/* En el mapa, el panel de cada estación sale a la derecha como las demás áreas (1-dic-2026) */
+.mp-linea .ln-panel.ln-lateral{position:fixed;z-index:8;top:16px;right:16px;bottom:16px;max-height:none;width:min(720px,calc(100vw - 340px));margin:0;
+  padding:16px 22px 24px;border-radius:22px;background:var(--ground);box-shadow:0 24px 60px rgba(0,0,0,.25),0 0 0 1px var(--border);animation:mpEntra .24s cubic-bezier(.2,.8,.2,1)}
+.ln-lateral .ln-cab{position:sticky;top:-16px;z-index:2;margin:-16px -22px 10px;padding:16px 22px 12px;background:var(--ground)}
+.ln-lateral .ln-cab .t-x{width:40px;height:40px;background:var(--raised)}
+.ln-lateral .ln-filas{max-height:none;overflow:visible}
+.ln-velo{position:fixed;inset:0;z-index:7;background:rgba(10,10,10,.28);animation:mpAparece .2s ease-out}
+.ln-velo[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){ .mp-linea .ln-panel.ln-lateral,.ln-velo{animation:none} }
 .mp-linea svg.linea{flex:1;min-height:0;height:100%}
 .inv.en-mapa .inv-main{display:none}
 .mapa-svg{width:100%;height:auto;display:block;touch-action:manipulation}

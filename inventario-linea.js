@@ -43,8 +43,14 @@
 
   function dibujar(caja, lista){
     var abierta = L && document.body.contains(L.caja) ? L.abierta : null;
-    L = {caja: caja, veh: {}, abierta: abierta};
-    L.panel = document.createElement('div'); L.panel.className = 'ln-panel'; caja.appendChild(L.panel);
+    L = {caja: caja, veh: {}, abierta: abierta, lateral: caja.classList.contains('mp-linea')};
+    L.panel = document.createElement('div'); L.panel.className = 'ln-panel'+(L.lateral ? ' ln-lateral' : ''); caja.appendChild(L.panel);
+    // En el mapa de la bodega el panel del área sale a la derecha, como las demás áreas (pedido del usuario, 1-dic-2026)
+    if(L.lateral){
+      L.velo = document.createElement('div'); L.velo.className = 'ln-velo'; L.velo.hidden = !abierta; caja.appendChild(L.velo);
+      L.velo.addEventListener('click', cerrar);
+      L.panel.setAttribute('role', 'dialog');
+    }
     L.panel.addEventListener('click', alClicPanel);
     var svg = el('svg', {viewBox: '-6 -37 232 102', class: 'linea', role: 'img', 'aria-label': 'Línea de producción'});
     caja.appendChild(svg); L.svg = svg;
@@ -220,13 +226,32 @@
   }
 
   // ---------------------------------------------------------------- Panel de arriba: los vehículos del área con sus pasos
-  function abrir(id){ L.abierta = (L.abierta===id ? null : id); dibujarLetreros(); pintarPanel(); }
+  function abrir(id){
+    if(L.lateral && L.abierta===id){ cerrar(); return; }
+    L.abierta = (L.abierta===id ? null : id); dibujarLetreros(); pintarPanel();
+    // "Atrás" del navegador cierra el panel lateral
+    if(L.lateral && L.abierta && !(history.state && history.state.lnPanel)) history.pushState(Object.assign({}, history.state, {lnPanel: true}), '');
+  }
+  function cerrar(){
+    if(!L || !L.abierta) return;
+    if(L.lateral && history.state && history.state.lnPanel){ history.back(); return; }
+    L.abierta = null; dibujarLetreros(); pintarPanel();
+  }
+  window.addEventListener('popstate', function(){
+    if(L && L.lateral && L.abierta && !(history.state && history.state.lnPanel) && document.body.contains(L.caja)){ L.abierta = null; dibujarLetreros(); pintarPanel(); }
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key!=='Escape' || !L || !L.lateral || !L.abierta || !document.body.contains(L.caja)) return;
+    if(document.documentElement.classList.contains('hoja-on')) return;
+    var insp = document.getElementById('insp'); if(insp && insp.classList.contains('on')) return;
+    cerrar();
+  });
   function alTerminar(id, msg){ H.prod.refrescarCuentas(); if(msg) H.avisar(msg); refrescar(); }
   function pintarPanel(){
     if(!L || !L.panel) return;
     var id = L.abierta, P = H.prod, escribe = H.puedeEscribir();
     // Sin área abierta no se muestra nada: la pista "Pica un área…" quitaba espacio (pedido del usuario, 26-nov-2026)
-    L.panel.hidden = !id;
+    L.panel.hidden = !id; if(L.velo) L.velo.hidden = !id;
     if(!id){ L.panel.innerHTML = ''; return; }
     var html = '<div class="ln-cab"><span class="ln-ico" style="background:'+COLOR[id]+'"></span><b>'+esc(nombreEtapa(id))+'</b>';
     var vs = L.lista.filter(function(h){ return h.etapa===id })
@@ -263,7 +288,7 @@
   function alClicPanel(ev){
     var b = ev.target.closest('[data-lp]'); if(!b) return;
     var a = b.dataset.lp, P = H.prod, h = L.lista.filter(function(x){ return x.id===+b.dataset.id })[0];
-    if(a==='cerrar'){ L.abierta = null; dibujarLetreros(); pintarPanel(); return; }
+    if(a==='cerrar'){ cerrar(); return; }
     if(a==='entrar'){ P.entrar(null, function(){ refrescar() }); return; }
     if(!h) return;
     if(a==='ficha'){ P.abrirFichaVeh(h.id); return; }
