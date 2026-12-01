@@ -214,7 +214,7 @@
     api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'inventario'}, T), -68.8, -4, 'Inventario', espera);
     // Camino de los materiales: Recibir -> Contenedores -> Inventario -> Armado
     flecha('M -50 '+(-13.2 - DT)+' V -6', '#9aa0aa', [-50, -6, 90]);
-    flecha('M -29 11 H 17', '#9aa0aa', [17, 11, 0]);
+    flecha('M -29 11 H 6', '#9aa0aa', [6, 11, 0]);
 
     // Pizarrón del plan de la semana, colgado en el muro de arriba (solo el título y el avance; al picarlo se abre el plan)
     var pl = (d.plan && d.plan.items) || [], hechos = pl.filter(function(x){ return x.armado }).length;
@@ -247,36 +247,38 @@
     api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'mostrador', transform: arriba}, T), 9.2, -44.2, 'Órdenes', (c.por_armar||0) + (c.esperando||0), pd.mostrador > 0);
     flecha('M 14 '+(-28.4 - DT)+' C 14 -14 9 -8 7.2 -3', '#e7698a', [7.2, -3, 105]);
 
-    // Herrería como su propia mini línea (1-dic-2026, pedido del usuario): dentro de la U, a la derecha, una banda chica
-    // que baja por Herrería, Forrado, Pintura y Para montar y entra a Montaje (que ya va después de Detallado y pintura),
-    // donde el conjunto se junta con su vehículo. Cada paso lleva sus conjuntos como cajitas de su color; todo abre Herrería.
+    // Herrería como su propia mini línea (1-dic-2026, pedido del usuario): horizontal, dentro de la U arriba a la derecha:
+    // H → F → P → ✓ (Para montar), con sus conjuntos como cajitas de su color, y la banda baja hasta Montaje (que va
+    // después de Detallado y pintura), donde el conjunto se junta con su vehículo. Todo abre la pantalla de Herrería.
     var COL_T = {herreria: '#6c7a91', forrado: '#9a6ee0', pintura: '#e7698a', listo: '#3f9f5d'};
-    var PASOS_T = [['herreria', 'Herrería'], ['forrado', 'Forrado'], ['pintura', 'Pintura'], ['listo', 'Para montar']];
-    var mo = api.montaje || {x: 140, y: 70}, XM = (api.XC || 215) - 17, y0 = 13, yVuelta = mo.y - 16, yN = yVuelta - 5;
-    var paso = (yN - y0) / (PASOS_T.length - 1);
-    var marco = zona('taller', F, XM - 39, y0 - 8, 54, yVuelta - y0 + 12, '#6c7a91', true);
+    var PASOS_T = [['herreria', 'H', 'Herrería'], ['forrado', 'F', 'Forrado'], ['pintura', 'P', 'Pintura'], ['listo', '✓', 'Para montar']];
+    var mo = api.montaje || {x: 148, y: 70}, mc = mo.caja || {x: mo.x - 20, y: mo.y - 18, w: 40, h: 18};
+    var hy = 19, xBaja = mc.x + mc.w - 8, xs = [206, 193, 180, 167];
+    var marco = zona('taller', F, 140, 5, 79, hy + 13, '#6c7a91', true);
     marco.querySelector('.fondo').setAttribute('fill-opacity', .05);
-    var xEntra = mo.x + 11;   // entra a Montaje por su orilla derecha, para no tapar su letrero
-    var BANDA_T = 'M '+XM+' '+(y0 - 5)+' V '+yVuelta+' H '+xEntra+' V '+(mo.y - 9);
+    var BANDA_T = 'M 214 '+hy+' H '+xBaja+' V '+(mc.y - .5);
     el('path', {d: BANDA_T, fill: 'none', stroke: '#1d4049', 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-opacity': .85}, F);
     el('path', {d: BANDA_T, class: 'ln-flujo'}, F);
     var porPaso = {}; d.taller.forEach(function(t){ (porPaso[t.etapa] = porPaso[t.etapa] || []).push(t) });
     PASOS_T.forEach(function(ps, k){
-      var y = y0 + k*paso, ts = porPaso[ps[0]] || [], col = COL_T[ps[0]];
-      var g = zona('taller', F, XM - 37, y - 4.5, 50, 9, col);
-      el('rect', {x: XM - 2.2, y: y - 3, width: 4.4, height: 6, rx: .6, fill: '#fff', stroke: col, 'stroke-width': .3}, g);
+      var x = xs[k], ts = porPaso[ps[0]] || [], col = COL_T[ps[0]];
+      var g = zona('taller', F, 0, 0, 0, 0);
+      el('title', {}, g).textContent = ps[2]+': '+ts.length;
+      el('rect', {x: x - 3.6, y: hy - 3.6, width: 7.2, height: 7.2, rx: 1.2, fill: 'var(--surface)', stroke: col, 'stroke-width': .5, filter: 'url(#mpSombraC)'}, g);
+      el('text', {class: 'mp-paso-t', x: x, y: hy + .1, fill: col}, g).textContent = ps[1];
       ts.slice(0, 3).forEach(function(t, m){
-        el('rect', {x: XM - 1.8 + m*4.6, y: y - 1.8, width: 3.6, height: 3.6, rx: .5, fill: col, stroke: '#fff', 'stroke-width': .25, filter: 'url(#mpSombraC)'}, g);
+        el('rect', {x: x - 4.2 + m*2.9, y: hy + 5, width: 2.4, height: 2.4, rx: .4, fill: col, filter: 'url(#mpSombraC)'}, g);
       });
-      api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'taller'}, T), XM - 35, y + 1.4, ps[1], ts.length, k===0 && pd.taller > 0);
+      if(ts.length > 3) el('text', {class: 'mp-chico', x: x + 5, y: hy + 7.1}, g).textContent = '+'+(ts.length - 3);
     });
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'taller'}, T), 142, 11.2, 'Herrería', d.taller.length, pd.taller > 0);
     // Si un conjunto ya está listo y su vehículo lo espera en Montaje, se ve la caja bajar por la mini línea hasta Montaje
-    var CAMINO = 'M '+XM+' '+yN+' V '+yVuelta+' H '+xEntra+' V '+(mo.y - 9);
+    var CAMINO = 'M '+xs[3]+' '+hy+' H '+xBaja+' V '+(mc.y - 1);
     var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     (porPaso.listo || []).filter(function(t){ return t.vehiculo && t.vehiculo.etapa==='montaje' }).slice(0, 3).forEach(function(t, k){
       var caja2 = el('g', {}, T);
       el('rect', {x: -1.8, y: -1.8, width: 3.6, height: 3.6, rx: .5, fill: '#3f9f5d', stroke: '#fff', 'stroke-width': .3, filter: 'url(#mpSombraC)'}, caja2);
-      if(quieto) caja2.setAttribute('transform', 'translate('+xEntra+' '+(mo.y - 11)+')');
+      if(quieto) caja2.setAttribute('transform', 'translate('+xBaja+' '+(mc.y - 3)+')');
       else el('animateMotion', {dur: '2.8s', begin: (k*0.9)+'s', repeatCount: 'indefinite', path: CAMINO}, caja2);
     });
 

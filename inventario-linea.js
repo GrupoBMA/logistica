@@ -21,12 +21,25 @@
   // B: dónde va la banda de abajo. En el mapa crece para llenar la pantalla a lo alto (1-dic-2026); en Producción es 46.
   // XC: la vuelta de la U. Montaje (1-dic-2026) es un desvío de la banda de abajo hacia adentro de la U: sube junto a
   // Detallado (DX1), cruza arriba en DY0 y baja antes de Revisión final (DX2).
-  var B = 46, XC = 178, DX1 = 146, DX2 = 116, DY0 = 24;
+  // RX1/RX2/RY: el desvío de Reparación (sale después de Revisión). En el mapa (1-dic-2026, pedido del usuario) cada
+  // estación es un recuadro grande pegado a la banda, sin espacio de sobra, con sus vehículos acomodados en rejilla:
+  // los de arriba van abajo de la banda y los de abajo arriba de ella. H1/H2: alto de esos recuadros; MAPA: si es el mapa.
+  var B = 46, XC = 178, DX1 = 146, DX2 = 116, DY0 = 24, RX1 = 106, RX2 = 138, RY = -17, H1 = 26, H2 = 26, H3 = 15, MAPA = false;
   function ponerAlto(b, mapa){
-    B = b; XC = mapa ? 215 : 178;
+    B = b; MAPA = !!mapa;
+    if(mapa){
+      XC = 222; RX1 = 146; RX2 = 178; RY = -20;
+      POS.armado[0] = 38; POS.revision[0] = 104; POS.reparacion[0] = 162; POS.reparacion[1] = RY;
+      POS.detallado[0] = 194; POS.revision_final[0] = 97; POS.listo[0] = 36;
+      DX1 = 170; DX2 = 126; DY0 = B - 22;
+      H1 = H2 = Math.max(28, Math.min(50, Math.round((B - 24) / 2))); H3 = 18;
+    } else {
+      XC = 178; RX1 = 106; RX2 = 138; RY = -17;
+      POS.armado[0] = 32; POS.revision[0] = 80; POS.reparacion[0] = 122; POS.reparacion[1] = RY;
+      POS.detallado[0] = 162; POS.revision_final[0] = 100; POS.listo[0] = 50;
+      DX1 = 146; DX2 = 116; DY0 = B - 22; H1 = H2 = 26; H3 = 15;
+    }
     POS.detallado[1] = POS.revision_final[1] = POS.listo[1] = B;
-    POS.detallado[0] = mapa ? 185 : 162; POS.revision_final[0] = 100; POS.listo[0] = mapa ? 30 : 50;
-    DX1 = POS.detallado[0] - 16; DX2 = POS.revision_final[0] + 16; DY0 = B - (mapa ? 26 : 22);
     POS.montaje[0] = (DX1 + DX2) / 2; POS.montaje[1] = DY0;
   }
   var COLOR = {armado:'#f08a4b', revision:'#26a889', reparacion:'#e5533d', montaje:'#6c7a91',
@@ -35,8 +48,8 @@
   function ruta(a, b){
     var R = {
       'armado>revision': [p('armado'), p('revision')],
-      'revision>reparacion': [p('revision'), [106,0], [106,-17], p('reparacion')],
-      'reparacion>detallado': [p('reparacion'), [138,-17], [138,0], [XC,0], [XC,B], p('detallado')],
+      'revision>reparacion': [p('revision'), [RX1,0], [RX1,RY], p('reparacion')],
+      'reparacion>detallado': [p('reparacion'), [RX2,RY], [RX2,0], [XC,0], [XC,B], p('detallado')],
       'revision>detallado': [p('revision'), [XC,0], [XC,B], p('detallado')],
       'detallado>montaje': [p('detallado'), [DX1,B], [DX1,DY0], p('montaje')],
       'montaje>revision_final': [p('montaje'), [DX2,DY0], [DX2,B], p('revision_final')],
@@ -109,7 +122,7 @@
         'stroke-dasharray': POS[id][2]==='desvio' || POS[id][2]==='lateral' ? '1 .7' : 'none'}, g);
     });
     // En el mapa la banda de regreso sigue hasta la puerta de salida, a la izquierda
-    var U = L.mapa ? 'M 6 0 H '+XC+' V '+B+' H -86' : 'M 6 0 H 178 V 46 H 4', RAMA = 'M '+DX1+' '+B+' V '+DY0+' H '+DX2+' V '+B, LADO = 'M 106 0 V -17 H 138 V 0';
+    var U = L.mapa ? 'M 6 0 H '+XC+' V '+B+' H -86' : 'M 6 0 H 178 V 46 H 4', RAMA = 'M '+DX1+' '+B+' V '+DY0+' H '+DX2+' V '+B, LADO = 'M '+RX1+' 0 V '+RY+' H '+RX2+' V 0';
     // Desvío de Reparación (más delgado, por fuera de la U)
     el('path', {d: LADO, fill: 'none', stroke: '#2c5f6c', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-opacity': .7, filter: 'url(#lnSombra)'}, banda);
     el('path', {class: 'ln-flujo', d: LADO}, banda);
@@ -132,13 +145,21 @@
       var v = ev.target.closest('[data-veh]'); if(v){ abrir(L.veh[v.dataset.veh].etapa); return; }
     });
     cargar(lista, false);
-    if(L.mapa) L.mapa({fondo: L.fondo, encima: L.encima, el: el, letrero: letrero, svg: svg, T: T, B: B, XC: XC, montaje: {x: POS.montaje[0], y: POS.montaje[1], x1: DX1, x2: DX2}});
+    if(L.mapa) L.mapa({fondo: L.fondo, encima: L.encima, el: el, letrero: letrero, svg: svg, T: T, B: B, XC: XC, H1: H1, montaje: {x: POS.montaje[0], y: POS.montaje[1], x1: DX1, x2: DX2, caja: cajaArea('montaje')}});
     if(!corriendo) arrancar();
     if(document.fonts) document.fonts.ready.then(function(){ if(L) dibujarLetreros(); });
   }
 
+  var ANCHO_MAPA = {armado: 60, revision: 60, reparacion: 40, montaje: 40, detallado: 40, revision_final: 54, listo: 56};
   function cajaArea(id){
     var x = POS[id][0], y = POS[id][1], lado = POS[id][2];
+    if(MAPA){
+      var w = ANCHO_MAPA[id];
+      if(lado==='arriba') return {x: x-w/2, y: 0, w: w, h: H1};
+      if(lado==='abajo') return {x: x-w/2, y: B-H2, w: w, h: H2};
+      if(lado==='lateral') return {x: x-w/2, y: RY-22, w: w, h: 22};
+      return {x: x-w/2, y: DY0-H3, w: w, h: H3};
+    }
     if(lado==='arriba') return {x: x-13, y: y-9, w: 26, h: 26};
     if(lado==='abajo') return {x: x-11.5, y: y-17, w: 23, h: 26};
     if(lado==='lateral') return {x: x-14, y: y-14, w: 28, h: 19};
@@ -146,6 +167,14 @@
   }
   function lugares(id){
     var x = POS[id][0], y = POS[id][1], lado = POS[id][2], res = [];
+    if(MAPA){
+      // Rejilla dentro del recuadro, del lado contrario a la banda (los vehículos van 1.6 veces más grandes)
+      var c = cajaArea(id), dx = 10.5, dy = 6.6, cols = Math.max(1, Math.floor((c.w - 3) / dx)), filas = Math.max(1, Math.floor((c.h - 6) / dy));
+      var x0 = c.x + (c.w - (cols - 1) * dx) / 2, abajo = lado==='abajo' || lado==='lateral' || lado==='desvio';
+      for(var f = 0; f < filas; f++) for(var k = 0; k < cols; k++)
+        res.push([x0 + k*dx, abajo ? c.y + c.h - 6 - f*dy : c.y + 6 + f*dy]);
+      return res;
+    }
     if(lado==='arriba') [7.5, 13.5].forEach(function(fy){ [-7, 0, 7].forEach(function(fx){ res.push([x+fx, y+fy]) }) });
     else if(lado==='abajo') [-7.5, -13.5].forEach(function(fy){ [-6.5, 0, 6.5].forEach(function(fx){ res.push([x+fx, y+fy]) }) });
     else if(lado==='lateral') [-7, 0, 7].forEach(function(fx){ res.push([x+fx, y-8]) });
@@ -153,6 +182,7 @@
     return res;
   }
   var GIRO = {arriba: 0, abajo: 180, desvio: 180, lateral: 0};
+  function cupo(id, n){ var c = lugares(id).length; return MAPA && n > c ? c - 1 : c }
   function atender(h){ return h.faltantes || h.no_paso }
   var DIAS_LARGO = 5;   // desde cuántos días en el mismo paso lleva aro amarillo (1-dic-2026; se puede cambiar)
   function muchosDias(h){ return h.etapa!=='listo' && h.etapa_desde && (Date.now() - new Date(h.etapa_desde).getTime())/864e5 >= DIAS_LARGO }
@@ -198,7 +228,8 @@
       var vs = Object.keys(L.veh).map(function(k){ return L.veh[k] }).filter(function(v){ return v.etapa===id && !v.borrar })
         .sort(function(a, b){ return (atender(b.h)?1:0) - (atender(a.h)?1:0) || String(a.h.etapa_desde).localeCompare(String(b.h.etapa_desde)) });
       vs.forEach(function(v, i){
-        v.g.style.display = i < ls.length ? '' : 'none';
+        // En el mapa, si no caben, el último lugar es para el "+N" (1-dic-2026)
+        v.g.style.display = i < cupo(id, vs.length) ? '' : 'none';
         if(v.anim) return;   // al llegar a su estación se acomoda en su lugar
         var dest = ls[i % ls.length];
         if(animar) v.ir = [dest.slice()];
@@ -215,7 +246,7 @@
     el('circle', {class: 'ln-aro', r: 3.3, fill: 'none', stroke: '#e5533d', 'stroke-width': .4, 'stroke-dasharray': '1 .6', opacity: 0}, g);
     return g;
   }
-  function poner(v){ v.g.setAttribute('transform', 'translate('+v.x+' '+v.y+') rotate('+v.r+')') }
+  function poner(v){ v.g.setAttribute('transform', 'translate('+v.x+' '+v.y+') rotate('+v.r+')'+(MAPA ? ' scale(1.6)' : '')) }
   function arrancar(){
     corriendo = true;
     var antes = performance.now();
@@ -251,19 +282,21 @@
       else if(np){ rojos = np; txtRojo = np + (np>1 ? ' no pasaron' : ' no pasó'); }
       var rama = lado==='desvio', lat = lado==='lateral';
       var x0 = c.x + 1.2, y0 = lat ? c.y - 1.5 : lado==='abajo' ? c.y + c.h + 3.2*S : c.y - 2;
-      var cx = letrero(g, x0, y0, H.prod.etapa(id).corto || nombreEtapa(id), n);
+      if(MAPA) y0 = lado==='arriba' ? -3.6 : lado==='abajo' ? B + 6.4 : c.y - 1.6;
+      var cx = letrero(g, x0, y0, MAPA && id!=='montaje' ? nombreEtapa(id) : (H.prod.etapa(id).corto || nombreEtapa(id)), n, false, MAPA ? id : null);
       if(rojos){
         // Abajo no cabe a un lado (se encima con el de junto): va en un segundo renglón
         var w = (txtRojo.length * .78 + 1.6)*S, rx = lado==='abajo' ? x0 : cx + 2.6*S, ry = lado==='abajo' ? y0 + 1.6*S : y0 - 2.35*S;
         el('rect', {x: rx, y: ry, width: w, height: 3*S, rx: 1.5*S, fill: '#e5533d'}, g);
         el('text', {class: 'ln-falta', x: rx + w/2, y: ry + 1.5*S}, g).textContent = txtRojo;
       }
-      var sub = lat ? 'no pasaron la revisión' : rama ? 'solo especiales' : id==='revision' ? 'mecánica y activación' : '';
+      var sub = MAPA ? '' : lat ? 'no pasaron la revisión' : rama ? 'solo especiales' : id==='revision' ? 'mecánica y activación' : '';
       if(sub) el('text', {class: 'ln-sub', x: x0, y: y0+2.1*S}, g).textContent = sub;
       // Si hay más vehículos de los que caben dibujados, "+N" en la esquina del área
-      var ocultos = n - lugares(id).length;
+      var ocultos = n - cupo(id, n);
       if(ocultos > 0){
         var tx = '+'+ocultos, ww = (tx.length * 1.2 + 2)*S, bx = c.x + c.w - ww - .8, by = lado==='abajo' ? c.y + .8 : c.y + c.h - 3.8*S;
+        if(MAPA){ var ul = lugares(id), lu = ul[ul.length - 1]; bx = lu[0] - ww/2; by = lu[1] - 1.5*S; }
         el('rect', {x: bx, y: by, width: ww, height: 3*S, rx: 1.5*S, class: 'ln-mas'}, g);
         el('text', {class: 'ln-mas-t', x: bx + ww/2, y: by + 1.5*S}, g).textContent = tx;
       }
@@ -271,8 +304,17 @@
     L.svg.querySelectorAll('.ln-area').forEach(function(a){ a.classList.toggle('sel', a.dataset.ln===L.abierta) });
   }
   // Nombre del área y su conteo en una bolita; con alerta, un "!" amarillo que salta (lo usa también el mapa). Regresa el centro de la bolita.
-  function letrero(g, x0, y0, nombre, n, alerta){
-    var S = L.S, t = el('text', {class: 'ln-nombre', x: x0, y: y0}, g); t.textContent = nombre;
+  function letrero(g, x0, y0, nombre, n, alerta, ico){
+    var S = L.S;
+    if(ico && ICO_ETAPA[ico]){
+      // Ícono del proceso antes del nombre (1-dic-2026, pedido del usuario), en un circulito de su color
+      var t0 = 3.4*S;
+      el('circle', {cx: x0 + t0/2, cy: y0 - t0/2 + .3, r: t0/2 + .9, fill: COLOR[ico], 'fill-opacity': .16}, g);
+      var sv = el('svg', {x: x0, y: y0 - t0 + .3, width: t0, height: t0, viewBox: '0 0 24 24', fill: 'none', stroke: COLOR[ico], 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
+      sv.innerHTML = ICO_ETAPA[ico];
+      x0 += t0 + 2.2;
+    }
+    var t = el('text', {class: 'ln-nombre', x: x0, y: y0}, g); t.textContent = nombre;
     var cx = x0 + t.getComputedTextLength() + 2.2*S;
     if(n==null) return cx;
     el('rect', {x: cx-1.7*S, y: y0-2.35*S, width: 3.4*S, height: 3*S, rx: 1.5*S, class: n ? 'ln-pill' : 'ln-pill cero'}, g);
