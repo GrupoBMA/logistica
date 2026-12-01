@@ -717,7 +717,8 @@
     if(s) s.classList.remove('on');
     FICHA = null;
   }
-  function abrirFichaVeh(id){
+  // sinPaso: abierta desde el panel de la línea, que ya tiene el botón del paso (pedido del usuario, 1-dic-2026)
+  function abrirFichaVeh(id, sinPaso){
     var insp = document.getElementById('insp'); if(!insp) return;
     H.rpc('inv_vehiculo', {p_id: id}).then(function(f){
       var h = f.vehiculo, v = f.venta; FICHA = h;
@@ -747,7 +748,7 @@
         var t = textoPaso(h);
         // Importados del Drive: el Excel no tenía mecánica y activación, así que queda pendiente hasta que la marquen
         if(h.mecanica_pendiente) html += '<p class="falta-txt" style="margin:0 0 8px">Pendiente de mecánica y activación</p>';
-        html += '<div class="ficha-acciones">'+(t ? '<button type="button" class="btn prin" data-fv="paso">'+esc(t)+'</button>' : '')+
+        html += '<div class="ficha-acciones">'+(t && !sinPaso ? '<button type="button" class="btn prin" data-fv="paso">'+esc(t)+'</button>' : '')+
           (h.mecanica_pendiente ? '<button type="button" class="btn" data-fv="mecanica">✓ Ya se hizo mecánica y activación</button>' : '')+
           (h.etapa==='revision_final' && !h.faltantes ? '<button type="button" class="btn" data-fv="nopasa">No pasa</button>' : '')+
           '<button type="button" class="btn-link" data-fv="regresar">↩ Regresar a '+esc(ant ? ant.nombre : 'En espera de armado')+'</button></div>';
