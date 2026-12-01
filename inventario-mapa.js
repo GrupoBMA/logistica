@@ -40,17 +40,19 @@
       var velo = document.createElement('div'); velo.className = 'inv-velo'; inv.insertBefore(velo, main);
       velo.addEventListener('click', cerrarPanel);
       panel = document.createElement('div'); panel.className = 'inv-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Pantalla abierta sobre el mapa');
-      panel.innerHTML = '<div class="mp-cab"><div class="mp-pest" role="tablist"></div><button type="button" class="mp-x" aria-label="Regresar al mapa">✕</button></div>';
+      panel.innerHTML = '<div class="mp-cab"><div class="mp-pest" role="tablist"></div><div class="mp-acc"></div><button type="button" class="mp-x" aria-label="Regresar al mapa">✕</button><div class="mp-res"></div></div>';
       inv.insertBefore(panel, main); panel.appendChild(main);
       q('.mp-x', panel).addEventListener('click', cerrarPanel);
-      panel.addEventListener('click', function(e){ var t = e.target.closest('[data-mp-sec]'); if(t) H.ir(t.dataset.mpSec); });
+      panel.addEventListener('click', function(e){
+        var a = e.target.closest('[data-mp-acc]'); if(a){ accion(ACC[+a.dataset.mpAcc]); return; }
+        var t = e.target.closest('[data-mp-sec]'); if(t) H.ir(t.dataset.mpSec);
+      });
     }
     return {inv: inv, mapa: mapa, panel: panel, main: main};
   }
 
   // Al cambiar de pantalla: el mapa se queda abajo y la pantalla se abre encima, o todo vuelve a la normalidad
   H.alIr.push(function(id, antes){
-    if(id!=='mapa') cerrarTarjeta();
     var p = partes(); if(!p) return;
     if(id==='mapa') M.sobre = cabe();
     var encima = M.sobre && id!=='mapa' && cabe();
@@ -97,6 +99,7 @@
       var n = H.CUENTA[x.id];
       return '<button type="button" role="tab" aria-selected="'+(x.id===id)+'" data-mp-sec="'+x.id+'">'+esc(x.nombre)+(n ? ' <i>'+n+'</i>' : '')+'</button>';
     }).join('') : '<b class="mp-tit">'+esc(s ? s.nombre : '')+'</b>';
+    resumen(id);
   }
 
   // ---------------------------------------------------------------- Dibujo
@@ -116,7 +119,6 @@
       if(E.seccion!=='mapa') return;
       M.datos = {cont: r[0].filter(function(c){ return c.estado==='recibido' }), inv: r[1], prod: r[2], ventas: r[3], plan: r[4], taller: r[5]};
       dibujar(p.mapa);
-      if(ABIERTA){ var a = ABIERTA; ABIERTA = null; tarjeta(a); }
     }).catch(function(err){ p.mapa.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   };
   function medir(){
@@ -269,12 +271,18 @@
     piz.addEventListener('click', function(){ H.ir('plan') });
     q('.mp-linea', caja).appendChild(piz);
   }
-  function abrirZona(id){ tarjeta(id) }
+  function abrirZona(id){
+    var sec = ZONAS[id].sec;
+    if(sec==='recibir' && !H.puedeEscribir()) sec = 'contenedores';
+    // Órdenes abre primero Nueva orden (pedido del usuario, 30-nov-2026)
+    if(sec==='ventas' && H.puedeEscribir()) sec = 'venta';
+    H.ir(sec);
+  }
 
-  // ---------------------------------------------------------------- Tarjeta de área (30-nov-2026, pedido del usuario)
-  // Como en los juegos de granja: al picar un área sale su tarjeta con QUÉ HAY (renglones con su conteo; picar uno abre
-  // esa lista) y QUÉ PUEDES HACER (uno o dos botones grandes con verbo). "Meter a producción" sale en Órdenes y en la
-  // línea, para que no importe por dónde entren.
+  // ---------------------------------------------------------------- Resumen del área en el panel (1-dic-2026, pedido del usuario)
+  // El 30-nov el área abría una tarjeta flotante con renglones y botones; al usuario le gustó más el panel lateral.
+  // Mezcla: el panel se abre directo en su pantalla y arriba lleva QUÉ HAY como casillas chicas (color, número y nombre;
+  // picar una abre esa lista) y la acción principal como un solo botón junto a las pestañas.
   var COL_T = {herreria: '#6c7a91', forrado: '#9a6ee0', pintura: '#e7698a', listo: '#3f9f5d'};
   function pendientes(d){
     var porId = {}, ventas = d.ventas;
@@ -324,45 +332,31 @@
     }
     return {titulo: ZONAS[id].nombre==='Taller' ? 'Taller de aditamentos' : ZONAS[id].nombre==='Recibir' ? 'Recibir contenedor' : ZONAS[id].nombre, sub: sub, filas: filas, acc: acc};
   }
-  var ABIERTA = null, ACC = [];
-  function tarjeta(id){
-    var bod = E.raiz && q('.mp-bodega', E.raiz); if(!bod || !M.datos) return;
-    var t = q('.mp-tarjeta', bod);
-    if(ABIERTA===id && t){ cerrarTarjeta(); return; }
-    ABIERTA = id;
-    var z = infoZona(id); ACC = z.acc.concat(z.filas);
-    if(!t){ t = document.createElement('div'); t.className = 'mp-tarjeta'; t.setAttribute('role', 'dialog'); bod.appendChild(t); t.addEventListener('click', clicTarjeta); }
-    t.style.top = (q('.mp-arriba', bod).offsetHeight + 8)+'px';
-    t.innerHTML = '<div class="mt-cab"><b>'+esc(z.titulo)+'</b><button type="button" class="mt-x" data-mt="cerrar" aria-label="Cerrar">✕</button></div>'+
-      (z.sub ? '<small class="mt-sub">'+esc(z.sub)+'</small>' : '')+
-      (z.filas.length ? '<div class="mt-filas">'+z.filas.map(function(f, i){
-        return '<button type="button" class="mt-fila'+(f.verde && f.n ? ' verde' : '')+'" data-mt="'+(z.acc.length + i)+'"><span class="mt-pt" style="background:'+f.color+'"></span>'+
-          '<span class="mt-nom">'+esc(f.nombre)+'</span><b>'+esc(String(f.n))+'</b></button>';
-      }).join('')+'</div>' : '')+
-      '<div class="mt-acc">'+z.acc.map(function(a, i){ return '<button type="button" class="btn'+(a.sec2 ? '' : ' prin')+'" data-mt="'+i+'">'+esc(a.txt)+'</button>' }).join('')+'</div>';
-    marcarSel();
+  var ZONA_DE = {recibir: 'contenedores', contenedores: 'contenedores', vehiculos: 'inventario', piezas: 'inventario', venta: 'mostrador', ventas: 'mostrador', taller: 'taller'};
+  var ACC = [];
+  function resumen(sec){
+    var p = partes(), res = q('.mp-res', p.panel), ac = q('.mp-acc', p.panel);
+    var zona = ZONA_DE[sec], z = zona && M.datos ? infoZona(zona) : null;
+    ACC = [];
+    // Acción principal: solo lo que ni las pestañas ni la pantalla hacen (meter a producción, revisar el contenedor)
+    var prin = z ? z.acc.filter(function(a){ return a.entrar || a.revisar })[0] : null;
+    if(prin){ ACC.push(prin); ac.innerHTML = '<button type="button" class="btn prin" data-mp-acc="0">'+esc(prin.txt)+'</button>'; }
+    else ac.innerHTML = '';
+    var filas = z && sec!=='recibir' ? z.filas : [];
+    res.innerHTML = filas.map(function(f){
+      var i = ACC.push(f) - 1, cero = !+f.n;
+      return '<button type="button" class="mp-cas'+(cero ? ' cero' : '')+'" data-mp-acc="'+i+'"><b>'+esc(String(f.n))+'</b>'+
+        '<span><i style="background:'+f.color+'"></i>'+esc(f.nombre)+'</span></button>';
+    }).join('');
+    res.hidden = !filas.length;
   }
-  function cerrarTarjeta(){ ABIERTA = null; var t = E.raiz && q('.mp-tarjeta', E.raiz); if(t) t.remove(); marcarSel(); }
-  function marcarSel(){
-    if(!E.raiz) return;
-    Array.prototype.forEach.call(E.raiz.querySelectorAll('.mapa-svg .mp-zona'), function(g){ g.classList.toggle('sel', g.dataset.zona===ABIERTA) });
-  }
-  function clicTarjeta(e){
-    var b = e.target.closest('[data-mt]'); if(!b) return;
-    if(b.dataset.mt==='cerrar'){ cerrarTarjeta(); return; }
-    var a = ACC[+b.dataset.mt]; if(!a) return;
-    cerrarTarjeta();
+  function accion(a){
+    if(!a) return;
     if(a.revisar){ H.revisarAlAbrir = a.revisar; H.ir('contenedores'); return; }
     if(a.entrar){ if(H.prod) H.prod.entrar(null, function(){ H.ir('mapa') }); return; }
     if(a.nuevo) H.tallerNuevo = true;
-    H.ir(a.sec);
+    if(a.sec) H.ir(a.sec);
   }
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && ABIERTA && !document.documentElement.classList.contains('hoja-on')) cerrarTarjeta(); });
-  document.addEventListener('click', function(e){
-    if(!ABIERTA || !E.raiz) return;
-    if(e.target.closest('.mp-tarjeta') || e.target.closest('.mp-zona') || e.target.closest('.mp-camion') || e.target.closest('.hoja')) return;
-    cerrarTarjeta();
-  });
   function motocarro(x, y, color, padre, giro){
     var g = el('g', {filter: 'url(#mpSombraC)', transform: 'translate('+x+' '+y+') rotate('+(giro||0)+')'}, padre);
     el('rect', {x: -2.5, y: -1.2, width: 5, height: 2.4, rx: .5, fill: '#3a3a3d'}, g);
