@@ -671,11 +671,11 @@ svg.linea{display:block;width:100%;height:auto}
 .inv.con-mapa .inv-mapa:has(.mp-todo){padding:10px}
 .mp-bodega.mp-todo{border:0;border-radius:0;background:transparent}
 .mp-todo .mp-linea{padding:0}
-svg.linea.en-mapa .ln-nombre{font-size:3.1px}
+svg.linea.en-mapa .ln-nombre{font-size:4.1px}
 svg.linea.en-mapa .ln-sub{font-size:2px}
-svg.linea.en-mapa .ln-cuenta{font-size:2.55px}
-svg.linea.en-mapa .ln-falta{font-size:2px}
-svg.linea.en-mapa .ln-mas-t{font-size:2.3px}
+svg.linea.en-mapa .ln-cuenta{font-size:3.3px}
+svg.linea.en-mapa .ln-falta{font-size:2.6px}
+svg.linea.en-mapa .ln-mas-t{font-size:2.9px}
 svg.linea.en-mapa .mp-chico{font-size:2.4px}
 svg.linea.en-mapa .mp-num{font-size:2.1px}
 .mp-tapete{font-size:2.6px;font-weight:700;fill:#8a6414;text-anchor:middle;dominant-baseline:central;letter-spacing:.05em}

@@ -93,12 +93,14 @@
     // En el mapa se mide la caja: lo que sobra a lo alto se reparte entre arriba (T) y la U (DY)
     var T = 0, DY = 0;
     if(opc && opc.mapa){
-      var r = caja.getBoundingClientRect(), extra = r.width ? Math.min(170, Math.max(0, 336 * r.height / r.width - 132)) : 0;
-      T = Math.round(extra * .4); DY = Math.round(extra * .6);
+      // Desde el 1-dic-2026 la banda de arriba va pegada al muro (pedido del usuario: Reparación casi toca el borde de arriba),
+      // así que todo lo que sobra a lo alto se lo lleva la U
+      var r = caja.getBoundingClientRect(), extra = r.width ? Math.min(200, Math.max(0, 336 * r.height / r.width - 116)) : 0;
+      T = 0; DY = Math.round(extra);
       DY = Math.max(DY, 48);   // en el mapa la U necesita alto para Montaje y la mini línea de Herrería
     }
     ponerAlto(46 + DY, !!(opc && opc.mapa));
-    L = {caja: caja, veh: {}, abierta: abierta, mapa: opc && opc.mapa, S: opc && opc.mapa ? 1.35 : 1, T: T, B: B, lateral: caja.classList.contains('mp-linea') || (window.innerWidth >= 900 && !caja.closest('.sobre-mapa'))};
+    L = {caja: caja, veh: {}, abierta: abierta, mapa: opc && opc.mapa, S: opc && opc.mapa ? 1.75 : 1, T: T, B: B, lateral: caja.classList.contains('mp-linea') || (window.innerWidth >= 900 && !caja.closest('.sobre-mapa'))};
     L.panel = document.createElement('div'); L.panel.className = 'ln-panel'+(L.lateral ? ' ln-lateral' : ''); caja.appendChild(L.panel);
     // En computadora el panel del área sale a la derecha, como las demás áreas del mapa (pedido del usuario, 1-dic-2026);
     // en tableta y celular sigue arriba de la línea. Si la pantalla ya está encima del mapa, también se queda arriba.
@@ -108,7 +110,7 @@
       L.panel.setAttribute('role', 'dialog');
     }
     L.panel.addEventListener('click', alClicPanel);
-    var svg = el('svg', {viewBox: L.mapa ? '-92 '+(-67 - T)+' 336 '+(132 + T + DY) : '-6 -37 232 102', class: 'linea'+(L.mapa ? ' en-mapa' : ''), role: 'img', 'aria-label': L.mapa ? 'Mapa de la bodega' : 'Línea de producción'});
+    var svg = el('svg', {viewBox: L.mapa ? '-92 -51 336 '+(116 + DY) : '-6 -37 232 102', class: 'linea'+(L.mapa ? ' en-mapa' : ''), role: 'img', 'aria-label': L.mapa ? 'Mapa de la bodega' : 'Línea de producción'});
     caja.appendChild(svg); L.svg = svg;
     el('defs', {}, svg).innerHTML = '<filter id="lnSombra" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy=".35" stdDeviation=".45" flood-color="#000" flood-opacity=".14"/></filter>'+
       '<filter id="lnSombraVeh" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy=".25" stdDeviation=".25" flood-color="#000" flood-opacity=".25"/></filter>';
@@ -120,7 +122,7 @@
       var c = cajaArea(id), g = el('g', {class: 'ln-area', 'data-ln': id}, L.areas);
       el('rect', {class: 'fondo', x: c.x, y: c.y, width: c.w, height: c.h, rx: 2.2, fill: COLOR[id], 'fill-opacity': .13}, g);
       el('rect', {class: 'orilla', x: c.x, y: c.y, width: c.w, height: c.h, rx: 2.2, fill: 'none', stroke: COLOR[id], 'stroke-opacity': .45, 'stroke-width': .25,
-        'stroke-dasharray': POS[id][2]==='desvio' || POS[id][2]==='lateral' ? '1 .7' : 'none'}, g);
+        'stroke-dasharray': !MAPA && (POS[id][2]==='desvio' || POS[id][2]==='lateral') ? '1 .7' : 'none'}, g);
     });
     // En el mapa la banda de regreso sigue hasta la puerta de salida, a la izquierda
     var U = L.mapa ? 'M '+X0+' 0 H '+XC+' V '+B+' H -86' : 'M 6 0 H 178 V 46 H 4', RAMA = 'M '+DX1+' '+B+' V '+DY0+' H '+DX2+' V '+B, LADO = 'M '+RX1+' 0 V '+RY+' H '+RX2+' V 0';
@@ -283,7 +285,7 @@
       else if(np){ rojos = np; txtRojo = np + (np>1 ? ' no pasaron' : ' no pasó'); }
       var rama = lado==='desvio', lat = lado==='lateral';
       var x0 = c.x + 1.2, y0 = lat ? c.y - 1.5 : lado==='abajo' ? c.y + c.h + 3.2*S : c.y - 2;
-      if(MAPA) y0 = lado==='arriba' ? -3.6 : lado==='abajo' ? B + 6.4 : c.y - 1.6;
+      if(MAPA) y0 = lado==='arriba' ? -4.4 : lado==='abajo' ? B + 7.6 : c.y - 1.8;
       var cx = letrero(g, x0, y0, MAPA && id!=='montaje' ? nombreEtapa(id) : (H.prod.etapa(id).corto || nombreEtapa(id)), n, false, MAPA ? id : null);
       if(rojos){
         // Abajo no cabe a un lado (se encima con el de junto): va en un segundo renglón
@@ -309,7 +311,7 @@
     var S = L.S;
     if(ico && ICO_ETAPA[ico]){
       // Ícono del proceso antes del nombre (1-dic-2026, pedido del usuario), en un circulito de su color
-      var t0 = 3.4*S;
+      var t0 = 3.6*S;
       el('circle', {cx: x0 + t0/2, cy: y0 - t0/2 + .3, r: t0/2 + .9, fill: COLOR[ico], 'fill-opacity': .16}, g);
       var sv = el('svg', {x: x0, y: y0 - t0 + .3, width: t0, height: t0, viewBox: '0 0 24 24', fill: 'none', stroke: COLOR[ico], 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
       sv.innerHTML = ICO_ETAPA[ico];

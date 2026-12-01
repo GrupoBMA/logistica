@@ -149,14 +149,15 @@
   function alrededor(api, d){
     var F = api.fondo, T = api.encima, svg = api.svg, escribe = H.puedeEscribir(), pd = pendientes(d);
     // Lo de arriba sube DT y lo de abajo baja hasta B para llenar la pantalla a lo alto (1-dic-2026)
-    var DT = api.T || 0, B = api.B || 46, arriba = 'translate(0 '+(-DT)+')';
+    // Desde el 1-dic-2026 la banda de arriba va pegada al muro: lo de arriba baja 16 (el muro queda en -49)
+    var DT = -16, B = api.B || 46, arriba = 'translate(0 '+(-DT)+')';
     var defs = svg.querySelector('defs');
     defs.insertAdjacentHTML('beforeend', '<filter id="mpSombraC" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy=".25" stdDeviation=".25" flood-color="#000" flood-opacity=".28"/></filter>');
     var zona = function(id, padre, x, y, w, h, color, punteada){
       var g = el('g', {class: 'mp-zona', 'data-zona': id, tabindex: 0, role: 'button', 'aria-label': ZONAS[id] ? ZONAS[id].nombre : id}, padre);
       if(color){
         el('rect', {class: 'fondo', x: x, y: y, width: w, height: h, rx: 2.2, fill: color, 'fill-opacity': .12}, g);
-        el('rect', {class: 'orilla', x: x, y: y, width: w, height: h, rx: 2.2, fill: 'none', stroke: color, 'stroke-opacity': .5, 'stroke-width': .3, 'stroke-dasharray': punteada ? '1 .7' : 'none'}, g);
+        el('rect', {class: 'orilla', x: x, y: y, width: w, height: h, rx: 2.2, fill: 'none', stroke: color, 'stroke-opacity': .5, 'stroke-width': .3}, g);   // sin punteado (pedido del usuario, 1-dic-2026)
       }
       return g;
     };
@@ -184,39 +185,34 @@
     if(escribe){
       var gr = zona('recibir', F, 0, 0, 0, 0); gr.setAttribute('transform', 'translate(0 '+(-DT - 18)+')');
       el('rect', {x: -78.6, y: -32.5, width: 6.4, height: 23, rx: 1, fill: '#f5d27a', stroke: '#e0a92c', 'stroke-width': .4, filter: 'url(#mpSombraC)'}, gr);
-      el('rect', {x: -77.7, y: -31.6, width: 4.6, height: 21.2, rx: .6, fill: 'none', stroke: '#e0a92c', 'stroke-width': .25, 'stroke-dasharray': '.7 .6'}, gr);
       el('text', {class: 'mp-tapete', x: -75.4, y: -21, transform: 'rotate(-90 -75.4 -21)'}, gr).textContent = 'Recibir';
     }
 
     // Arriba, de izquierda a derecha (como el dibujo del usuario, 1-dic-2026): Contenedores por contar, Inventario (solo
     // piezas), el tablón de Órdenes y el pizarrón del Plan de armado colgados en el muro, y abajo de ellos el escritorio
     // con la computadora de Control (el inventario de vehículos). La línea va abajo de todo esto, a lo ancho.
-    var gc = zona('contenedores', F, -66, -52, 42, 28, '#4b63d6'); gc.setAttribute('transform', arriba);
+    var gc = zona('contenedores', F, -66, -52, 42, 25, '#4b63d6'); gc.setAttribute('transform', arriba);
     d.cont.slice(0, 3).forEach(function(c, i){
-      var px = -63.5, py = -49.5 + i*7.8, g = el('g', {filter: 'url(#mpSombraC)'}, gc);
+      var px = -63.5, py = -50 + i*7.4, g = el('g', {filter: 'url(#mpSombraC)'}, gc);
       el('rect', {x: px, y: py, width: 37, height: 6.2, rx: .5, fill: CONT_COLORES[i % CONT_COLORES.length]}, g);
       for(var lx = px + 1.2; lx < px + 36.5; lx += 1.3) el('line', {x1: lx, x2: lx, y1: py+.4, y2: py+5.8, stroke: '#000', 'stroke-opacity': .12, 'stroke-width': .22}, g);
       el('rect', {x: px+10.5, y: py+1.6, width: 16, height: 3, rx: 1.5, fill: 'rgba(0,0,0,.35)'}, g);
       el('text', {class: 'mp-num', x: px+18.5, y: py+3.15}, g).textContent = String(c.numero).slice(0, 14);
     });
-    if(d.cont.length > 3) el('text', {class: 'mp-chico', x: -25.5, y: -25.5, 'text-anchor': 'end'}, gc).textContent = '+'+(d.cont.length - 3)+' más';
+    if(d.cont.length > 3) el('text', {class: 'mp-chico', x: -25.5, y: -28, 'text-anchor': 'end'}, gc).textContent = '+'+(d.cont.length - 3)+' más';
     if(!d.cont.length) el('text', {class: 'mp-chico', x: -45, y: -37, 'text-anchor': 'middle'}, gc).textContent = 'Nada por contar';
     api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'contenedores', transform: arriba}, T), -64.8, -54, 'Contenedores', d.cont.length, pd.contenedores > 0);
 
     // Inventario: solo piezas (los vehículos pasaron a Control); anaqueles con cajas
-    var gi = zona('inventario', F, -18, -52, 36, 28, '#26a889'); gi.setAttribute('transform', arriba);
+    var gi = zona('inventario', F, -18, -52, 36, 25, '#26a889'); gi.setAttribute('transform', arriba);
     var tonos = ['#c9a36b', '#b98d55', '#d6b47e'];
-    [-49, -41, -33].forEach(function(ry, r){
+    [-49.6, -42.4, -35.2].forEach(function(ry, r){
       el('rect', {x: -15.5, y: ry, width: 31, height: 5.4, rx: .6, class: 'mp-anaquel'}, gi);
       for(var k = 0; k < 7; k++) el('rect', {x: -14.9 + k*4.3, y: ry+.7, width: 3.5, height: 4, rx: .3, fill: tonos[(k+r) % 3], filter: 'url(#mpSombraC)'}, gi);
     });
     var mal = (d.inv.piezas||[]).filter(function(x){ return +x.danadas > 0 }).length + (d.inv.faltantes||[]).length;
     api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'inventario', transform: arriba}, T), -16.8, -54, 'Inventario', null);
     if(mal) el('circle', {class: 'mp-respira', cx: 16, cy: -50 - DT, r: .9, fill: 'var(--neg)'}, T);
-    // Camino de los materiales: Recibir -> Contenedores -> Inventario -> Armado
-    flecha('M -71.5 '+(-38 - DT)+' H -67', '#9aa0aa', [-67, -38 - DT, 0]);
-    flecha('M -24 '+(-38 - DT)+' H -18.6', '#9aa0aa', [-18.6, -38 - DT, 0]);
-    flecha('M 0 '+(-23.5 - DT)+' C 0 -12 -10 -8 -14 -3', '#9aa0aa', [-14, -3, 120]);
 
     // Tablón de Órdenes, colgado junto al pizarrón: dos columnas de hojas, las que ya pueden pasar a Armado y las que
     // esperan piezas (pedido del usuario, 1-dic-2026; antes era un escritorio con charolas)
@@ -233,7 +229,6 @@
         el('rect', {x: hx+1, y: hy+1.1, width: 3.6, height: .7, fill: ch[2]}, g);
         el('circle', {cx: hx+2.8, cy: hy+.4, r: .5, fill: ch[2]}, g);
       }
-      if(!n) el('rect', {x: x, y: -57.5, width: 19, height: 10, rx: .8, fill: 'none', stroke: '#a5835a', 'stroke-width': .25, 'stroke-dasharray': '.7 .6'}, g);
       el('title', {}, g).textContent = ch[3]+': '+n;
       el('text', {class: 'mp-tablon chico', x: x, y: -46.3}, g).textContent = ch[3];
       el('rect', {x: x + 14.4, y: -61.8, width: 4.6, height: 3.4, rx: 1.7, class: n ? 'ln-pill' : 'ln-pill cero'}, g);
@@ -244,7 +239,6 @@
       el('circle', {r: 2.7, fill: '#f2b53a', stroke: '#fff', 'stroke-width': .4}, al);
       el('text', {class: 'mp-excl', y: 1.28, style: 'font-size:3.8px'}, al).textContent = '!';
     }
-    flecha('M 30 '+(-44.5 - DT)+' C 24 -20 6 -10 -2 -3', '#e7698a', [-2, -3, 150]);
 
     // Pizarrón del Plan de armado (diario desde el 1-dic-2026), colgado en el muro: título y avance de hoy; abre el plan
     var pl = (d.plan && d.plan.items) || [], hechos = pl.filter(function(x){ return x.armado }).length;
