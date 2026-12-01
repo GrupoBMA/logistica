@@ -339,6 +339,19 @@ svg.linea{display:block;width:100%;height:auto}
 .vf-nom{min-width:110px;font-size:16px}
 .vf .contador{display:inline-flex}
 @media (prefers-reduced-motion: reduce){ .pild{transition:none} }
+/* Catálogo de Nueva orden (1-dic-2026): el modelo y su versión en tarjetas con su dibujo */
+.cat-sec{margin:0 0 18px}
+.cat-sec h3{margin:0 0 10px;font-size:16px;font-weight:600}
+.cat-grupo{font-size:13px;color:var(--muted);margin:10px 0 6px}
+.cat-rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.cat-t{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 10px 12px;border-radius:16px;border:1px solid transparent;
+  background:var(--raised);color:var(--text);font:inherit;font-size:15px;cursor:pointer;text-align:center;transition:transform .12s ease}
+.cat-t b{font-weight:600;line-height:1.25}
+.cat-t .sil-c{width:84px}
+.cat-t:active{transform:scale(.97)}
+.cat-t.sel{background:var(--work-bg);border-color:var(--work);color:var(--work)}
+@media (hover:hover){ .cat-t:not(.sel):hover{background:var(--active)} }
+@media (prefers-reduced-motion: reduce){ .cat-t{transition:none} }
 .vf-ayuda{font-size:14px;font-weight:400;color:var(--muted)}
 
 /* Mapa de la bodega: inicio de las bodegas en computadora (26-nov-2026, inventario-mapa.js) */

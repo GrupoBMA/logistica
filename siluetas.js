@@ -47,6 +47,9 @@
       TRAZO('M50.2 12.6L45.8 12', 1.5) +
       '<rect x="42.8" y="11" width="3.8" height="2" rx="1" transform="rotate(8 44.7 12)"/>' +
       RUEDA(19.84, 4.6) + RUEDA(55.93, 4.6),
+    // Motocarro con cabina (1-dic-2026, solo de Logística, para el catálogo de Nueva orden): el calco original, sin tapar la cabina.
+    // No sale en figura(): solo se pide por nombre.
+    motocarroCab: CALCO('motocarro', 3.5, 4.2) + RUEDA(19.84, 4.6) + RUEDA(55.93, 4.6),
     // el ejemplo era de líneas: se calcó relleno; la línea blanca separa el asiento del chasis
     gokart: CALCO('gokart', 3, 11.9) + LINEA('M13 27.3H44', 1) + RUEDA(8.52, 5.2) + RUEDA(48.22, 5.2),
     mototaxi:

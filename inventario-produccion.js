@@ -193,6 +193,7 @@
         var o = x.opciones.filter(function(o){ return (p.opciones||[]).indexOf(o.id) > -1 })[0]; if(o) f.sel[x.car.id] = o.id; });
       H.aditamentosDeModelo(p.modelo_id).forEach(function(x){
         var o = x.opciones.filter(function(o){ return (p.aditamentos||[]).indexOf(o.id) > -1 })[0]; if(o) f.adit[x.car.id] = o.id; });
+      autoUnica(f);
     }
     return f;
   }
@@ -204,23 +205,68 @@
       '<span><span class="va'+(valor ? '' : ' vacio')+'">'+(valor || vacio || 'Escoge')+'</span></span><span class="fl">'+H.ICO.flecha+'</span></button></label>';
   }
   function nomOpcion(x, id){ var o = x.opciones.filter(function(o){ return o.id===id })[0]; return o ? esc(o.nombre) : '' }
-  function formVehiculo(){
-    var f = V.form, html = '';
-    var modelo = f.modelo_id!=null ? I.porId(E.cat.modelos, f.modelo_id) : null;
-    html += despl('Vehículo', 'tipo', f.tipo ? H.icoTipo(f.tipo)+esc(f.tipo) : '');
-    if(f.tipo) html += despl('Modelo', 'modelo', modelo ? esc(modelo.nombre) : '');
-    if(modelo){
-      H.opcionesDeModelo(f.modelo_id).forEach(function(x){
-        if(x.opciones.length < 2) return;
-        html += despl(esc(x.car.nombre), 'op', nomOpcion(x, f.sel[x.car.id]), 'data-car="'+x.car.id+'"');
+  // ---- Catálogo (pedido del usuario, 1-dic-2026): en vez de escoger cada opción, tarjetas.
+  // Primero el modelo (MC 150, MC 200…) y luego una tarjeta por cada versión de fábrica que existe (Sin cabina, Con cabina…).
+  // La parte trasera no se pregunta: todos salen en pick up; "En chasis" solo se escoge dentro de "¿Es especial?".
+  function traseraDe(m){ return H.opcionesDeModelo(m).filter(function(x){ return x.opciones.some(function(o){ return o.solo_orden }) })[0] || null }
+  function pickUp(t){ return t ? (t.opciones.filter(function(o){ return !o.solo_orden })[0] || t.opciones[0]) : null }
+  function esNoONormal(o){ return /^(no|normal)$/i.test(o.nombre) }
+  // Las versiones de fábrica de un modelo: todas las combinaciones que no se contradicen (sin la parte trasera)
+  function versiones(m){
+    var t = traseraDe(m), cars = H.opcionesDeModelo(m).filter(function(x){ return !t || x.car.id!==t.car.id });
+    var res = [{}];
+    cars.forEach(function(x){
+      var ops = x.opciones.slice().sort(function(a, b){ return esNoONormal(b) - esNoONormal(a) });   // "No" y "Normal" primero
+      var sig = [];
+      res.forEach(function(c){
+        ops.forEach(function(o){
+          var bl = I.bloqueadas(H.valores(c), E.cat); if(bl[o.id]!=null) return;
+          var n = Object.assign({}, c); n[x.car.id] = o.id; sig.push(n);
+        });
       });
+      res = sig;
+    });
+    var nom = (I.porId(E.cat.modelos, m) || {}).nombre || '';
+    return res.map(function(c){
+      var ids = H.valores(c), txt = I.nombreModelo({modelo_id: m, opciones: ids}, E.cat).replace(nom, '').replace(/^ · /, '');
+      var cab = E.cat.caracteristicas.some(function(car){ return (car.opciones||[]).some(function(o){ return ids.indexOf(o.id) > -1 && /cabina/i.test(car.nombre) && !/^sin/i.test(o.nombre) }) });
+      return {sel: c, nombre: txt || 'Normal', cabina: cab};
+    });
+  }
+  function mismaVersion(a, b){ var ka = Object.keys(a), kb = Object.keys(b); return ka.length===kb.length && ka.every(function(k){ return a[k]===b[k] }) }
+  function selSinTrasera(f){ var t = traseraDe(f.modelo_id), r = {}; Object.keys(f.sel).forEach(function(k){ if(!t || +k!==t.car.id) r[k] = f.sel[k] }); return r }
+  function dibujo(tipo, cabina){ return window.Siluetas ? Siluetas.imagen(tipo==='Motocarro' ? (cabina ? 'motocarroCab' : 'motocarro') : Siluetas.figura(tipo)) : '' }
+  function tarjetaCat(k, val, sel, ico, nombre){
+    return '<button type="button" class="cat-t'+(sel ? ' sel' : '')+'" aria-pressed="'+sel+'" data-nv="vf" data-k="'+k+'" data-val="'+val+'">'+ico+'<b>'+esc(nombre)+'</b></button>';
+  }
+  function formVehiculo(){
+    var f = V.form, html = '', cat = '';
+    var modelo = f.modelo_id!=null ? I.porId(E.cat.modelos, f.modelo_id) : null;
+    // 1. Modelo, en tarjetas por tipo de vehículo
+    cat += '<div class="cat-sec"><h3>¿Qué modelo?</h3>';
+    H.TIPOS_VEH.forEach(function(t){
+      var ms = activos(E.cat.modelos).filter(function(x){ return H.tipoVeh(x)===t });
+      if(!ms.length) return;
+      cat += '<div class="cat-grupo">'+esc(t === 'Mototaxi' ? 'Mototaxis' : 'Motocarros')+'</div><div class="cat-rejilla">'+ms.map(function(x){
+        return tarjetaCat('modelo', x.id, x.id===f.modelo_id, dibujo(t, false), x.nombre);
+      }).join('')+'</div>';
+    });
+    cat += '</div>';
+    if(modelo){
+      // 2. Las versiones de fábrica del modelo (solo si hay más de una)
+      var vs = versiones(f.modelo_id), act = selSinTrasera(f);
+      if(vs.length > 1) cat += '<div class="cat-sec"><h3>¿Cuál '+esc(modelo.nombre)+'?</h3><div class="cat-rejilla">'+vs.map(function(v, i){
+        return tarjetaCat('version', i, mismaVersion(v.sel, act), dibujo(f.tipo, v.cabina), v.nombre);
+      }).join('')+'</div></div>';
       var col = f.color_id!=null ? I.porId(E.cat.colores, f.color_id) : null, hx = col && H.hexColor(col.nombre);
       html += despl('Color', 'color', col ? (hx ? '<span class="pt-col" style="background:'+hx+'"></span>' : '')+esc(col.nombre) : '');
-      var adits = H.aditamentosDeModelo(f.modelo_id);
+      var adits = H.aditamentosDeModelo(f.modelo_id), tr = traseraDe(f.modelo_id);
       html += '<div class="campo"><span>¿Cuántos?</span>'+H.contador('vfCant', f.cantidad, 1)+'</div>';
       // ¿Es especial? (pedido del usuario, 30-nov-2026): con Sí aparecen la caja, el toldo y la nota
-      if(adits.length) html += despl('¿Es especial?', 'especial', f.especial===true ? 'Sí' : f.especial===false ? 'No' : '');
+      if(adits.length || tr) html += despl('¿Es especial?', 'especial', f.especial===true ? 'Sí' : f.especial===false ? 'No' : '');
       if(f.especial===true){
+        // En chasis: solo en casos especiales (pedido del usuario, 1-dic-2026)
+        if(tr) html += despl(esc(tr.car.nombre), 'op', nomOpcion(tr, f.sel[tr.car.id]), 'data-car="'+tr.car.id+'"');
         adits.forEach(function(x){
           html += despl(esc(x.car.nombre), 'adit', nomOpcion(x, f.adit[x.car.id]), 'data-car="'+x.car.id+'"', 'Ninguno');
         });
@@ -229,7 +275,8 @@
       }
     }
     return '<div class="vf"><h2 class="vf-tit">'+(f.i==null ? 'Agregar vehículo' : 'Cambiar vehículo')+'</h2>'+
-      '<div class="rc-form">'+(f.error ? '<p class="inv-error">'+esc(f.error)+'</p>' : '')+'<div class="rc-campos">'+html+'</div></div>'+
+      '<div class="rc-form">'+(f.error ? '<p class="inv-error">'+esc(f.error)+'</p>' : '')+cat+
+      (html ? '<div class="rc-campos">'+html+'</div>' : '')+'</div>'+
       '<div class="acciones">'+(V.vehiculos.length || f.i!=null ? '<button type="button" class="btn" data-nv="vf" data-k="cancelar">Cancelar</button>'
                                                                  : '<button type="button" class="btn" data-nv="atras">Atrás</button>')+
       '<button type="button" class="btn prin der" data-nv="vf" data-k="listo">'+(f.i==null ? 'Agregar' : 'Listo')+'</button></div></div>';
@@ -240,7 +287,13 @@
     var c = q('[data-contador="vfCant"]', m); if(c) f.cantidad = H.valorContador(c);
   }
   // Pone lo de fábrica que tiene una sola opción (Atrás: Pick up)
-  function autoUnica(f){ if(f.modelo_id!=null) H.opcionesDeModelo(f.modelo_id).forEach(function(x){ if(x.opciones.length===1) f.sel[x.car.id] = x.opciones[0].id }) }
+  // y la parte trasera en pick up; si el modelo tiene una sola versión, ya queda escogida
+  function autoUnica(f){
+    if(f.modelo_id==null) return;
+    H.opcionesDeModelo(f.modelo_id).forEach(function(x){ if(x.opciones.length===1) f.sel[x.car.id] = x.opciones[0].id });
+    var t = traseraDe(f.modelo_id); if(t && f.sel[t.car.id]==null) f.sel[t.car.id] = pickUp(t).id;
+    var vs = versiones(f.modelo_id); if(vs.length===1) Object.assign(f.sel, vs[0].sel);
+  }
   function clicForm(b, m){
     var f = V.form, k = b.dataset.k;
     f.error = '';
@@ -254,11 +307,21 @@
       return;
     }
     if(k==='modelo'){
-      H.abrirLista({titulo: 'Modelo', grupos: [{opciones: activos(E.cat.modelos).filter(function(x){ return H.tipoVeh(x)===f.tipo })
-        .map(function(x){ return {valor: x.id, nombre: x.nombre} })}], elegido: f.modelo_id}).then(function(v){
-        if(v!=null && v!==f.modelo_id){ f.modelo_id = v; f.sel = {}; f.adit = {}; }
-        autoUnica(f); listo();
-      });
+      var mid = +b.dataset.val;
+      if(mid!==f.modelo_id){ f.modelo_id = mid; f.tipo = H.tipoVeh(I.porId(E.cat.modelos, mid)); f.sel = {}; f.adit = {}; f.especial = null; f.nota = ''; }
+      autoUnica(f); listo();
+      return;
+    }
+    if(k==='version'){
+      var v = versiones(f.modelo_id)[+b.dataset.val]; if(!v){ listo(); return; }
+      var t = traseraDe(f.modelo_id), tras = t ? f.sel[t.car.id] : null;
+      f.sel = Object.assign({}, v.sel);
+      // Si la parte trasera escogida choca con esta versión (En chasis con hidráulico), regresa a pick up
+      if(t) f.sel[t.car.id] = I.bloqueadas(H.valores(v.sel), E.cat)[tras]!=null ? pickUp(t).id : tras;
+      // Un aditamento que choca con la nueva versión se quita
+      var bl = I.bloqueadas(H.valores(f.sel), E.cat);
+      Object.keys(f.adit).forEach(function(kk){ if(bl[f.adit[kk]]!=null) delete f.adit[kk] });
+      listo();
       return;
     }
     if(k==='op' || k==='adit'){
@@ -286,7 +349,7 @@
         grupos: [{opciones: [{valor: 'no', nombre: 'No'}, {valor: 'si', nombre: 'Sí', detalle: 'Su caja o toldo se hace en Herrería'}]}],
         elegido: f.especial===true ? 'si' : f.especial===false ? 'no' : null}).then(function(v){
         if(v==='si') f.especial = true;
-        else if(v==='no'){ f.especial = false; f.adit = {}; f.nota = ''; }
+        else if(v==='no'){ f.especial = false; f.adit = {}; f.nota = ''; var t = traseraDe(f.modelo_id); if(t) f.sel[t.car.id] = pickUp(t).id; }
         listo();
       });
       return;
@@ -301,21 +364,22 @@
     if(k==='cancelar'){ V.form = null; }
     else if(k==='listo'){
       var cars = f.modelo_id==null ? [] : H.opcionesDeModelo(f.modelo_id), faltan = [];
-      if(!f.tipo) faltan.push('el vehículo');
-      else if(f.modelo_id==null) faltan.push('el modelo');
-      cars.forEach(function(x){ if(f.sel[x.car.id]==null) faltan.push(x.car.nombre) });
+      if(f.modelo_id==null) faltan.push('el modelo');
+      else if(cars.some(function(x){ return f.sel[x.car.id]==null })) faltan.push('cuál '+(I.porId(E.cat.modelos, f.modelo_id) || {}).nombre);
       if(f.modelo_id!=null && f.color_id==null) faltan.push('el color');
-      var hayAdit = f.modelo_id!=null && H.aditamentosDeModelo(f.modelo_id).length > 0;
+      var tr = f.modelo_id!=null ? traseraDe(f.modelo_id) : null;
+      var hayAdit = f.modelo_id!=null && (H.aditamentosDeModelo(f.modelo_id).length > 0 || !!tr);
+      var enChasis = tr && f.sel[tr.car.id]!==pickUp(tr).id;
       if(hayAdit && f.especial==null) faltan.push('si es especial');
       if(faltan.length) f.error = 'Falta escoger: '+faltan.join(', ')+'.';
       else if(!(f.cantidad >= 1)) f.error = 'Escribe cuántos.';
-      else if(f.especial===true && !H.valores(f.adit).length && !f.nota) f.error = 'Es especial: escoge la caja o el toldo, o escribe en la nota qué lleva.';
+      else if(f.especial===true && !H.valores(f.adit).length && !f.nota && !enChasis) f.error = 'Es especial: escoge la caja, el toldo o en chasis, o escribe en la nota qué lleva.';
       else {
-        if(f.especial!==true){ f.adit = {}; f.nota = ''; }
+        if(f.especial!==true){ f.adit = {}; f.nota = ''; if(tr) f.sel[tr.car.id] = pickUp(tr).id; }
         var adit = H.valores(f.adit);
         var r = {modelo_id: f.modelo_id, opciones: cars.map(function(x){ return f.sel[x.car.id] }), aditamentos: adit, nota: f.nota,
           color_id: f.color_id, especial: f.especial===true, cantidad: f.cantidad};
-        r.especial_que = [I.nombreAditamentos(adit, E.cat), f.nota].filter(Boolean).join(' · ');
+        r.especial_que = [enChasis && f.especial===true ? (I.porId(tr.opciones, f.sel[tr.car.id]) || {}).nombre : '', I.nombreAditamentos(adit, E.cat), f.nota].filter(Boolean).join(' · ');
         if(f.i==null) V.vehiculos.push(r); else V.vehiculos[f.i] = r;
         juntar(); V.form = null;
       }
