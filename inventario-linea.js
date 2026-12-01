@@ -17,11 +17,14 @@
     detallado: [150,46,'abajo'], revision_final: [100,46,'abajo'], listo: [50,46,'abajo']
   };
   // B: dónde va la banda de abajo. En el mapa crece para llenar la pantalla a lo alto (1-dic-2026); en Producción es 46.
-  var B = 46;
-  function ponerAlto(b){
-    B = b;
+  // XC: la vuelta de la U; XR: la rama de Montaje. En el mapa se recorren a la izquierda (y las estaciones de abajo también)
+  // para dejar a la derecha la mini línea de Herrería que llega a Montaje (1-dic-2026, pedido del usuario).
+  var B = 46, XC = 178, XR = 202;
+  function ponerAlto(b, mapa){
+    B = b; XC = mapa ? 150 : 178; XR = mapa ? 172 : 202;
     POS.detallado[1] = POS.revision_final[1] = POS.listo[1] = B;
-    POS.montaje[1] = Math.round(B * 22 / 46);
+    POS.detallado[0] = mapa ? 120 : 150; POS.revision_final[0] = mapa ? 70 : 100; POS.listo[0] = mapa ? 20 : 50;
+    POS.montaje[0] = XR; POS.montaje[1] = Math.round(B * 22 / 46);
   }
   var COLOR = {armado:'#f08a4b', revision:'#26a889', reparacion:'#e5533d', montaje:'#6c7a91',
     detallado:'#e7698a', revision_final:'#3f9f5d', listo:'#7d848e'};
@@ -30,11 +33,11 @@
     var R = {
       'armado>revision': [p('armado'), p('revision')],
       'revision>reparacion': [p('revision'), [106,0], [106,-17], p('reparacion')],
-      'reparacion>detallado': [p('reparacion'), [138,-17], [138,0], [178,0], [178,B], p('detallado')],
-      'reparacion>montaje': [p('reparacion'), [138,-17], [138,0], [178,0], [202,0], p('montaje')],
-      'revision>detallado': [p('revision'), [178,0], [178,B], p('detallado')],
-      'revision>montaje': [p('revision'), [178,0], [202,0], p('montaje')],
-      'montaje>detallado': [p('montaje'), [202,B], [178,B], p('detallado')],
+      'reparacion>detallado': [p('reparacion'), [138,-17], [138,0], [XC,0], [XC,B], p('detallado')],
+      'reparacion>montaje': [p('reparacion'), [138,-17], [138,0], [XC,0], [XR,0], p('montaje')],
+      'revision>detallado': [p('revision'), [XC,0], [XC,B], p('detallado')],
+      'revision>montaje': [p('revision'), [XC,0], [XR,0], p('montaje')],
+      'montaje>detallado': [p('montaje'), [XR,B], [XC,B], p('detallado')],
       'detallado>revision_final': [p('detallado'), p('revision_final')],
       'revision_final>listo': [p('revision_final'), p('listo')]
     };
@@ -74,10 +77,10 @@
     // En el mapa se mide la caja: lo que sobra a lo alto se reparte entre arriba (T) y la U (DY)
     var T = 0, DY = 0;
     if(opc && opc.mapa){
-      var r = caja.getBoundingClientRect(), extra = r.width ? Math.min(170, Math.max(0, 330 * r.height / r.width - 132)) : 0;
+      var r = caja.getBoundingClientRect(), extra = r.width ? Math.min(170, Math.max(0, 336 * r.height / r.width - 132)) : 0;
       T = Math.round(extra * .4); DY = Math.round(extra * .6);
     }
-    ponerAlto(46 + DY);
+    ponerAlto(46 + DY, !!(opc && opc.mapa));
     L = {caja: caja, veh: {}, abierta: abierta, mapa: opc && opc.mapa, S: opc && opc.mapa ? 1.35 : 1, T: T, B: B, lateral: caja.classList.contains('mp-linea') || (window.innerWidth >= 900 && !caja.closest('.sobre-mapa'))};
     L.panel = document.createElement('div'); L.panel.className = 'ln-panel'+(L.lateral ? ' ln-lateral' : ''); caja.appendChild(L.panel);
     // En computadora el panel del área sale a la derecha, como las demás áreas del mapa (pedido del usuario, 1-dic-2026);
@@ -88,7 +91,7 @@
       L.panel.setAttribute('role', 'dialog');
     }
     L.panel.addEventListener('click', alClicPanel);
-    var svg = el('svg', {viewBox: L.mapa ? '-92 '+(-67 - T)+' 330 '+(132 + T + DY) : '-6 -37 232 102', class: 'linea'+(L.mapa ? ' en-mapa' : ''), role: 'img', 'aria-label': L.mapa ? 'Mapa de la bodega' : 'Línea de producción'});
+    var svg = el('svg', {viewBox: L.mapa ? '-92 '+(-67 - T)+' 336 '+(132 + T + DY) : '-6 -37 232 102', class: 'linea'+(L.mapa ? ' en-mapa' : ''), role: 'img', 'aria-label': L.mapa ? 'Mapa de la bodega' : 'Línea de producción'});
     caja.appendChild(svg); L.svg = svg;
     el('defs', {}, svg).innerHTML = '<filter id="lnSombra" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy=".35" stdDeviation=".45" flood-color="#000" flood-opacity=".14"/></filter>'+
       '<filter id="lnSombraVeh" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy=".25" stdDeviation=".25" flood-color="#000" flood-opacity=".25"/></filter>';
@@ -103,7 +106,7 @@
         'stroke-dasharray': POS[id][2]==='rama' || POS[id][2]==='lateral' ? '1 .7' : 'none'}, g);
     });
     // En el mapa la banda de regreso sigue hasta la puerta de salida, a la izquierda
-    var U = L.mapa ? 'M 6 0 H 178 V '+B+' H -86' : 'M 6 0 H 178 V 46 H 4', RAMA = 'M 178 0 H 202 V '+B+' H 178', LADO = 'M 106 0 V -17 H 138 V 0';
+    var U = L.mapa ? 'M 6 0 H '+XC+' V '+B+' H -86' : 'M 6 0 H 178 V 46 H 4', RAMA = 'M '+XC+' 0 H '+XR+' V '+B+' H '+XC, LADO = 'M 106 0 V -17 H 138 V 0';
     // Desvío de Reparación (más delgado, por fuera de la U)
     el('path', {d: LADO, fill: 'none', stroke: '#2c5f6c', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-opacity': .7, filter: 'url(#lnSombra)'}, banda);
     el('path', {class: 'ln-flujo', d: LADO}, banda);
@@ -126,7 +129,7 @@
       var v = ev.target.closest('[data-veh]'); if(v){ abrir(L.veh[v.dataset.veh].etapa); return; }
     });
     cargar(lista, false);
-    if(L.mapa) L.mapa({fondo: L.fondo, encima: L.encima, el: el, letrero: letrero, svg: svg, T: T, B: B, montajeY: POS.montaje[1]});
+    if(L.mapa) L.mapa({fondo: L.fondo, encima: L.encima, el: el, letrero: letrero, svg: svg, T: T, B: B, montajeY: POS.montaje[1], XR: XR});
     if(!corriendo) arrancar();
     if(document.fonts) document.fonts.ready.then(function(){ if(L) dibujarLetreros(); });
   }

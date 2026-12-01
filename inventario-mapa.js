@@ -167,7 +167,7 @@
     // Muros con las dos puertas (entrada de contenedores y salida), y el camión afuera
     var muro = el('g', {}, F);
     F.insertBefore(muro, F.firstChild);
-    el('rect', {x: -80, y: -65 - DT, width: 314, height: 128 + DT + B - 46, rx: 2, fill: 'var(--surface)', stroke: 'var(--muted)', 'stroke-width': 1.3}, muro);
+    el('rect', {x: -80, y: -65 - DT, width: 320, height: 128 + DT + B - 46, rx: 2, fill: 'var(--surface)', stroke: 'var(--muted)', 'stroke-width': 1.3}, muro);
     [[-34 - DT, 26], [B - 6, 12]].forEach(function(pu){
       el('rect', {x: -81, y: pu[0], width: 2, height: pu[1], fill: 'var(--raised)'}, muro);
       for(var yy = pu[0] + 1; yy < pu[0] + pu[1]; yy += 1.6) el('line', {x1: -81, x2: -79, y1: yy, y2: yy, stroke: 'var(--muted)', 'stroke-width': .2}, muro);
@@ -247,22 +247,35 @@
     api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'mostrador', transform: arriba}, T), 9.2, -44.2, 'Órdenes', (c.por_armar||0) + (c.esperando||0), pd.mostrador > 0);
     flecha('M 14 '+(-28.4 - DT)+' C 14 -14 9 -8 7.2 -3', '#e7698a', [7.2, -3, 105]);
 
-    // Herrería (antes "Taller de aditamentos"): una caja por conjunto del color de su paso
+    // Herrería como su propia mini línea (1-dic-2026, pedido del usuario): a la derecha, una banda chica que baja por
+    // Herrería, Forrado, Pintura y Para montar, y da vuelta hasta Montaje, donde el conjunto se junta con su vehículo.
+    // Cada paso lleva sus conjuntos como cajitas del color del paso; todo abre la pantalla de Herrería.
     var COL_T = {herreria: '#6c7a91', forrado: '#9a6ee0', pintura: '#e7698a', listo: '#3f9f5d'};
-    var gt = zona('taller', F, 150, -46, 44, 20, '#6c7a91'); gt.setAttribute('transform', arriba);
-    d.taller.slice(0, 10).forEach(function(t, k){
-      el('rect', {x: 152.5 + (k % 5) * 8.2, y: -43.5 + Math.floor(k / 5) * 8, width: 6.4, height: 6, rx: .6, fill: COL_T[t.etapa] || '#999', filter: 'url(#mpSombraC)'}, gt);
+    var PASOS_T = [['herreria', 'Herrería'], ['forrado', 'Forrado'], ['pintura', 'Pintura'], ['listo', 'Para montar']];
+    var XM = 218, XR = api.XR || 172, y0 = -38 - DT, yN = mY - 15, paso = (yN - y0) / (PASOS_T.length - 1);
+    var marco = zona('taller', F, 199, y0 - 9, 38, mY - y0 + 15, '#6c7a91', true);
+    marco.querySelector('.fondo').setAttribute('fill-opacity', .05);
+    var BANDA_T = 'M '+XM+' '+(y0 - 3)+' V '+mY+' H '+(XR + 12);
+    el('path', {d: BANDA_T, fill: 'none', stroke: '#1d4049', 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-opacity': .85}, F);
+    el('path', {d: BANDA_T, class: 'ln-flujo'}, F);
+    var porPaso = {}; d.taller.forEach(function(t){ (porPaso[t.etapa] = porPaso[t.etapa] || []).push(t) });
+    PASOS_T.forEach(function(ps, k){
+      var y = y0 + k*paso, ts = porPaso[ps[0]] || [], col = COL_T[ps[0]];
+      var g = zona('taller', F, 201.5, y - 4.5, 33, 9, col);
+      el('rect', {x: XM - 2.2, y: y - 3, width: 4.4, height: 6, rx: .6, fill: '#fff', stroke: col, 'stroke-width': .3}, g);
+      ts.slice(0, 3).forEach(function(t, m){
+        el('rect', {x: [XM - 1.7, XM - 9.5, XM + 5.6][m], y: y - 1.8, width: 3.6, height: 3.6, rx: .5, fill: col, stroke: '#fff', 'stroke-width': .25, filter: 'url(#mpSombraC)'}, g);
+      });
+      if(ts.length > 3) el('text', {class: 'mp-chico', x: 233.5, y: y + 3.6, 'text-anchor': 'end'}, g).textContent = '+'+(ts.length - 3);
+      api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'taller'}, T), 202.5, y - 5.6, ps[1], ts.length, k===0 && pd.taller > 0);
     });
-    if(!d.taller.length) el('text', {class: 'mp-chico', x: 172, y: -35, 'text-anchor': 'middle'}, gt).textContent = 'Sin trabajos';
-    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'taller', transform: arriba}, T), 151.2, -48.2, 'Herrería', d.taller.length, pd.taller > 0);
-    // De Herrería a Montaje: si un conjunto ya está listo y su vehículo lo espera, se ve la caja viajar
-    var CAMINO = 'M 194 '+(-36 - DT)+' C 212 '+(-36 - DT)+' 212 '+(mY - 24)+' 212 '+(mY - 11);
-    flecha(CAMINO, '#6c7a91', [212, mY - 11, 90]);
+    // Si un conjunto ya está listo y su vehículo lo espera en Montaje, se ve la caja viajar por la mini línea hasta Montaje
+    var CAMINO = 'M '+XM+' '+yN+' V '+mY+' H '+(XR + 12);
     var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    d.taller.filter(function(t){ return t.etapa==='listo' && t.vehiculo && t.vehiculo.etapa==='montaje' }).slice(0, 3).forEach(function(t, k){
+    (porPaso.listo || []).filter(function(t){ return t.vehiculo && t.vehiculo.etapa==='montaje' }).slice(0, 3).forEach(function(t, k){
       var caja2 = el('g', {}, T);
-      el('rect', {x: -2.2, y: -2, width: 4.4, height: 4, rx: .5, fill: '#3f9f5d', stroke: '#fff', 'stroke-width': .3, filter: 'url(#mpSombraC)'}, caja2);
-      if(quieto) caja2.setAttribute('transform', 'translate(212 '+(mY - 14)+')');
+      el('rect', {x: -1.8, y: -1.8, width: 3.6, height: 3.6, rx: .5, fill: '#3f9f5d', stroke: '#fff', 'stroke-width': .3, filter: 'url(#mpSombraC)'}, caja2);
+      if(quieto) caja2.setAttribute('transform', 'translate('+(XR + 14)+' '+mY+')');
       else el('animateMotion', {dur: '2.8s', begin: (k*0.9)+'s', repeatCount: 'indefinite', path: CAMINO}, caja2);
     });
 
