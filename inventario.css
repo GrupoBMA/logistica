@@ -352,6 +352,12 @@ svg.linea{display:block;width:100%;height:auto}
 .cat-t.sel{background:var(--work-bg);border-color:var(--work);color:var(--work)}
 @media (hover:hover){ .cat-t:not(.sel):hover{background:var(--active)} }
 @media (prefers-reduced-motion: reduce){ .cat-t{transition:none} }
+/* El catálogo se abre en su ventana (2-dic-2026): más ancha que una lista, y lo escogido se ve en el campo con su dibujo */
+.hoja-caja:has(.hoja-cat){width:min(640px, calc(100% - 32px))}
+.hoja-cat{padding:6px 18px 20px}
+.hoja-cat .cat-grupo:first-child{margin-top:6px}
+.elegir .con-dibujo{display:inline-flex;align-items:center;gap:10px}
+.elegir .con-dibujo .sil-c{width:46px;flex:none}
 .vf-ayuda{font-size:14px;font-weight:400;color:var(--muted)}
 
 /* Mapa de la bodega: inicio de las bodegas en computadora (26-nov-2026, inventario-mapa.js) */

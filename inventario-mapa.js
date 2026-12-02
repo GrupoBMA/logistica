@@ -267,7 +267,8 @@
     var COL_T = {herreria: '#6c7a91', forrado: '#9a6ee0', pintura: '#e7698a', listo: '#3f9f5d'};
     var PASOS_T = [['herreria', 'H', 'Herrería'], ['forrado', 'F', 'Forrado'], ['pintura', 'P', 'Pintura'], ['listo', '✓', 'Para montar']];
     var mo = api.montaje || {x: 148, y: 70}, mc = mo.caja || {x: mo.x - 20, y: mo.y - 18, w: 40, h: 18};
-    var hy = 19, xBaja = mc.x + mc.w - 8, xs = [168, 155, 142, 129];
+    // La banda baja pegada a la orilla derecha de Montaje, para no pasar encima de su conteo (2-dic-2026)
+    var hy = 19, xBaja = mc.x + mc.w - 3.5, xs = [168, 155, 142, 129];
     var marco = zona('taller', F, 100, 5, 79, hy + 13, '#6c7a91', true);
     marco.querySelector('.fondo').setAttribute('fill-opacity', .05);
     var BANDA_T = 'M 176 '+hy+' H '+xBaja+' V '+(mc.y - .5);

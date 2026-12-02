@@ -29,7 +29,8 @@
     B = b; MAPA = !!mapa;
     if(mapa){
       // Como el dibujo del usuario (1-dic-2026): la línea va a lo ancho de la bodega, desde el muro de la izquierda
-      XC = 222; RX1 = 169; RX2 = 201; RY = -20; X0 = -62;
+      // RY = -18 y Reparación de 20 de alto: así su ícono no se sube al muro de arriba (2-dic-2026)
+      XC = 222; RX1 = 169; RX2 = 201; RY = -18; X0 = -62;
       POS.armado[0] = -30; POS.revision[0] = 52; POS.reparacion[0] = 185; POS.reparacion[1] = RY;
       POS.detallado[0] = 178; POS.revision_final[0] = 31; POS.listo[0] = -40;
       DX1 = 130; DX2 = 78; DY0 = B - 22;
@@ -160,7 +161,7 @@
       var w = ANCHO_MAPA[id];
       if(lado==='arriba') return {x: x-w/2, y: 0, w: w, h: H1};
       if(lado==='abajo') return {x: x-w/2, y: B-H2, w: w, h: H2};
-      if(lado==='lateral') return {x: x-w/2, y: RY-22, w: w, h: 22};
+      if(lado==='lateral') return {x: x-w/2, y: RY-20, w: w, h: 20};
       return {x: x-w/2, y: DY0-H3, w: w, h: H3};
     }
     if(lado==='arriba') return {x: x-13, y: y-9, w: 26, h: 26};
@@ -285,11 +286,14 @@
       else if(np){ rojos = np; txtRojo = np + (np>1 ? ' no pasaron' : ' no pasó'); }
       var rama = lado==='desvio', lat = lado==='lateral';
       var x0 = c.x + 1.2, y0 = lat ? c.y - 1.5 : lado==='abajo' ? c.y + c.h + 3.2*S : c.y - 2;
-      if(MAPA) y0 = lado==='arriba' ? -4.4 : lado==='abajo' ? B + 7.6 : c.y - 1.8;
+      // Abajo va más separado de la banda para que el ícono no la toque (2-dic-2026)
+      if(MAPA) y0 = lado==='arriba' ? -4.4 : lado==='abajo' ? B + 10 : c.y - 1.8;
       var cx = letrero(g, x0, y0, MAPA && id!=='montaje' ? nombreEtapa(id) : (H.prod.etapa(id).corto || nombreEtapa(id)), n, false, MAPA ? id : null);
       if(rojos){
         // Abajo no cabe a un lado (se encima con el de junto): va en un segundo renglón
-        var w = (txtRojo.length * .78 + 1.6)*S, rx = lado==='abajo' ? x0 : cx + 2.6*S, ry = lado==='abajo' ? y0 + 1.6*S : y0 - 2.35*S;
+        // En el mapa abajo sí cabe a un lado (debajo se saldría del muro)
+        var dos = lado==='abajo' && !MAPA;
+        var w = (txtRojo.length * .78 + 1.6)*S, rx = dos ? x0 : cx + 2.6*S, ry = dos ? y0 + 1.6*S : y0 - 2.35*S;
         el('rect', {x: rx, y: ry, width: w, height: 3*S, rx: 1.5*S, fill: '#e5533d'}, g);
         el('text', {class: 'ln-falta', x: rx + w/2, y: ry + 1.5*S}, g).textContent = txtRojo;
       }

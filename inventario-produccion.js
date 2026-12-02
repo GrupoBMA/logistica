@@ -242,22 +242,13 @@
   function formVehiculo(){
     var f = V.form, html = '', cat = '';
     var modelo = f.modelo_id!=null ? I.porId(E.cat.modelos, f.modelo_id) : null;
-    // 1. Modelo, en tarjetas por tipo de vehículo
-    cat += '<div class="cat-sec"><h3>¿Qué modelo?</h3>';
-    H.TIPOS_VEH.forEach(function(t){
-      var ms = activos(E.cat.modelos).filter(function(x){ return H.tipoVeh(x)===t });
-      if(!ms.length) return;
-      cat += '<div class="cat-grupo">'+esc(t === 'Mototaxi' ? 'Mototaxis' : 'Motocarros')+'</div><div class="cat-rejilla">'+ms.map(function(x){
-        return tarjetaCat('modelo', x.id, x.id===f.modelo_id, dibujo(t, false), x.nombre);
-      }).join('')+'</div>';
-    });
-    cat += '</div>';
+    // 1. Modelo y 2. versión: un botón cada uno que abre el catálogo en su ventana, y en el campo solo queda lo escogido
+    // (2-dic-2026, pedido del usuario: al escoger, los demás modelos se esconden)
+    var conDib = function(d, n){ return '<span class="con-dibujo">'+d+esc(n)+'</span>' };
+    html += despl('Modelo', 'modelo', modelo ? conDib(dibujo(f.tipo, false), modelo.nombre) : '', '', 'Escoge el modelo');
     if(modelo){
-      // 2. Las versiones de fábrica del modelo (solo si hay más de una)
-      var vs = versiones(f.modelo_id), act = selSinTrasera(f);
-      if(vs.length > 1) cat += '<div class="cat-sec"><h3>¿Cuál '+esc(modelo.nombre)+'?</h3><div class="cat-rejilla">'+vs.map(function(v, i){
-        return tarjetaCat('version', i, mismaVersion(v.sel, act), dibujo(f.tipo, v.cabina), v.nombre);
-      }).join('')+'</div></div>';
+      var vs = versiones(f.modelo_id), act = selSinTrasera(f), va = vs.filter(function(v){ return mismaVersion(v.sel, act) })[0];
+      if(vs.length > 1) html += despl('Versión', 'version', va ? conDib(dibujo(f.tipo, va.cabina), va.nombre) : '', '', 'Escoge la versión');
       var col = f.color_id!=null ? I.porId(E.cat.colores, f.color_id) : null, hx = col && H.hexColor(col.nombre);
       html += despl('Color', 'color', col ? (hx ? '<span class="pt-col" style="background:'+hx+'"></span>' : '')+esc(col.nombre) : '');
       var adits = H.aditamentosDeModelo(f.modelo_id), tr = traseraDe(f.modelo_id);
@@ -307,13 +298,30 @@
       return;
     }
     if(k==='modelo'){
-      var mid = +b.dataset.val;
-      if(mid!==f.modelo_id){ f.modelo_id = mid; f.tipo = H.tipoVeh(I.porId(E.cat.modelos, mid)); f.sel = {}; f.adit = {}; f.especial = null; f.nota = ''; }
-      autoUnica(f); listo();
+      var grupos = H.TIPOS_VEH.map(function(t){
+        return {titulo: t==='Mototaxi' ? 'Mototaxis' : 'Motocarros', opciones: activos(E.cat.modelos).filter(function(x){ return H.tipoVeh(x)===t })
+          .map(function(x){ return {valor: x.id, nombre: x.nombre, ico: dibujo(t, false)} })};
+      });
+      H.escogerTarjetas({titulo: '¿Qué modelo?', grupos: grupos, elegido: f.modelo_id}).then(function(mid){
+        if(mid==null){ listo(); return; }
+        var nuevo = mid!==f.modelo_id;
+        if(nuevo){ f.modelo_id = mid; f.tipo = H.tipoVeh(I.porId(E.cat.modelos, mid)); f.sel = {}; f.adit = {}; f.especial = null; f.nota = ''; }
+        autoUnica(f); listo();
+        // Si el modelo tiene varias versiones, de una vez se abre la ventana de versiones
+        if(nuevo && versiones(f.modelo_id).length > 1) setTimeout(function(){ var bv = q('[data-k="version"]', m); if(bv && V.form===f) clicForm(bv, m); }, 280);
+      });
       return;
     }
     if(k==='version'){
-      var v = versiones(f.modelo_id)[+b.dataset.val]; if(!v){ listo(); return; }
+      var vsv = versiones(f.modelo_id), actv = selSinTrasera(f), mod = I.porId(E.cat.modelos, f.modelo_id);
+      H.escogerTarjetas({titulo: '¿Cuál '+mod.nombre+'?', grupos: [{opciones: vsv.map(function(v, i){ return {valor: i, nombre: v.nombre, ico: dibujo(f.tipo, v.cabina)} })}],
+        elegido: vsv.map(function(v){ return mismaVersion(v.sel, actv) }).indexOf(true)}).then(function(i){
+        if(i==null){ listo(); return; }
+        ponerVersion(vsv[i]);
+      });
+      return;
+    }
+    function ponerVersion(v){
       var t = traseraDe(f.modelo_id), tras = t ? f.sel[t.car.id] : null;
       f.sel = Object.assign({}, v.sel);
       // Si la parte trasera escogida choca con esta versión (En chasis con hidráulico), regresa a pick up

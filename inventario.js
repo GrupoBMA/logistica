@@ -199,6 +199,26 @@
     });
   }
 
+  // Catálogo en una ventana (2-dic-2026, pedido del usuario): tarjetas con dibujo en rejilla; picar una la escoge y cierra.
+  // escogerTarjetas({titulo, ayuda, grupos:[{titulo, opciones:[{valor, nombre, ico}]}], elegido}) -> Promise(valor|null)
+  function escogerTarjetas(o){
+    return new Promise(function(res){
+      var vals = [], html = '';
+      (o.grupos||[]).forEach(function(g){
+        var tj = (g.opciones||[]).map(function(op){
+          var i = vals.push(op.valor) - 1, sel = op.valor===o.elegido;
+          return '<button type="button" class="cat-t'+(sel ? ' sel' : '')+'" aria-pressed="'+sel+'" data-hoja-i="'+i+'">'+(op.ico||'')+'<b>'+esc(op.nombre)+'</b></button>';
+        }).join('');
+        if(tj) html += (g.titulo ? '<div class="cat-grupo">'+esc(g.titulo)+'</div>' : '')+'<div class="cat-rejilla">'+tj+'</div>';
+      });
+      abrirHoja(cabHoja(o.titulo, o.ayuda)+'<div class="hoja-lista hoja-cat">'+html+'</div>', res);
+      hojaEl().onclick = function(e){
+        if(e.target.closest('[data-hoja-cerrar]')){ cerrarHoja(null); return; }
+        var b = e.target.closest('[data-hoja-i]'); if(b) cerrarHoja(vals[+b.dataset.hojaI]);
+      };
+    });
+  }
+
   // Casillas para escoger una o varias opciones (por ejemplo, los colores de la hoja).
   // escogerVarios({titulo, ayuda, opciones:[{valor, nombre, color}], elegidos:[valores], boton, falta}) -> Promise([valores]|null)
   function escogerVarios(o){
@@ -395,7 +415,7 @@
 
   // Lo que usan las secciones (Tareas 4-6)
   var H = {E: E, I: I, esc: esc, q: q, rpc: rpc, mensaje: mensaje, ir: ir, dibujarMenu: dibujarMenu, cargarCatalogo: cargarCatalogo,
-    abrirLista: abrirLista, sinMenu: sinMenu, escogerVarios: escogerVarios, escogerTabla: escogerTabla, pedirTexto: pedirTexto, pedirCantidad: pedirCantidad, confirmar: confirmar, contador: contador, valorContador: valorContador,
+    abrirLista: abrirLista, escogerTarjetas: escogerTarjetas, sinMenu: sinMenu, escogerVarios: escogerVarios, escogerTabla: escogerTabla, pedirTexto: pedirTexto, pedirCantidad: pedirCantidad, confirmar: confirmar, contador: contador, valorContador: valorContador,
     abrirHoja: abrirHoja, cerrarHoja: cerrarHoja, cabHoja: cabHoja, hojaEl: hojaEl,
     nombreBodega: nombreBodega, puedeEscribir: puedeEscribir, fechaLarga: fechaLarga, hoyISO: hoyISO, ICO: ICO, BODEGAS: BODEGAS,
     DIBUJAR: DIBUJAR, CUENTA: CUENTA, alIniciar: [], alIr: [], avisar: avisar, marcarNuevo: marcarNuevo, secciones: secciones};
