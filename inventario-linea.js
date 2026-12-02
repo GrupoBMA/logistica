@@ -80,8 +80,8 @@
   H.icoEtapa = icoEtapa;
   var ICO_MAS = '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="15.5" cy="10" r="1.7"/></svg>';
   function icoVeh(h){
-    var m = ((E.cat && E.cat.modelos) || []).filter(function(x){ return x.id===h.modelo_id })[0];
-    return m && H.icoTipo && H.tipoVeh ? H.icoTipo(H.tipoVeh(m)) : '';
+    // El dibujo de su versión (hidráulico, cabina cerrada…; 2-dic-2026)
+    return E.cat && H.icoVehiculo ? H.icoVehiculo(h) : '';
   }
 
   var L = null;              // la línea en pantalla

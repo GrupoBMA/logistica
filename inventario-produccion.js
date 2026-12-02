@@ -155,7 +155,7 @@
         '<div class="nota-tit">Vehículos</div>'+
         '<div class="nota-lista">'+V.vehiculos.map(function(r){
           var t = H.tipoVeh(I.porId(E.cat.modelos, r.modelo_id));
-          return '<div class="nota-fila"><span class="nota-n">'+r.cantidad+'</span>'+H.icoTipo(t)+'<span class="nota-txt"><b>'+puntoColor(r.color_id)+esc(nombreVeh(r))+'</b>'+
+          return '<div class="nota-fila"><span class="nota-n">'+r.cantidad+'</span>'+H.icoVehiculo(r)+'<span class="nota-txt"><b>'+puntoColor(r.color_id)+esc(nombreVeh(r))+'</b>'+
             (r.especial ? '<small><span class="etq azul chica">Especial</span> '+esc(r.especial_que)+'</small>' : '')+'</span></div>';
         }).join('')+'</div>'+
         (sr ? '' : '<div class="nota-tit">Destino</div><div class="nota-datos" style="border-bottom:0;margin-top:0">'+
@@ -229,15 +229,26 @@
     var nom = (I.porId(E.cat.modelos, m) || {}).nombre || '';
     return res.map(function(c){
       var ids = H.valores(c), txt = I.nombreModelo({modelo_id: m, opciones: ids}, E.cat).replace(nom, '').replace(/^ · /, '');
-      // Qué dibujo le toca (2-dic-2026, aprobado por el usuario): con o sin cabina, cabina cerrada y plataforma levantada si es hidráulico
-      var noms = [];
-      E.cat.caracteristicas.forEach(function(car){ (car.opciones||[]).forEach(function(o){ if(ids.indexOf(o.id) > -1) noms.push({car: car.nombre, op: o.nombre}) }) });
-      var cab = noms.some(function(x){ return /cabina/i.test(x.car) && !/^sin/i.test(x.op) });
-      var cerrada = noms.some(function(x){ return /cabina/i.test(x.car) && /cerrada/i.test(x.op) });
-      var hid = noms.some(function(x){ return /hidr/i.test(x.car) && /^s/i.test(x.op) });
-      return {sel: c, nombre: txt || 'Normal', cabina: cab, fig: cerrada ? 'motocarroCerrada' : 'motocarro'+(cab ? 'Cab' : '')+(hid ? 'Hid' : '')};
+      var fig = figVersion(ids);
+      return {sel: c, nombre: txt || 'Normal', cabina: fig!=='motocarro' && fig!=='motocarroHid', fig: fig};
     });
   }
+  // Qué dibujo le toca a un motocarro según sus opciones (2-dic-2026, aprobado por el usuario): con o sin cabina,
+  // cabina cerrada con su puerta y la plataforma levantada si es hidráulico
+  function figVersion(ids){
+    var noms = [];
+    E.cat.caracteristicas.forEach(function(car){ (car.opciones||[]).forEach(function(o){ if((ids||[]).indexOf(o.id) > -1) noms.push({car: car.nombre, op: o.nombre}) }) });
+    var cab = noms.some(function(x){ return /cabina/i.test(x.car) && !/^sin/i.test(x.op) });
+    var cerrada = noms.some(function(x){ return /cabina/i.test(x.car) && /cerrada/i.test(x.op) });
+    var hid = noms.some(function(x){ return /hidr/i.test(x.car) && /^s/i.test(x.op) });
+    return cerrada ? 'motocarroCerrada' : 'motocarro'+(cab ? 'Cab' : '')+(hid ? 'Hid' : '');
+  }
+  // El dibujo de un vehículo (orden, renglón o vehículo en producción): los motocarros con el de su versión
+  H.icoVehiculo = function(r){
+    var m = I.porId(E.cat.modelos, r.modelo_id), t = m ? H.tipoVeh(m) : null;
+    if(!t) return '';
+    return t==='Motocarro' && window.Siluetas ? Siluetas.imagen(figVersion((r.opciones||[]).map(Number))) : H.icoTipo(t);
+  };
   function mismaVersion(a, b){ var ka = Object.keys(a), kb = Object.keys(b); return ka.length===kb.length && ka.every(function(k){ return a[k]===b[k] }) }
   function selSinTrasera(f){ var t = traseraDe(f.modelo_id), r = {}; Object.keys(f.sel).forEach(function(k){ if(!t || +k!==t.car.id) r[k] = f.sel[k] }); return r }
   function dibujo(tipo, cabina, fig){ return window.Siluetas ? Siluetas.imagen(tipo==='Motocarro' ? (fig || (cabina ? 'motocarroCab' : 'motocarro')) : Siluetas.figura(tipo)) : '' }
@@ -542,7 +553,7 @@
         : esc(v.vendedor)+' · '+esc(v.destino)+' · '+esc(dias(v.fecha)))+
       (E.rol!=='bodega' && !E.verBodega ? ' · '+esc(H.nombreBodega(v.bodega)) : '')+(v.cp || v.tipo==='showroom' ? '' : ' · <span class="etq pend chica">CP pendiente</span>')+'</small>'+
       '<span class="unidades">'+v.unidades.map(function(u){
-        return '<span class="unidad">'+H.icoTipo(H.tipoVeh(I.porId(E.cat.modelos, u.modelo_id)))+puntoColor(u.color_id)+esc(nombreVeh(u))+(u.especial ? ' · '+esc(u.especial_que) : '')+' '+etiquetaUnidad(u)+'</span>';
+        return '<span class="unidad">'+H.icoVehiculo(u)+puntoColor(u.color_id)+esc(nombreVeh(u))+(u.especial ? ' · '+esc(u.especial_que) : '')+' '+etiquetaUnidad(u)+'</span>';
       }).join('')+'</span></span>'+
       '<span class="fl" style="color:var(--muted)">'+H.ICO.flecha+'</span></button>';
   }
