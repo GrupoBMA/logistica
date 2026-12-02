@@ -229,13 +229,18 @@
     var nom = (I.porId(E.cat.modelos, m) || {}).nombre || '';
     return res.map(function(c){
       var ids = H.valores(c), txt = I.nombreModelo({modelo_id: m, opciones: ids}, E.cat).replace(nom, '').replace(/^ · /, '');
-      var cab = E.cat.caracteristicas.some(function(car){ return (car.opciones||[]).some(function(o){ return ids.indexOf(o.id) > -1 && /cabina/i.test(car.nombre) && !/^sin/i.test(o.nombre) }) });
-      return {sel: c, nombre: txt || 'Normal', cabina: cab};
+      // Qué dibujo le toca (2-dic-2026, aprobado por el usuario): con o sin cabina, cabina cerrada y plataforma levantada si es hidráulico
+      var noms = [];
+      E.cat.caracteristicas.forEach(function(car){ (car.opciones||[]).forEach(function(o){ if(ids.indexOf(o.id) > -1) noms.push({car: car.nombre, op: o.nombre}) }) });
+      var cab = noms.some(function(x){ return /cabina/i.test(x.car) && !/^sin/i.test(x.op) });
+      var cerrada = noms.some(function(x){ return /cabina/i.test(x.car) && /cerrada/i.test(x.op) });
+      var hid = noms.some(function(x){ return /hidr/i.test(x.car) && /^s/i.test(x.op) });
+      return {sel: c, nombre: txt || 'Normal', cabina: cab, fig: cerrada ? 'motocarroCerrada' : 'motocarro'+(cab ? 'Cab' : '')+(hid ? 'Hid' : '')};
     });
   }
   function mismaVersion(a, b){ var ka = Object.keys(a), kb = Object.keys(b); return ka.length===kb.length && ka.every(function(k){ return a[k]===b[k] }) }
   function selSinTrasera(f){ var t = traseraDe(f.modelo_id), r = {}; Object.keys(f.sel).forEach(function(k){ if(!t || +k!==t.car.id) r[k] = f.sel[k] }); return r }
-  function dibujo(tipo, cabina){ return window.Siluetas ? Siluetas.imagen(tipo==='Motocarro' ? (cabina ? 'motocarroCab' : 'motocarro') : Siluetas.figura(tipo)) : '' }
+  function dibujo(tipo, cabina, fig){ return window.Siluetas ? Siluetas.imagen(tipo==='Motocarro' ? (fig || (cabina ? 'motocarroCab' : 'motocarro')) : Siluetas.figura(tipo)) : '' }
   function tarjetaCat(k, val, sel, ico, nombre){
     return '<button type="button" class="cat-t'+(sel ? ' sel' : '')+'" aria-pressed="'+sel+'" data-nv="vf" data-k="'+k+'" data-val="'+val+'">'+ico+'<b>'+esc(nombre)+'</b></button>';
   }
@@ -248,7 +253,7 @@
     html += despl('Modelo', 'modelo', modelo ? conDib(dibujo(f.tipo, false), modelo.nombre) : '', '', 'Escoge el modelo');
     if(modelo){
       var vs = versiones(f.modelo_id), act = selSinTrasera(f), va = vs.filter(function(v){ return mismaVersion(v.sel, act) })[0];
-      if(vs.length > 1) html += despl('Versión', 'version', va ? conDib(dibujo(f.tipo, va.cabina), va.nombre) : '', '', 'Escoge la versión');
+      if(vs.length > 1) html += despl('Versión', 'version', va ? conDib(dibujo(f.tipo, va.cabina, va.fig), va.nombre) : '', '', 'Escoge la versión');
       var col = f.color_id!=null ? I.porId(E.cat.colores, f.color_id) : null, hx = col && H.hexColor(col.nombre);
       html += despl('Color', 'color', col ? (hx ? '<span class="pt-col" style="background:'+hx+'"></span>' : '')+esc(col.nombre) : '');
       var adits = H.aditamentosDeModelo(f.modelo_id), tr = traseraDe(f.modelo_id);
@@ -314,7 +319,7 @@
     }
     if(k==='version'){
       var vsv = versiones(f.modelo_id), actv = selSinTrasera(f), mod = I.porId(E.cat.modelos, f.modelo_id);
-      H.escogerTarjetas({titulo: '¿Cuál '+mod.nombre+'?', grupos: [{opciones: vsv.map(function(v, i){ return {valor: i, nombre: v.nombre, ico: dibujo(f.tipo, v.cabina)} })}],
+      H.escogerTarjetas({titulo: '¿Cuál '+mod.nombre+'?', grupos: [{opciones: vsv.map(function(v, i){ return {valor: i, nombre: v.nombre, ico: dibujo(f.tipo, v.cabina, v.fig)} })}],
         elegido: vsv.map(function(v){ return mismaVersion(v.sel, actv) }).indexOf(true)}).then(function(i){
         if(i==null){ listo(); return; }
         ponerVersion(vsv[i]);

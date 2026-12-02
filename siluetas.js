@@ -35,6 +35,12 @@
   var CALCO = function (k, x, y) {
     return '<path fill-rule="evenodd" transform="translate(' + x + ' ' + y + ')" d="' + CALCOS[k] + '"/>';
   };
+  // Plataforma levantada (hidráulico): se tapa la plataforma del calco, queda el chasis y la plataforma gira sobre su
+  // orilla de atrás, con la barra del hidráulico del chasis a la plataforma
+  var PLAT_ARRIBA = '<rect class="h" x="3" y="19.4" width="30.1" height="6.2"/>' +
+    '<rect x="3.5" y="24" width="29.8" height="1.8" rx=".6"/>' +
+    '<rect transform="rotate(-26 4 24.2)" x="4" y="18.6" width="29.5" height="5.6" rx=".7"/>' +
+    TRAZO('M24.5 23.6L17.4 19.6', 2.4) + TRAZO('M24.5 23.6L20.6 21.4', 3.4);
   var SIL = {
     utv: CALCO('utv', 6, 4.05) + RUEDA(13.1, 7) + RUEDA(50.97, 7),
     atv: CALCO('atv', 4.5, 3.63) + RUEDA(13.64, 8.85) + RUEDA(50.44, 8.85),
@@ -50,6 +56,22 @@
     // Motocarro con cabina (1-dic-2026, solo de Logística, para el catálogo de Nueva orden): el calco original, sin tapar la cabina.
     // No sale en figura(): solo se pide por nombre.
     motocarroCab: CALCO('motocarro', 3.5, 4.2) + RUEDA(19.84, 4.6) + RUEDA(55.93, 4.6),
+    // Propuestas del 2-dic-2026 (pedido del usuario, por aprobar): hidráulico con la plataforma levantada y su barra,
+    // con y sin cabina, y la cabina cerrada con su puerta. Solo de Logística y solo por nombre.
+    motocarroHid: CALCO('motocarro', 3.5, 4.2) +
+      '<path class="h" d="M32.6 3.6H50.4V12.4H46.9L47.6 16.3 47.7 21.4H36.2V25.6H32.6Z"/>' +
+      '<path d="M48.4 17.4L50.2 11.2C50.4 10.6 51 10.4 51.6 10.7L54 12.2C55.2 13 56 14.4 56.2 15.8L56.4 17.6Z"/>' +
+      TRAZO('M50.2 12.6L45.8 12', 1.5) +
+      '<rect x="42.8" y="11" width="3.8" height="2" rx="1" transform="rotate(8 44.7 12)"/>' +
+      PLAT_ARRIBA + RUEDA(19.84, 4.6) + RUEDA(55.93, 4.6),
+    motocarroCabHid: CALCO('motocarro', 3.5, 4.2) + PLAT_ARRIBA + RUEDA(19.84, 4.6) + RUEDA(55.93, 4.6),
+    motocarroCerrada: CALCO('motocarro', 3.5, 4.2) +
+      // la cabina rellena, con su ventana y la manija de la puerta
+      '<path d="M35.9 6.1H44.3L47.7 16.4 47.9 28.3H35.9Z"/>' +
+      '<path class="h" d="M37.7 8.1H43.2L45.9 15.6H37.7Z"/>' +
+      LINEA('M37 17.2H46.6M37 17.2V27.3', .9) +
+      '<rect class="h" x="38.6" y="19" width="3.2" height="1.2" rx=".6"/>' +
+      RUEDA(19.84, 4.6) + RUEDA(55.93, 4.6),
     // el ejemplo era de líneas: se calcó relleno; la línea blanca separa el asiento del chasis
     gokart: CALCO('gokart', 3, 11.9) + LINEA('M13 27.3H44', 1) + RUEDA(8.52, 5.2) + RUEDA(48.22, 5.2),
     mototaxi:
