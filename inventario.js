@@ -89,8 +89,19 @@
   function barraBodega(){
     var bar = document.querySelector('header.bar'), x = document.querySelector('.inv-bar-bodega');
     if(E.rol!=='bodega' || !bar){ if(x) x.remove(); return; }
-    if(!x){ x = document.createElement('div'); x.className = 'inv-bar-bodega'; bar.appendChild(x); }
-    x.innerHTML = '<span>'+esc(nombreBodega(E.bodega))+'</span>';
+    if(!x){
+      x = document.createElement('div'); x.className = 'inv-bar-bodega'; bar.appendChild(x);
+      x.addEventListener('click', function(e){ var b = e.target.closest('[data-bar-sec]'); if(b && b.getAttribute('aria-selected')!=='true') ir(b.dataset.barSec); });
+    }
+    // Dos pestañas en computadora (5-dic-2026, pedido del usuario): el Mapa de la bodega y Vehículos (todos y en qué paso van)
+    var pest = '';
+    if(H.mapaCabe && H.mapaCabe()){
+      var enVeh = E.seccion==='vehiculos';
+      pest = '<div class="inv-bar-pest" role="tablist">'+
+        '<button type="button" role="tab" data-bar-sec="mapa" aria-selected="'+!enVeh+'">'+ICO.mapa+'Mapa</button>'+
+        '<button type="button" role="tab" data-bar-sec="vehiculos" aria-selected="'+enVeh+'">'+ICO.vehiculos+'Vehículos</button></div>';
+    }
+    x.innerHTML = pest+'<span>'+esc(nombreBodega(E.bodega))+'</span>';
   }
   function secciones(){ return SECCIONES.filter(function(s){ return s.roles.indexOf(E.rol) > -1 && (!s.solo || E.sesion && E.sesion[s.solo]) }) }
 
@@ -117,6 +128,7 @@
         '<span class="c">'+(n ? '<span class="burbuja">'+n+'</span>' : '')+'</span></button>';
     });
     m.innerHTML = html;
+    barraBodega();
   }
 
   function ir(id){

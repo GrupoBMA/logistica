@@ -23,7 +23,8 @@
   function deQuien(t){
     var v = t.venta;
     if(!v) return 'Para existencia';
-    var rem = v.tipo==='showroom' ? 'Showroom '+v.remision : 'Remisión '+(v.sucursal ? v.sucursal+'-' : '')+v.remision;
+    // Showroom sin folio (5-dic-2026): el vehículo y "Showroom"
+    var rem = H.prod && !H.prod.esCliente(v) ? H.prod.nombreVeh({modelo_id: t.modelo_id, opciones: v.opciones, color_id: v.color_id})+' · '+H.prod.ordenDe(v) : 'Remisión '+(v.sucursal ? v.sucursal+'-' : '')+v.remision;
     return rem + (v.partes > 1 ? ' · '+v.parte+' de '+v.partes : '');
   }
   // En qué va el vehículo de la orden

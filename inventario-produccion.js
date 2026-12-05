@@ -62,12 +62,16 @@
   var SUCURSALES = [['ZAP','Zapopan'],['GDL','Guadalajara'],['AGS','Aguascalientes'],['MLM','Morelia'],['TEP','Tepic'],['NAU','Naucalpan'],
     ['TIJ','Tijuana'],['PUE','Puebla'],['QRO','Querétaro'],['MAZ','Mazatlán'],['LPZ','La Paz']];
   function remSuc(v){ return (v.sucursal ? v.sucursal+'-' : '')+v.remision }
-  function ordenDe(v){ return v.tipo==='showroom' ? 'Showroom '+v.remision : 'Remisión '+remSuc(v) }
+  // Showroom y Existencia no muestran su folio interno (SR-3): se nombran por el vehículo con una etiqueta (pedido del usuario, 5-dic-2026)
+  function esCliente(v){ return !!v && v.tipo!=='showroom' && v.tipo!=='existencia' }
+  function ordenDe(v){ return v.tipo==='showroom' ? 'Showroom' : v.tipo==='existencia' ? 'Existencia' : 'Remisión '+remSuc(v) }
+  function etqPara(v){ return !v || v.tipo==='showroom' ? '<span class="etq para-sr chica">Showroom</span>' : v.tipo==='existencia' ? '<span class="etq para-ex chica">Existencia</span>' : '' }
   // Cómo se nombra un vehículo en producción: por su serie; antes de terminar Armado no tiene, así que por su orden
   function idVeh(h, v){
     if(h.serie) return 'Serie '+h.serie;
     v = v || h.venta;
-    return v ? ordenDe(v)+(v.partes > 1 ? ' · '+v.parte+' de '+v.partes : '') : 'Sin número de serie';
+    if(!esCliente(v)) return nombreVeh(h)+' · '+(v ? ordenDe(v) : 'Showroom');
+    return ordenDe(v)+(v.partes > 1 ? ' · '+v.parte+' de '+v.partes : '');
   }
   function avisoPrueba(){ return '<p class="aviso-prueba"><span class="etq pend">En prueba</span> Las ventas se siguen capturando en el Drive hasta el día del cambio.</p>' }
   function errorEn(el, err){ el.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' }
@@ -144,7 +148,7 @@
       // Guardar: como una nota, más ordenada (pedido del usuario, 30-nov-2026; igual que Recibir contenedor)
       var n = totalVeh(), sr = V.tipo==='showroom', dato = function(t, v){ return '<div><span>'+t+'</span><b>'+v+'</b></div>' };
       html += '<div class="nota">'+
-        '<div class="nota-cab"><span>'+(sr ? 'Orden de showroom' : 'Remisión')+'</span><b>'+esc(sr ? (V.remisionOriginal || 'Folio nuevo') : remSuc(V))+'</b></div>'+
+        '<div class="nota-cab"><span>'+(sr ? 'Orden de showroom' : 'Remisión')+'</span><b>'+esc(sr ? 'Showroom' : remSuc(V))+'</b></div>'+
         '<div class="nota-datos">'+
           dato(sr ? 'Fecha' : 'Fecha de compra', esc(H.fechaLarga(V.fecha)))+
           (sr ? '' : dato('Sucursal', esc((SUCURSALES.filter(function(x){ return x[0]===V.sucursal })[0] || [0, V.sucursal||''])[1])))+
@@ -434,7 +438,7 @@
       var p = {id: V.id, tipo: V.tipo, sucursal: V.sucursal || null, bodega: V.bodega, remision: V.remision, fecha: V.fecha, vendedor: V.vendedor, destino: V.destino, tipo_destino: V.tipo_destino, cp: V.cp || null};
       if(!V.conProduccion) p.vehiculos = V.vehiculos;
       H.rpc('inv_venta_guardar', {p: p, p_motivo: mot}).then(function(r){
-        var id = r.id, rem = (V.tipo==='showroom' ? 'de showroom ' : 'de la remisión ')+(r.remision || V.remision), eraCorreccion = !!V.id;
+        var id = r.id, rem = V.tipo==='showroom' ? 'de showroom' : 'de la remisión '+(r.remision || V.remision), eraCorreccion = !!V.id;
         V.terminado = true;
         return H.rpc('inv_ventas', {p_bodega: E.verBodega}).then(function(l){
           var us = l.filter(function(x){ return x.id===id });
@@ -547,9 +551,9 @@
   }
   function tarjetaVenta(v){
     var n = v.unidades.length;
-    return '<button type="button" class="tarjeta clic venta-t" data-ficha-venta="'+v.id+'"><span class="cant rem">'+esc(remSuc(v))+'</span>'+
+    return '<button type="button" class="tarjeta clic venta-t" data-ficha-venta="'+v.id+'"><span class="cant rem">'+(esCliente(v) ? esc(remSuc(v)) : etqPara(v).replace(' chica', ''))+'</span>'+
       '<span class="txt"><b>'+n+(n===1 ? ' vehículo' : ' vehículos')+'</b><small>'+
-      (v.tipo==='showroom' ? '<span class="etq azul chica">Showroom</span> · '+esc(dias(v.fecha))
+      (v.tipo==='showroom' ? esc(dias(v.fecha))
         : esc(v.vendedor)+' · '+esc(v.destino)+' · '+esc(dias(v.fecha)))+
       (E.rol!=='bodega' && !E.verBodega ? ' · '+esc(H.nombreBodega(v.bodega)) : '')+(v.cp || v.tipo==='showroom' ? '' : ' · <span class="etq pend chica">CP pendiente</span>')+'</small>'+
       '<span class="unidades">'+v.unidades.map(function(u){
@@ -624,7 +628,7 @@
     if(innerWidth < 700) return 'lista';
     try { return localStorage.getItem('logistica.prodModo') || 'linea' } catch(e){ return 'linea' }
   }
-  function paraDe(h){ return h.venta ? (h.venta.tipo==='showroom' ? 'Showroom '+esc(h.venta.remision) : 'Venta '+esc(remSuc(h.venta)))+(h.venta.partes > 1 ? ' ('+h.venta.parte+' de '+h.venta.partes+')' : '') : 'Showroom' }
+  function paraDe(h){ return esCliente(h.venta) ? 'Venta '+esc(remSuc(h.venta))+(h.venta.partes > 1 ? ' ('+h.venta.parte+' de '+h.venta.partes+')' : '') : (h.venta ? ordenDe(h.venta) : 'Showroom') }
   function tarjetaVeh(h){
     return '<button type="button" class="tarjeta clic" data-ficha-veh="'+h.id+'"><span class="txt"><b>'+puntoColor(h.color_id)+esc(nombreVeh(h))+'</b>'+
       '<small>'+(h.serie ? 'Serie '+esc(h.serie)+' · ' : '')+paraDe(h)+(E.rol!=='bodega' && !E.verBodega ? ' · '+esc(H.nombreBodega(h.bodega)) : '')+'</small></span>'+
@@ -822,7 +826,7 @@
       document.getElementById('ih').textContent = idVeh(h, v);
       document.getElementById('is').innerHTML = puntoColor(h.color_id)+esc(nombreVeh(h));
       var kv = [
-        ['Para', v ? (sr ? 'Showroom · '+esc(v.remision) : 'Venta · remisión '+esc(v.remision))+(v.partes > 1 ? ' ('+v.parte+' de '+v.partes+')' : '') : 'Showroom'],
+        ['Para', esCliente(v) ? 'Venta · remisión '+esc(remSuc(v))+(v.partes > 1 ? ' ('+v.parte+' de '+v.partes+')' : '') : etqPara(v)],
         ['Especial', h.especial ? esc((v && v.especial_que) || 'Sí') : 'No']
       ];
       if(v && !sr) kv.push(['Vendedor', esc(v.vendedor)], ['Destino', esc(v.destino)+(v.tipo_destino ? ' · '+esc(v.tipo_destino) : '')], ['Fecha de venta', esc(H.fechaLarga(v.fecha))+' · hace '+esc(dias(v.fecha))]);
@@ -935,5 +939,5 @@
   H.prod = {tallerListo: tallerListo, ETAPAS: ETAPAS, etapa: etapa, ruta: ruta, rutaDe: rutaDe, indice: indice, siguiente: siguiente, anterior: anterior, nombreVeh: nombreVeh, colorHex: colorHex,
     puntoColor: puntoColor, dias: dias, paraDe: paraDe, aviso: aviso, entrar: entrar, avanzar: avanzar, regresar: regresar, revision1: revision1,
     faltantesListos: faltantesListos, noPasa: noPasa, pasoPrincipal: pasoPrincipal, textoPaso: textoPaso,
-    abrirFichaVeh: abrirFichaVeh, refrescarCuentas: refrescarCuentas, ESTADOS: ESTADOS, remisionDe: remisionDe, ordenDe: ordenDe, idVeh: idVeh};
+    abrirFichaVeh: abrirFichaVeh, refrescarCuentas: refrescarCuentas, ESTADOS: ESTADOS, remisionDe: remisionDe, ordenDe: ordenDe, idVeh: idVeh, esCliente: esCliente, etqPara: etqPara};
 })();

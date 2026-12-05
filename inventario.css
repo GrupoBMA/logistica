@@ -714,3 +714,53 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .mp-tablon{font-size:2.5px;font-weight:700;fill:#5a3e1c}
 .mp-pantalla{font-size:3.4px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums}
 .mp-tablon.chico{font-size:1.7px;font-weight:600}
+
+/* Pestañas Mapa · Vehículos de las bodegas en la barra de arriba (5-dic-2026, pedido del usuario) */
+.inv-bar-pest{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--raised)}
+.inv-bar-bodega .inv-bar-pest button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 18px;border:0;border-radius:11px;background:transparent;
+  color:var(--muted);font-size:15px;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+.inv-bar-bodega .inv-bar-pest button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.inv-bar-pest button:active{transform:scale(.97)}
+
+/* Vehículos (5-dic-2026, inventario-vehiculos.js): buscador, grupos en el orden de la línea y una tarjeta por vehículo */
+.vh-pant{display:flex;flex-direction:column;gap:20px}
+.vh-buscar{display:flex;align-items:center;gap:10px;max-width:620px;min-height:52px;padding:0 16px;border-radius:14px;background:var(--raised);color:var(--muted)}
+.vh-buscar input{flex:1;min-width:0;border:0;background:transparent;font-size:17px;color:var(--text);outline:none}
+.vh-buscar:focus-within{box-shadow:0 0 0 2px var(--work)}
+.vh-grupo h2{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:18px;line-height:24px}
+.vh-gico{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--work-bg);color:var(--work)}
+.vh-n{min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:var(--raised);color:var(--muted);font-size:14px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.vh-rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
+.vh-t{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--border);background:var(--surface);
+  color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,transform .1s}
+@media (hover:hover){ .vh-t:hover{border-color:var(--control)} }
+button.vh-t:active{transform:scale(.99)}
+.vh-t.atender{border-color:var(--neg);box-shadow:inset 4px 0 0 var(--neg)}
+.vh-t-esp{flex-direction:row;align-items:center;gap:12px;cursor:default}
+.vh-cab{display:flex;align-items:center;gap:12px}
+.vh-cab .sil-c{width:56px}
+.vh-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vh-txt b{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:16px}
+.vh-txt .pt{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.vh-txt small{color:var(--muted);font-size:14px;line-height:20px}
+.vh-txt small.vh-esp{color:var(--text)}
+.vh-dias{align-self:flex-start;color:var(--muted);font-size:14px;white-space:nowrap}
+.vh-cant{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.vh-pasos{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.vh-t .ln-paso{height:38px;min-width:38px;border-radius:19px}
+.vh-t .ln-paso.con-nombre{padding:0 12px 0 8px}
+/* La caja de un especial: su propia fila de pasos que se junta con el vehículo en Montaje */
+.vh-caja{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:var(--raised)}
+.vh-caja.espera{background:var(--warn-bg)}
+.vh-caja-nom{font-size:13px;font-weight:600;color:var(--muted)}
+.vh-caja-donde{font-size:13px;color:var(--muted)}
+.vh-caja.espera .vh-caja-donde{color:var(--warn);font-weight:600}
+.vh-pc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:38px;height:40px;border-radius:10px;
+  background:var(--surface);color:var(--muted);border:1px solid transparent}
+.vh-pc i{font-style:normal;font-size:11px;font-weight:700;line-height:12px}
+.vh-pc.hecho{background:var(--ok-bg);color:var(--ok)}
+.vh-pc.ahora{background:var(--work-bg);color:var(--work);border-color:var(--work)}
+/* Para quién es: etiqueta en lugar del folio interno (Showroom, Existencia) */
+.etq.para-sr{background:var(--lock-bg);color:var(--lock)}
+.etq.para-ex{background:var(--pz-apr-bg);color:var(--pz-apr)}
+@media (max-width:620px){ .vh-rejilla{grid-template-columns:minmax(0,1fr)} }

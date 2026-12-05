@@ -28,44 +28,7 @@
   });
   function vacio(t){ return '<div class="inv-vacio"><b>'+esc(t)+'</b></div>' }
 
-  H.DIBUJAR.vehiculos = function(m){
-    Promise.all([H.rpc('inv_produccion', {p_bodega: E.verBodega}), H.rpc('inv_ventas', {p_bodega: E.verBodega}), H.rpc('inv_inventario', {p_bodega: E.verBodega})]).then(function(r){
-      if(E.seccion!=='vehiculos') return;
-      var P = H.prod, veh = r[0], ventas = r[1], espera = r[2].espera || [];
-      function casilla(h){
-        var est = h.faltantes ? '<span class="etq rojo chica">Faltan piezas</span>' : h.no_paso ? '<span class="etq rojo chica">No pasó la revisión final</span>'
-          : h.etapa==='listo' ? '<span class="etq ok chica">Listo</span>' : '<span class="etq azul chica">'+esc(P.etapa(h.etapa).nombre)+'</span>';
-        return '<button type="button" class="casilla" data-ficha-veh="'+h.id+'"><span class="c-arriba"><b>'+esc(h.serie || P.idVeh(h))+'</b>'+est+'</span>'+
-          '<span class="c-veh">'+P.puntoColor(h.color_id)+esc(P.nombreVeh(h))+'</span>'+
-          '<span class="c-abajo"><span>'+P.paraDe(h)+(h.especial ? ' · Especial' : '')+'</span><span>'+esc(P.dias(h.etapa_desde))+'</span></span></button>';
-      }
-      function casillas(lista, nada){ return lista.length ? '<div class="casillas">'+lista.map(casilla).join('')+'</div>' : vacio(nada) }
-      var deShowroom = function(h){ return !h.venta || h.venta.tipo==='showroom' };
-      var listosVenta = veh.filter(function(h){ return h.etapa==='listo' && !deShowroom(h) && !h.no_paso });
-      var showroom = veh.filter(function(h){ return h.etapa==='listo' && deShowroom(h) });
-      var enProd = veh.filter(function(h){ return h.etapa!=='listo' && !h.faltantes && !h.no_paso });
-      var falt = veh.filter(function(h){ return h.faltantes }), nop = veh.filter(function(h){ return h.no_paso });
-      var esperan = ventas.filter(function(u){ return u.estado_venta==='esperando' });
-      var nEspera = espera.reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
-      vistas(m, 'Vehículos', 'Dónde está cada vehículo de '+(E.rol==='bodega' ? 'tu bodega' : H.nombreBodega(E.verBodega).toLowerCase())+'.', [
-        {id: 'listos', nombre: 'Listos para venta', n: listosVenta.length, contenido: function(){ return casillas(listosVenta, 'No hay vehículos listos para enviar') }},
-        {id: 'showroom', nombre: 'Showroom', n: showroom.length, contenido: function(){ return casillas(showroom, 'No hay vehículos de showroom listos') }},
-        {id: 'produccion', nombre: 'En producción', n: enProd.length, contenido: function(){ return casillas(enProd, 'No hay vehículos en producción') }},
-        {id: 'faltantes', nombre: 'Les faltan piezas', n: falt.length, rojo: true, contenido: function(){ return casillas(falt, 'A ningún vehículo le faltan piezas') }},
-        {id: 'no_paso', nombre: 'No pasaron la revisión final', n: nop.length, rojo: true, contenido: function(){ return casillas(nop, 'Todos pasaron la revisión final') }},
-        {id: 'esperando', nombre: 'Ventas esperando piezas', n: esperan.length, contenido: function(){
-          return esperan.length ? '<div class="casillas">'+esperan.map(function(u){
-            return '<button type="button" class="casilla" data-ficha-venta="'+u.id+'"><span class="c-arriba"><b>'+esc(P.remisionDe(u))+'</b><span class="etq pend chica">Esperando piezas</span></span>'+
-              '<span class="c-veh">'+P.puntoColor(u.color_id)+esc(P.nombreVeh(u))+'</span>'+
-              '<span class="c-abajo"><span>'+esc(u.vendedor)+' · '+esc(u.destino)+'</span><span>'+esc(P.dias(u.fecha))+'</span></span></button>';
-          }).join('')+'</div>' : vacio('Ninguna venta está esperando piezas') }},
-        {id: 'espera', nombre: 'En espera de armado', n: nEspera, contenido: function(){
-          return espera.length ? '<div class="tarjetas">'+espera.map(function(x){
-            return '<div class="tarjeta"><span class="cant">'+x.cantidad+'</span><span class="txt"><b>'+P.puntoColor(x.color_id)+esc(P.nombreVeh(x))+'</b></span></div>';
-          }).join('')+'</div>' : vacio('No hay vehículos en espera de armado') }}
-      ], VISTA.vehiculos, 'vehiculos');
-    }).catch(function(err){ m.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
-  };
+  // Vehículos pasó a inventario-vehiculos.js (5-dic-2026): todos los vehículos y en qué paso va cada uno
 
   H.DIBUJAR.piezas = function(m){
     H.rpc('inv_inventario', {p_bodega: E.verBodega}).then(function(inv){

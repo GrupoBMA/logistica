@@ -409,9 +409,11 @@
         '<span class="tc-pop" role="menu" hidden><button type="button" role="menuitem" data-lp="ficha" data-id="'+h.id+'">Ver ficha</button>'+
         (escribe ? '<button type="button" role="menuitem" data-lp="regresar" data-id="'+h.id+'">↩ Regresar a '+esc(ant ? ant.nombre : 'En espera de armado')+'</button>' : '')+'</span></span>';
       // Lo de "Showroom SR-3" ya va en el nombre; solo se repite si el vehículo ya tiene serie (entonces el nombre es la serie)
-      var detalle = P.nombreVeh(h)+(h.serie ? ' · '+P.paraDe(h) : '')+(h.venta && h.venta.especial_que ? ' · '+h.venta.especial_que : '');
+      // Showroom y Existencia se nombran por el vehículo con su etiqueta (5-dic-2026); el cliente, por su remisión
+      var cli = P.esCliente(h.venta), titulo = h.serie ? 'Serie '+h.serie : cli ? P.idVeh(h) : P.nombreVeh(h);
+      var detalle = [h.serie && cli ? P.paraDe(h) : '', h.serie || cli ? P.nombreVeh(h) : '', h.venta && h.venta.especial_que ? h.venta.especial_que : ''].filter(Boolean).join(' · ');
       return '<div class="ln-vh'+(atender(h) ? ' atender' : '')+'"><div class="ln-vh-1">'+icoVeh(h)+
-        '<span class="ln-vh-txt"><b><span class="pt" style="background:'+(P.colorHex(h.color_id)||'#bbb')+'"></span>'+esc(P.idVeh(h))+'</b>'+
+        '<span class="ln-vh-txt"><b><span class="pt" style="background:'+(P.colorHex(h.color_id)||'#bbb')+'"></span>'+esc(titulo)+(cli ? '' : P.etqPara(h.venta))+'</b>'+
         '<span class="ln-n">'+esc(detalle)+'</span>'+
         ((h.faltantes || h.no_paso || h.mecanica_pendiente || (h.etapa==='montaje' && !P.tallerListo(h))) ? '<span class="ln-etqs">'+
         (h.faltantes ? '<span class="etq rojo chica">Faltan piezas</span>' : '')+(h.no_paso ? '<span class="etq rojo chica">No pasó la revisión final</span>' : '')+(h.mecanica_pendiente ? '<span class="etq pend chica">Falta mecánica</span>' : '')+

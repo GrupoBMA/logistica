@@ -51,7 +51,8 @@
   H.alIr.push(function(id, antes){
     var p = partes(); if(!p) return;
     if(id==='mapa') M.sobre = cabe();
-    var encima = M.sobre && id!=='mapa' && cabe();
+    // Vehículos es una pestaña aparte, a pantalla completa (5-dic-2026), no un panel encima del mapa
+    var encima = M.sobre && id!=='mapa' && id!=='vehiculos' && cabe();
     p.inv.classList.toggle('en-mapa', id==='mapa');
     p.inv.classList.toggle('sobre-mapa', encima);
     p.inv.classList.toggle('con-mapa', id==='mapa' || encima);
