@@ -722,33 +722,56 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .inv-bar-bodega .inv-bar-pest button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .inv-bar-pest button:active{transform:scale(.97)}
 
-/* Vehículos (5-dic-2026, inventario-vehiculos.js): buscador, grupos en el orden de la línea y una tarjeta por vehículo */
-.vh-pant{display:flex;flex-direction:column;gap:20px}
+/* Vehículos (5-dic-2026, inventario-vehiculos.js): menú lateral de estaciones con su conteo y un vehículo por renglón */
+.vh-pant{display:grid;grid-template-columns:264px minmax(0,1fr);gap:24px;align-items:start}
+.vh-menu{position:sticky;top:12px;display:flex;flex-direction:column;gap:2px}
+.vh-mi{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border:0;border-radius:12px;background:transparent;
+  color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:background .15s}
+.vh-mi b{flex:1;font-size:15px;font-weight:600}
+@media (hover:hover){ .vh-mi:hover{background:var(--raised)} }
+.vh-mi[aria-current="true"]{background:var(--raised)}
+.vh-mi.cero{color:var(--muted)}
+.vh-mi.cero b{font-weight:500}
+.vh-mic{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;background:var(--raised);color:var(--muted)}
+.vh-mic svg{width:20px;height:20px}
+.vh-mi[aria-current="true"] .vh-mic{background:var(--work-bg);color:var(--work)}
+.vh-msep{height:10px}
+.vh-der{min-width:0;display:flex;flex-direction:column;gap:12px}
 .vh-buscar{display:flex;align-items:center;gap:10px;max-width:620px;min-height:52px;padding:0 16px;border-radius:14px;background:var(--raised);color:var(--muted)}
 .vh-buscar input{flex:1;min-width:0;border:0;background:transparent;font-size:17px;color:var(--text);outline:none}
 .vh-buscar:focus-within{box-shadow:0 0 0 2px var(--work)}
-.vh-grupo h2{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:18px;line-height:24px}
-.vh-gico{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--work-bg);color:var(--work)}
-.vh-n{min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:var(--raised);color:var(--muted);font-size:14px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
-.vh-rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
-.vh-t{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--border);background:var(--surface);
-  color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,transform .1s}
-@media (hover:hover){ .vh-t:hover{border-color:var(--control)} }
-button.vh-t:active{transform:scale(.99)}
-.vh-t.atender{border-color:var(--neg);box-shadow:inset 4px 0 0 var(--neg)}
-.vh-t-esp{flex-direction:row;align-items:center;gap:12px;cursor:default}
-.vh-cab{display:flex;align-items:center;gap:12px}
-.vh-cab .sil-c{width:56px}
-.vh-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vh-n{min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:var(--raised);color:var(--muted);font-size:14px;font-weight:600;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.vh-mi .vh-n{background:transparent}
+.vh-lista{display:flex;flex-direction:column;gap:8px}
+.vh-sub{display:flex;align-items:center;gap:10px;margin:12px 0 2px;font-size:16px;font-weight:700}
+.vh-sub:first-child{margin-top:0}
+.vh-sub .vh-mic{width:30px;height:30px;background:var(--work-bg);color:var(--work)}
+/* Renglón: dibujo · quién y qué · pasos · días; la caja de un especial va abajo de los pasos */
+.vh-f{display:grid;grid-template-columns:60px minmax(220px,1fr) 500px 64px;column-gap:16px;row-gap:8px;align-items:center;width:100%;
+  padding:12px 16px;border-radius:16px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer;
+  transition:border-color .15s,transform .1s}
+@media (hover:hover){ .vh-f:hover{border-color:var(--control)} }
+button.vh-f:active{transform:scale(.995)}
+.vh-f.atender{border-color:var(--neg);box-shadow:inset 4px 0 0 var(--neg)}
+.vh-f .sil-c{width:60px}
+.vh-f > .vh-caja{grid-column:3 / 5}
+.vh-f-esp{grid-template-columns:60px minmax(0,1fr) 64px;cursor:default}
+.vh-txt{min-width:0;display:flex;flex-direction:column;gap:2px}
 .vh-txt b{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:16px}
 .vh-txt .pt{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
 .vh-txt small{color:var(--muted);font-size:14px;line-height:20px}
 .vh-txt small.vh-esp{color:var(--text)}
-.vh-dias{align-self:flex-start;color:var(--muted);font-size:14px;white-space:nowrap}
-.vh-cant{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.vh-dias{justify-self:end;color:var(--muted);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vh-cant{justify-self:end;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 .vh-pasos{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
-.vh-t .ln-paso{height:38px;min-width:38px;border-radius:19px}
-.vh-t .ln-paso.con-nombre{padding:0 12px 0 8px}
+.vh-f .ln-paso{height:38px;min-width:38px;border-radius:19px}
+.vh-f .ln-paso.con-nombre{padding:0 12px 0 8px}
+@media (max-width:1180px){
+  .vh-f{grid-template-columns:60px minmax(0,1fr) 64px}
+  .vh-f > .vh-pasos,.vh-f > .vh-caja{grid-column:2 / 4}
+  .vh-f > .vh-dias{grid-column:3;grid-row:1}
+}
+@media (max-width:899px){ .vh-pant{grid-template-columns:minmax(0,1fr)} .vh-menu{position:static;flex-direction:row;overflow-x:auto} .vh-mi{flex:none} .vh-msep{display:none} }
 /* La caja de un especial: su propia fila de pasos que se junta con el vehículo en Montaje */
 .vh-caja{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:var(--raised)}
 .vh-caja.espera{background:var(--warn-bg)}
@@ -763,4 +786,3 @@ button.vh-t:active{transform:scale(.99)}
 /* Para quién es: etiqueta en lugar del folio interno (Showroom, Existencia) */
 .etq.para-sr{background:var(--lock-bg);color:var(--lock)}
 .etq.para-ex{background:var(--pz-apr-bg);color:var(--pz-apr)}
-@media (max-width:620px){ .vh-rejilla{grid-template-columns:minmax(0,1fr)} }
