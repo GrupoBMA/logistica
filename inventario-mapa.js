@@ -269,10 +269,13 @@
     var PASOS_T = [['herreria', 'H', 'Herrería'], ['forrado', 'F', 'Forrado'], ['pintura', 'P', 'Pintura'], ['listo', '✓', 'Para montar']];
     var mo = api.montaje || {x: 148, y: 70}, mc = mo.caja || {x: mo.x - 20, y: mo.y - 18, w: 40, h: 18};
     // La banda baja pegada a la orilla derecha de Montaje, para no pasar encima de su conteo (2-dic-2026)
-    var hy = 19, xBaja = mc.x + mc.w - 3.5, xs = [168, 155, 142, 129];
+    // De izquierda a derecha H → F → P → ✓, cada paso con su ícono y su letra (5-dic-2026, pedido del usuario);
+    // la banda sale después de Para montar, da vuelta abajo de los pasos y baja a Montaje.
+    var hy = 19, xBaja = mc.x + mc.w - 3.5, xs = [128, 143, 158, 173], yVuelta = hy + 13;
     var marco = zona('taller', F, 100, 5, 79, hy + 13, '#6c7a91', true);
     marco.querySelector('.fondo').setAttribute('fill-opacity', .05);
-    var BANDA_T = 'M 176 '+hy+' H '+xBaja+' V '+(mc.y - .5);
+    var VUELTA = ' H 177.5 V '+yVuelta+' H '+xBaja+' V ';
+    var BANDA_T = 'M '+(xs[0] - 7)+' '+hy+VUELTA+(mc.y - .5);
     el('path', {d: BANDA_T, fill: 'none', stroke: '#1d4049', 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-opacity': .85}, F);
     el('path', {d: BANDA_T, class: 'ln-flujo'}, F);
     var porPaso = {}; d.taller.forEach(function(t){ (porPaso[t.etapa] = porPaso[t.etapa] || []).push(t) });
@@ -280,8 +283,10 @@
       var x = xs[k], ts = porPaso[ps[0]] || [], col = COL_T[ps[0]];
       var g = zona('taller', F, 0, 0, 0, 0);
       el('title', {}, g).textContent = ps[2]+': '+ts.length;
-      el('rect', {x: x - 3.6, y: hy - 3.6, width: 7.2, height: 7.2, rx: 1.2, fill: 'var(--surface)', stroke: col, 'stroke-width': .5, filter: 'url(#mpSombraC)'}, g);
-      el('text', {class: 'mp-paso-t', x: x, y: hy + .1, fill: col}, g).textContent = ps[1];
+      el('rect', {x: x - 5.6, y: hy - 3.6, width: 11.2, height: 7.2, rx: 1.2, fill: 'var(--surface)', stroke: col, 'stroke-width': .5, filter: 'url(#mpSombraC)'}, g);
+      var ic = el('svg', {x: x - 4.8, y: hy - 2.4, width: 4.8, height: 4.8, viewBox: '0 0 24 24', fill: 'none', stroke: col, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
+      ic.innerHTML = (H.ICO_TALLER && H.ICO_TALLER[ps[0]]) || '';
+      el('text', {class: 'mp-paso-t', x: x + 2.6, y: hy + .1, fill: col}, g).textContent = ps[1];
       ts.slice(0, 3).forEach(function(t, m){
         el('rect', {x: x - 4.2 + m*2.9, y: hy + 5, width: 2.4, height: 2.4, rx: .4, fill: col, filter: 'url(#mpSombraC)'}, g);
       });
@@ -289,7 +294,7 @@
     });
     api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'taller'}, T), 102, 11.2, 'Herrería', d.taller.length, pd.taller > 0);
     // Si un conjunto ya está listo y su vehículo lo espera en Montaje, se ve la caja bajar por la mini línea hasta Montaje
-    var CAMINO = 'M '+xs[3]+' '+hy+' H '+xBaja+' V '+(mc.y - 1);
+    var CAMINO = 'M '+xs[3]+' '+hy+VUELTA+(mc.y - 1);
     var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     (porPaso.listo || []).filter(function(t){ return t.vehiculo && t.vehiculo.etapa==='montaje' }).slice(0, 3).forEach(function(t, k){
       var caja2 = el('g', {}, T);
@@ -337,7 +342,9 @@
       acc.push({txt: n > 1 && escribe ? 'Revisar contenedores ('+n+')' : 'Lista de contenedores', sec: 'contenedores', sec2: n > 1});
     } else if(id==='inventario'){
       var esp = (d.inv.espera||[]).reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
-      var mal = (d.inv.piezas||[]).filter(function(x){ return +x.danadas > 0 }).length, falt = (d.inv.faltantes||[]).length;
+      // Piezas (no tipos de pieza), igual que en la pantalla Piezas (5-dic-2026: arriba decía 2 y la lista 4)
+      var mal = (d.inv.piezas||[]).reduce(function(s2, x){ return s2 + (+x.danadas||0) }, 0);
+      var falt = (d.inv.faltantes||[]).reduce(function(s2, x){ return s2 + (+x.contenedores||0) + (+x.vehiculos||0) }, 0);
       sub = 'Las piezas de la bodega';
       fila('Piezas dañadas', mal, '#e5533d', 'piezas');
       fila('Piezas que faltan', falt, '#e0a92c', 'piezas');
@@ -349,14 +356,19 @@
       fila('En espera de armado', espV, '#3a6ea5', 'vehiculos');
       acc.push({txt: 'Ver vehículos', sec: 'vehiculos'});
     } else if(id==='mostrador'){
-      var c = {}; d.ventas.forEach(function(u){ c[u.estado_venta] = (c[u.estado_venta]||0) + 1 });
-      sub = 'Vehículos de las órdenes';
+      // Órdenes, no vehículos, como en la Lista de órdenes (5-dic-2026: arriba decía 6 y la lista 5); cada orden en su estado más urgente
+      var c = {}, est = {}, rango = {faltantes: 1, no_paso: 2, por_armar: 3, esperando: 4, produccion: 5, lista: 6};
+      d.ventas.forEach(function(u){ var e = u.estado_venta; if(!est[u.id] || rango[e] < rango[est[u.id]]) est[u.id] = e; });
+      Object.keys(est).forEach(function(k){ var e = est[k]==='faltantes' || est[k]==='no_paso' ? 'atender' : est[k]; c[e] = (c[e]||0) + 1 });
+      if(c.atender) fila('Necesitan atención', c.atender, '#e5533d', 'ventas');
+      var porArmarV = d.ventas.filter(function(u){ return u.estado_venta==='por_armar' }).length;
+      sub = 'Órdenes';
       fila('Por meter a producción', c.por_armar||0, '#e0793c', 'ventas');
       fila('Esperando piezas', c.esperando||0, '#7a5cc4', 'ventas');
       fila('En producción', c.produccion||0, '#4b63d6', 'ventas');
       fila('Listos para enviar', c.lista||0, '#3f9f5d', 'ventas', true);
       if(escribe) acc.push({txt: 'Nueva orden', sec: 'venta'});
-      if(escribe && c.por_armar) acc.push({txt: 'Meter a producción ('+c.por_armar+')', entrar: true, sec2: true});
+      if(escribe && porArmarV) acc.push({txt: 'Meter a producción ('+porArmarV+')', entrar: true, sec2: true});
       else acc.push({txt: 'Lista de órdenes', sec: 'ventas', sec2: true});
     } else if(id==='taller'){
       var t = d.taller || [], k = {};

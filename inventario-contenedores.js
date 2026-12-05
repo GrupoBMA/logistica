@@ -396,6 +396,19 @@
           (d.gravedad ? '<span class="etq '+(d.gravedad==='leve' ? 'pend' : 'rojo')+'">'+grav[d.gravedad]+'</span>' : '')+'</div>';
       }).join('')+'</div>';
   }
+  // Piezas que no llegaron completas (5-dic-2026: en las pruebas, la batería que faltó no salía en ninguna parte de la ficha)
+  function faltantesHTML(c, piezas){
+    if(c.estado!=='revisado') return '';
+    var fl = piezas.filter(function(p){ return +p.llegaron < +p.esperadas });
+    if(!fl.length) return '';
+    var t = fl.reduce(function(s, p){ return s + (p.esperadas - p.llegaron) }, 0);
+    return '<h2 style="font-size:18px;margin:24px 0 10px">Faltaron <span class="etq pend" style="vertical-align:middle">'+t+'</span></h2>'+
+      '<div class="tarjetas">'+fl.map(function(p){
+        var pz = I.porId(E.cat.piezas, p.pieza_id), nom = pz ? pz.nombre : '?';
+        return '<div class="tarjeta"><span class="cant">'+(p.esperadas - p.llegaron)+'</span><span class="ico-p">'+H.icoPieza(nom)+'</span>'+
+          '<span class="txt"><b>'+esc(nom)+'</b><small>Llegaron '+p.llegaron+' de '+p.esperadas+'</small></span></div>';
+      }).join('')+'</div>';
+  }
   function abrirFicha(id){
     H.E.seccion = 'contenedores'; H.dibujarMenu();
     var main = q('.inv-main', E.raiz);
@@ -419,7 +432,7 @@
             : '<small>'+coloresHTML(r.colores)+'</small>';
           return '<div class="tarjeta"><span class="cant">'+r.cantidad+'</span><span class="txt"><b>'+esc(I.nombreModelo(r, E.cat))+'</b>'+abajo+'</span></div>';
         }).join('')+'</div>'+
-        danosHTML(c, f.defectos||[])+
+        danosHTML(c, f.defectos||[])+faltantesHTML(c, f.piezas||[])+
         (c.observaciones ? '<p style="margin:16px 0 0">Nota: '+esc(c.observaciones)+'</p>' : '');
       if(H.puedeEscribir() && c.estado!=='anulado'){
         html += '<div class="acciones">'+

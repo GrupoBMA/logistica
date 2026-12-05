@@ -57,6 +57,8 @@ body.modo-bodega .inv{margin-top:0}
 .btn-link{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:15px;padding:6px 0}
 .acciones{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
 .acciones .der{margin-left:auto}
+/* Los botones de abajo (Siguiente, Guardar) siempre a la vista, aunque la pantalla sea larga (5-dic-2026, pedido del usuario) */
+.inv-main>.acciones:last-child,.inv-main>.vf:last-child>.acciones:last-child{position:sticky;bottom:0;z-index:3;margin-bottom:-12px;padding:12px 0;background:var(--ground);box-shadow:0 -10px 14px -10px rgba(0,0,0,.18)}
 
 /* Pasos (1 · 2 · 3) */
 .pasos{display:flex;gap:8px;margin:0 0 24px;padding:0;list-style:none}
@@ -115,10 +117,14 @@ html.hoja-on,html.hoja-on body{overflow:hidden}
 .hoja-cab span{font-size:15px;color:var(--muted)}
 .hoja-x{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:999px;border:0;display:grid;place-items:center;color:var(--muted);background:var(--raised);font-size:18px}
 .hoja-lista{overflow-y:auto;overscroll-behavior:contain;padding:8px 10px 16px}
+.h-buscar{padding:4px 14px 6px}
+.h-buscar input{width:100%;min-height:46px;padding:0 14px;border:0;border-radius:12px;background:var(--raised);color:var(--text);font:inherit;font-size:16px;outline:none}
+.h-buscar input:focus{box-shadow:0 0 0 2px var(--work)}
 .hoja-cuerpo{overflow-y:auto;padding:18px 20px 20px}
 .h-grupo+.h-grupo{margin-top:8px}
 .h-tit-grupo{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:12px 12px 6px}
 .h-op{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:8px 12px;border:0;border-radius:12px;background:none;text-align:left;transition:background-color .12s ease}
+.h-op[hidden]{display:none}
 .h-op:hover{background:var(--raised)}
 .h-op.sel{background:var(--work-bg)}
 .h-op.sel .h-nom{color:var(--work);font-weight:700}
@@ -489,6 +495,7 @@ svg.linea{display:block;width:100%;height:auto}
 .pl-caja{margin:0 0 26px}
 .pl-cab{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}
 .pl-cab h2{font-size:19px;margin:0}
+.pl-cab [data-pl="sin-cliente"]{margin-left:auto;align-self:center}
 .pl-avance{margin-left:auto;color:var(--muted)}
 .pl-avance b{color:var(--text);font-variant-numeric:tabular-nums}
 .pl-barra{height:8px;border-radius:999px;background:var(--raised);overflow:hidden;margin:0 0 12px}

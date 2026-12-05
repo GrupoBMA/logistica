@@ -20,7 +20,7 @@
     listo: '<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><path d="M3.29 7 12 12l8.71-5"/><path d="M12 22V12"/>'
   };
   function icoTaller(id, t){ return '<svg viewBox="0 0 24 24" width="'+(t||22)+'" height="'+(t||22)+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO_TALLER[id]||'')+'</svg>' }
-  H.icoTaller = icoTaller;
+  H.icoTaller = icoTaller; H.ICO_TALLER = ICO_TALLER;
   var PASOS_CAJA = [['herreria', 'H', 'Herrería'], ['forrado', 'F', 'Forrado'], ['pintura', 'P', 'Pintura'], ['listo', '✓', 'Para montar']];
 
   // Para quién es: la remisión del cliente, o una etiqueta (Showroom / Existencia) en lugar del folio interno (pedido del usuario)

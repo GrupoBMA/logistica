@@ -197,18 +197,47 @@
           var i = vals.push(op.valor) - 1;
           var ico = op.color ? '<span class="h-punto" style="background:'+esc(op.color)+'"></span>' : (op.ico ? '<span class="h-ico">'+op.ico+'</span>' : '');
           // op.apagado: no se puede escoger (p. ej. "No va con Cabina cerrada"); sale gris con el motivo abajo
-          return '<button type="button" class="h-op'+(op.valor===o.elegido ? ' sel' : '')+'" data-hoja-i="'+i+'"'+(op.apagado ? ' disabled' : '')+'>'+ico+
+          return '<button type="button" class="h-op'+(op.valor===o.elegido ? ' sel' : '')+'" data-hoja-i="'+i+'"'+(op.apagado ? ' disabled' : '')+(op.siempre ? ' data-siempre' : '')+'>'+ico+
             '<span class="h-nom">'+esc(op.nombre)+(op.apagado || op.detalle ? '<small>'+esc(op.apagado || op.detalle)+'</small>' : '')+'</span>'+
             (op.n!=null && op.n!=='' ? '<span class="h-n">'+esc(op.n)+'</span>' : '')+'</button>';
         }).join('');
         if(filas) html += '<div class="h-grupo">'+(g.titulo ? '<div class="h-tit-grupo">'+esc(g.titulo)+'</div>' : '')+filas+'</div>';
       });
-      abrirHoja(cabHoja(o.titulo, o.ayuda)+'<div class="hoja-lista">'+html+'</div>', res);
+      // o.buscar: listas largas (p. ej. las piezas) llevan un buscador arriba (5-dic-2026)
+      var busca = o.buscar ? '<div class="h-buscar"><input type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar"></div>' : '';
+      abrirHoja(cabHoja(o.titulo, o.ayuda)+busca+'<div class="hoja-lista">'+html+'</div>', res);
       hojaEl().onclick = function(e){
         if(e.target.closest('[data-hoja-cerrar]')){ cerrarHoja(null); return; }
         var b = e.target.closest('[data-hoja-i]'); if(b && !b.disabled) cerrarHoja(vals[+b.dataset.hojaI]);
       };
+      if(o.buscar){
+        var inp = hojaEl().querySelector('.h-buscar input');
+        var norm = function(t){ return (t||'').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() };
+        inp.oninput = function(){
+          var t = norm(inp.value.trim());
+          hojaEl().querySelectorAll('.h-op').forEach(function(b){ b.hidden = !!t && !b.hasAttribute('data-siempre') && norm(b.textContent).indexOf(t) < 0 });
+        };
+      }
     });
+  }
+
+  // Escoger una pieza (5-dic-2026, pedido del usuario: los daños son solo pieza + reparable o irreparable).
+  // o.piezas: las de la lista del modelo; sin lista, todas las del catálogo. Al final, "Escribir otra pieza":
+  // se crea con inv_pieza_agregar (o regresa la que ya existe con ese nombre). -> Promise(pieza_id|null)
+  function escogerPieza(o){
+    var lista = (o.piezas && o.piezas.length ? o.piezas : (E.cat.piezas||[]).filter(function(p){ return p.activo!==false }))
+      .slice().sort(function(a, b){ return a.nombre.localeCompare(b.nombre, 'es') });
+    var ops = lista.map(function(p){ return {valor: p.id, nombre: p.nombre, ico: H.icoPieza ? H.icoPieza(p.nombre) : ''} });
+    ops.push({valor: '__otra', nombre: '+ Escribir otra pieza', detalle: 'Si no está en la lista', siempre: true});
+    return abrirLista({titulo: o.titulo || '¿Qué pieza?', ayuda: o.ayuda, buscar: lista.length > 8, grupos: [{opciones: ops}], elegido: o.elegido})
+      .then(function(v){
+        if(v!=='__otra') return v;
+        return pedirTexto({titulo: 'Escribe la pieza', etiqueta: 'Nombre de la pieza', boton: 'Listo', falta: 'Escribe el nombre de la pieza.'})
+          .then(function(t){
+            if(t==null) return null;
+            return rpc('inv_pieza_agregar', {p_nombre: t}).then(function(id){ return cargarCatalogo().then(function(){ return id }) });
+          });
+      });
   }
 
   // Catálogo en una ventana (2-dic-2026, pedido del usuario): tarjetas con dibujo en rejilla; picar una la escoge y cierra.
@@ -427,7 +456,7 @@
 
   // Lo que usan las secciones (Tareas 4-6)
   var H = {E: E, I: I, esc: esc, q: q, rpc: rpc, mensaje: mensaje, ir: ir, dibujarMenu: dibujarMenu, cargarCatalogo: cargarCatalogo,
-    abrirLista: abrirLista, escogerTarjetas: escogerTarjetas, sinMenu: sinMenu, escogerVarios: escogerVarios, escogerTabla: escogerTabla, pedirTexto: pedirTexto, pedirCantidad: pedirCantidad, confirmar: confirmar, contador: contador, valorContador: valorContador,
+    abrirLista: abrirLista, escogerPieza: escogerPieza, escogerTarjetas: escogerTarjetas, sinMenu: sinMenu, escogerVarios: escogerVarios, escogerTabla: escogerTabla, pedirTexto: pedirTexto, pedirCantidad: pedirCantidad, confirmar: confirmar, contador: contador, valorContador: valorContador,
     abrirHoja: abrirHoja, cerrarHoja: cerrarHoja, cabHoja: cabHoja, hojaEl: hojaEl,
     nombreBodega: nombreBodega, puedeEscribir: puedeEscribir, fechaLarga: fechaLarga, hoyISO: hoyISO, ICO: ICO, BODEGAS: BODEGAS,
     DIBUJAR: DIBUJAR, CUENTA: CUENTA, alIniciar: [], alIr: [], avisar: avisar, marcarNuevo: marcarNuevo, secciones: secciones};

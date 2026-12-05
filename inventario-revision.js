@@ -5,9 +5,6 @@
   var R = null;   // la revisión en pantalla
 
   function gravedadNombre(g){ return {leve: 'Leve', media: 'Media', grave: 'Grave'}[g] || '' }
-  // Un faltante de pieza no tiene grado (pedido del usuario, 21-nov-2026)
-  function esFaltante(id){ var d = I.porId(E.cat.defectos, id); return !!(d && /^faltante/i.test(d.nombre)) }
-  function opcionesDano(){ return (E.cat.defectos||[]).filter(function(x){ return x.activo!==false && x.nombre!=='Pieza dañada' }).map(function(x){ return {valor: x.id, nombre: x.nombre, ico: H.icoDano(x.nombre)} }) }
   function nombreDefecto(id){ var d = I.porId(E.cat.defectos, id); return d ? d.nombre : '?' }
   function nombrePieza(p){ return p.nombre + (p.color ? ' · ' + p.color : '') }
   function claveP(p){ return p.pieza_id + '|' + (p.color_id==null ? '' : p.color_id) }
@@ -29,6 +26,9 @@
         editando: c.estado==='revisado', soloVer: !H.puedeEscribir() || c.estado==='anulado',
         paso: (!H.puedeEscribir() || c.estado!=='recibido') ? 3 : 1, error: ''};
       calcularPiezas(f.piezas);
+      // Sin lista de piezas, los daños por pieza (pieza + reparable o irreparable) van con los daños del contenedor
+      if(!R.piezas.length) R.danos = (f.defectos||[]).map(function(d){
+        return d.pieza_id!=null ? {pieza_id: d.pieza_id, reparable: d.reparable!==false, cantidad: d.cantidad} : {defecto_id: d.defecto_id, gravedad: d.gravedad, cantidad: d.cantidad} });
       // Un solo tipo de vehículo: se salta al paso de piezas (pedido del usuario, 28-nov-2026).
       // Con un color, el conteo es lo que dice la hoja; con varios, primero se abre la caja de contar por color.
       // "Atrás" regresa a los vehículos por si no coincide.
@@ -173,27 +173,34 @@
   }
 
   // ---------------------------------------------------------------- 2. Daños del contenedor
-  // Mientras no hay lista de piezas, los daños se anotan por contenedor: tipo, gravedad y cuántos.
-  var GRAVEDADES = ['leve', 'media', 'grave'];
+  // Mientras no hay lista de piezas, se anota qué pieza llegó dañada, si es reparable o irreparable y cuántas
+  // (5-dic-2026, pedido del usuario: sin tipo de daño ni gravedad). Los daños viejos (tipo y gravedad) se siguen mostrando.
   function totalDanos(){ return R.danos.reduce(function(s, d){ return s + d.cantidad }, 0) }
+  function nombrePiezaId(id){ var p = I.porId(E.cat.piezas, id); return p ? p.nombre : 'Pieza' }
+  function descDano(d){
+    if(d.pieza_id!=null) return {nombre: nombrePiezaId(d.pieza_id), etq: d.reparable ? 'Reparable' : 'Irreparable', clase: d.reparable ? 'pend' : 'rojo'};
+    return {nombre: nombreDefecto(d.defecto_id), etq: d.gravedad ? gravedadNombre(d.gravedad) : '', clase: d.gravedad==='leve' ? 'pend' : 'rojo'};
+  }
   function textoDanos(){
     var t = totalDanos(); if(!t) return 'Sin daños';
-    var por = GRAVEDADES.map(function(g){
-      var n = R.danos.filter(function(d){ return d.gravedad===g }).reduce(function(s, d){ return s + d.cantidad }, 0);
-      return n ? n+' '+gravedadNombre(g).toLowerCase()+(n===1 ? '' : 's') : '' }).filter(Boolean);
-    return t+(t===1 ? ' daño' : ' daños')+' ('+por.join(', ')+')';
+    var rep = 0, irr = 0, otros = 0;
+    R.danos.forEach(function(d){ if(d.pieza_id==null) otros += d.cantidad; else if(d.reparable) rep += d.cantidad; else irr += d.cantidad; });
+    var por = [rep ? rep+' reparable'+(rep===1 ? '' : 's') : '', irr ? irr+' irreparable'+(irr===1 ? '' : 's') : '', otros ? otros+' sin pieza' : ''].filter(Boolean);
+    return t+(t===1 ? ' pieza dañada' : ' piezas dañadas')+(por.length > 1 || otros ? ' ('+por.join(', ')+')' : por.length ? ' ('+por[0]+')' : '');
   }
   function pasoDanos(){
     var html = '';
     if(R.sinLista.length){
-      html += '<p style="margin:0 0 14px;color:var(--muted)">Las piezas se revisarán una por una cuando esté la lista de piezas. Por ahora anota los daños de todo el contenedor.</p>';
+      html += '<p style="margin:0 0 14px;color:var(--muted)">Las piezas se revisarán una por una cuando esté la lista de piezas. Por ahora anota qué piezas llegaron dañadas.</p>';
     }
     var t = totalDanos();
-    html += '<p style="margin:0 0 14px">'+(t ? '<b>'+esc(textoDanos())+'</b> en este contenedor.' : '¿Llegó algo dañado en este contenedor?')+'</p>';
+    html += '<p style="margin:0 0 14px">'+(t ? '<b>'+esc(textoDanos())+'</b> en este contenedor.' : '¿Llegó alguna pieza dañada en este contenedor?')+'</p>';
     if(R.danos.length){
       html += '<div class="tarjetas">'+R.danos.map(function(d, k){
-        return '<div class="tarjeta"><span class="cant">'+d.cantidad+'</span><span class="txt"><b>'+esc(nombreDefecto(d.defecto_id))+'</b></span>'+
-          (d.gravedad ? '<span class="etq '+(d.gravedad==='leve' ? 'pend' : 'rojo')+'">'+gravedadNombre(d.gravedad)+'</span>' : '')+
+        var x = descDano(d);
+        return '<div class="tarjeta"><span class="cant">'+d.cantidad+'</span>'+(d.pieza_id!=null && H.icoPieza ? '<span class="ico-d">'+H.icoPieza(x.nombre)+'</span>' : '')+
+          '<span class="txt"><b>'+esc(x.nombre)+'</b></span>'+
+          (x.etq ? '<span class="etq '+x.clase+'">'+x.etq+'</span>' : '')+
           '<span class="btns"><button type="button" class="btn" data-d="cambiar" data-i="'+k+'">Cambiar</button>'+
           '<button type="button" class="btn" data-d="quitar" data-i="'+k+'">Quitar</button></span></div>';
       }).join('')+'</div>';
@@ -203,28 +210,27 @@
     }
     html += '<div class="acciones" style="margin-top:14px">'+
       (!R.danos.length && !R.sinDanos ? '<button type="button" class="btn prin" data-d="ninguno">✓ No hay daños</button>' : '')+
-      '<button type="button" class="btn" data-d="agregar">+ Agregar daño</button></div>'+
+      '<button type="button" class="btn" data-d="agregar">+ Agregar pieza dañada</button></div>'+
       '<div class="acciones"><button type="button" class="btn" data-v="atras">Atrás</button>'+
       '<button type="button" class="btn prin der" data-v="sig">Siguiente</button></div>';
     return html;
   }
-  // Pide tipo, gravedad y cuántos. previo: para cambiar uno. -> Promise({defecto_id, gravedad, cantidad}|null)
+  // Pide la pieza, si es reparable o irreparable y cuántas. previo: para cambiar uno. -> Promise({pieza_id, reparable, cantidad}|null)
   function pedirDano(previo){
     var d = {};
-    return H.abrirLista({titulo: 'Tipo de daño', grupos: [{opciones: opcionesDano()}], elegido: previo ? previo.defecto_id : null})
-      .then(function(t){
-        if(t==null) return null; d.defecto_id = t;
-        if(esFaltante(t)) return '';
-        return H.abrirLista({titulo: '¿Qué tan grave?', grupos: [{opciones: [{valor: 'leve', nombre: 'Leve'}, {valor: 'media', nombre: 'Media'}, {valor: 'grave', nombre: 'Grave'}]}],
-          elegido: previo ? previo.gravedad : null});
-      }).then(function(g){
-        if(g==null) return null; d.gravedad = g || null;
-        return H.pedirCantidad({titulo: '¿Cuántos con este daño?', ayuda: nombreDefecto(d.defecto_id)+(g ? ' · '+gravedadNombre(g) : ''), valor: previo ? previo.cantidad : null, boton: previo ? 'Listo' : 'Agregar'});
+    return H.escogerPieza({titulo: '¿Qué pieza llegó dañada?', elegido: previo ? previo.pieza_id : null})
+      .then(function(p){
+        if(p==null) return null; d.pieza_id = p;
+        return H.abrirLista({titulo: '¿Se puede reparar?', ayuda: nombrePiezaId(p), grupos: [{opciones: [{valor: 'si', nombre: 'Reparable'}, {valor: 'no', nombre: 'Irreparable'}]}],
+          elegido: previo && previo.pieza_id!=null ? (previo.reparable ? 'si' : 'no') : null});
+      }).then(function(r){
+        if(r==null) return null; d.reparable = r==='si';
+        return H.pedirCantidad({titulo: '¿Cuántas?', ayuda: nombrePiezaId(d.pieza_id)+' · '+(d.reparable ? 'Reparable' : 'Irreparable'), valor: previo ? previo.cantidad : null, boton: previo ? 'Listo' : 'Agregar'});
       }).then(function(n){ if(n==null) return null; d.cantidad = n; return d; });
   }
-  // Si ya hay uno del mismo tipo y gravedad, se suman
+  // Si ya hay uno de la misma pieza y si es reparable, se suman
   function meterDano(d){
-    var x = R.danos.filter(function(y){ return y.defecto_id===d.defecto_id && y.gravedad===d.gravedad })[0];
+    var x = R.danos.filter(function(y){ return y.pieza_id!=null && y.pieza_id===d.pieza_id && y.reparable===d.reparable })[0];
     if(x) x.cantidad += d.cantidad; else R.danos.push(d);
     R.sinDanos = false;
   }
@@ -356,11 +362,13 @@
         if(p.llegaron > p.esperadas) et.push('Sobran '+(p.llegaron - p.esperadas));
         if(rep) et.push(rep+' reparable'+(rep===1 ? '' : 's'));
         if(irr) et.push(irr+' irreparable'+(irr===1 ? '' : 's'));
-        return fila(p.llegaron, esc(nombrePieza(p)), 'Deben venir '+p.esperadas+' · <span class="nota-aviso">'+et.join(' · ')+'</span>', true);
+        // El número grande es cuántas tienen problema, no cuántas llegaron (5-dic-2026: los espejos salían con un 8 rojo y solo 2 venían mal)
+        var n = Math.abs(p.esperadas - p.llegaron) + (p.danadas||0);
+        return fila(n, esc(nombrePieza(p)), 'Llegaron '+p.llegaron+' de '+p.esperadas+' · <span class="nota-aviso">'+et.join(' · ')+'</span>', true);
       }).join('')+'</div>';
     } else {
       html += '<div class="nota-tit">Daños</div>'+(R.danos.length
-        ? '<div class="nota-lista">'+R.danos.map(function(d){ return fila(d.cantidad, esc(nombreDefecto(d.defecto_id)), d.gravedad ? gravedadNombre(d.gravedad) : '', true) }).join('')+'</div>'
+        ? '<div class="nota-lista">'+R.danos.map(function(d){ var x = descDano(d); return fila(d.cantidad, esc(x.nombre), x.etq, true) }).join('')+'</div>'
         : '<p class="nota-obs">✓ No llegó nada dañado.</p>');
       if(R.sinLista.length) html += '<p class="nota-obs" style="margin-top:12px;color:var(--muted)">Las piezas se revisan cuando esté la lista de piezas de '+esc(R.sinLista.join(', '))+'.</p>';
     }
@@ -384,7 +392,9 @@
       H.rpc('inv_revision_guardar', {p_id: R.id, p: {
         contados: R.renglones.map(function(r, i){ return {renglon_id: r.id, colores: R.conteos[i]} }),
         piezas: R.piezas.filter(function(p){ return p.revisada }).map(function(p){ return {pieza_id: p.pieza_id, color_id: p.color_id, esperadas: p.esperadas, llegaron: p.llegaron, danadas: p.danadas||0} }),
-        defectos: defectosPiezas().concat(R.danos.map(function(d){ return {pieza_id: null, color_id: null, defecto_id: d.defecto_id, gravedad: d.gravedad, cantidad: d.cantidad} }))
+        defectos: defectosPiezas().concat(R.danos.map(function(d){
+          return d.pieza_id!=null ? {pieza_id: d.pieza_id, color_id: null, defecto_id: idPiezaDanada(), gravedad: null, reparable: d.reparable, cantidad: d.cantidad}
+            : {pieza_id: null, color_id: null, defecto_id: d.defecto_id, gravedad: d.gravedad, cantidad: d.cantidad} }))
       }, p_motivo: motivo}).then(function(){
         // Sin pantalla de "Listo" (pedido del usuario): un letrero y el punto naranja en Inventario
         if(H.actualizarCuenta) H.actualizarCuenta();

@@ -49,7 +49,9 @@
 
       // ---- Lo planeado
       html += '<section class="pl-caja"><div class="pl-cab"><h2>'+(pasada ? 'Lo que se planeó' : 'Lo que se va a armar')+'</h2>'+
-        (items.length ? '<span class="pl-avance"><b>'+hechos+' de '+items.length+'</b> armados</span>' : '')+'</div>';
+        (items.length ? '<span class="pl-avance"><b>'+hechos+' de '+items.length+'</b> armados</span>' : '')+
+        // Armar sin cliente, para showroom o para existencia, desde el catálogo de tarjetas (5-dic-2026, pedido del usuario)
+        (escribe ? '<button type="button" class="btn" data-pl="sin-cliente">+ Para showroom o existencia</button>' : '')+'</div>';
       if(items.length) html += '<div class="pl-barra" aria-hidden="true"><span style="width:'+Math.round(hechos*100/items.length)+'%"></span></div>';
       Object.keys(sobre).forEach(function(k){
         var x = sobre[k], n = items.filter(function(y){ return !y.vehiculo && clave(y)===k }).length;
@@ -62,8 +64,8 @@
           : x.vehiculo ? '<span class="etq azul chica">En armado</span>'
           : '<span class="etq pend chica">Por empezar</span>';
         var vieja = x.semana < plan.semana ? '<span class="etq rojo chica">Pendiente del '+esc(diaCorto(x.semana))+'</span>' : '';
-        return '<div class="tarjeta"><span class="txt"><b>'+P.puntoColor(x.color_id)+esc(P.nombreVeh(x))+'</b>'+
-          '<small>'+esc(P.ordenDe(x))+(x.partes > 1 ? ' · '+x.parte+' de '+x.partes : '')+(x.especial ? ' · Especial: '+esc(x.especial_que) : '')+'</small></span>'+
+        return '<div class="tarjeta">'+H.icoVehiculo(x)+'<span class="txt"><b>'+P.puntoColor(x.color_id)+esc(P.nombreVeh(x))+' '+P.etqPara(x)+'</b>'+
+          '<small>'+(P.esCliente(x) ? esc(P.ordenDe(x)) : 'Sin cliente')+(x.partes > 1 ? ' · '+x.parte+' de '+x.partes : '')+(x.especial ? ' · Especial: '+esc(x.especial_que) : '')+'</small></span>'+
           vieja+est+(escribe && !x.vehiculo ? '<span class="btns"><button type="button" class="btn" data-pl="quitar" data-u="'+x.unidad_id+'">Quitar</button></span>' : '')+'</div>';
       }).join('')+'</div>';
       html += '</section>';
@@ -73,18 +75,19 @@
         var enPlan = {};
         items.forEach(function(x){ enPlan[x.unidad_id] = 1 });
         var pend = ventas.filter(function(u){ return !u.vehiculo && !enPlan[u.unidad_id] && (u.estado_venta==='por_armar' || u.estado_venta==='esperando') })
-          .sort(function(a, b){ return (a.tipo==='showroom') - (b.tipo==='showroom') || String(a.fecha).localeCompare(String(b.fecha)) || a.id - b.id || a.parte - b.parte });
+          .sort(function(a, b){ return (!P.esCliente(a)) - (!P.esCliente(b)) || String(a.fecha).localeCompare(String(b.fecha)) || a.id - b.id || a.parte - b.parte });
         // Por ahora la producción va separada del inventario (26-nov-2026): se puede armar todo lo que está Por armar;
         // lo que está marcado Esperando piezas sale aparte
         var recs = pend.map(function(u){ var si = u.estado_venta==='por_armar'; return {u: u, si: si, por: si ? '' : 'Esperando piezas'}; });
         html += '<section class="pl-caja"><div class="pl-cab"><h2>Recomendaciones</h2></div>';
-        if(!recs.length) html += '<p class="pl-nada">No hay órdenes pendientes de planear.</p>';
-        [['Clientes', function(x){ return x.u.tipo!=='showroom' }], ['Showroom', function(x){ return x.u.tipo==='showroom' }]].forEach(function(g){
+        // Si no hay, decir por qué: lo que está por armar ya está en el plan o ya entró a producción (5-dic-2026)
+        if(!recs.length) html += '<p class="pl-nada">No hay órdenes pendientes de planear: las que hay ya están en el plan o ya entraron a producción.</p>';
+        [['Clientes', function(x){ return P.esCliente(x.u) }], ['Showroom y existencia', function(x){ return !P.esCliente(x.u) }]].forEach(function(g){
           var l = recs.filter(g[1]); if(!l.length) return;
           html += '<h3 class="pl-sub">'+g[0]+' <span>· '+l.length+'</span></h3><div class="tarjetas">'+l.map(function(x){
             var u = x.u;
-            return '<div class="tarjeta'+(x.si ? '' : ' pl-no')+'"><span class="txt"><b>'+P.puntoColor(u.color_id)+esc(P.nombreVeh(u))+'</b>'+
-              '<small>'+esc(P.ordenDe(u))+(u.partes > 1 ? ' · '+u.parte+' de '+u.partes : '')+' · '+esc(P.dias(u.fecha))+(u.especial ? ' · Especial: '+esc(u.especial_que) : '')+'</small>'+
+            return '<div class="tarjeta'+(x.si ? '' : ' pl-no')+'">'+H.icoVehiculo(u)+'<span class="txt"><b>'+P.puntoColor(u.color_id)+esc(P.nombreVeh(u))+' '+P.etqPara(u)+'</b>'+
+              '<small>'+(P.esCliente(u) ? esc(P.ordenDe(u))+' · ' : '')+(u.partes > 1 ? u.parte+' de '+u.partes+' · ' : '')+esc(P.dias(u.fecha))+(u.especial ? ' · Especial: '+esc(u.especial_que) : '')+'</small>'+
               (x.por ? '<small class="pl-por">'+esc(x.por)+'</small>' : '')+'</span>'+
               (x.si ? '<span class="etq ok chica">Se puede armar</span>' : '')+
               '<span class="btns"><button type="button" class="btn'+(x.si ? ' prin' : '')+'" data-pl="poner" data-u="'+u.unidad_id+'">+ Al plan</button></span></div>';
@@ -110,6 +113,13 @@
     var a = b.dataset.pl, m = q('.inv-main', E.raiz);
     if(a==='sem'){ S.semana = masDias(S.semana, +b.dataset.d); H.DIBUJAR.plan(m); return; }
     if(a==='hoy'){ S.semana = null; H.DIBUJAR.plan(m); return; }
+    if(a==='sin-cliente'){
+      H.abrirLista({titulo: '¿Para qué lo vas a armar?', grupos: [{opciones: [
+        {valor: 'showroom', nombre: 'Showroom', detalle: 'Para mandarlo a una sucursal'},
+        {valor: 'existencia', nombre: 'Existencia', detalle: 'Se queda en la bodega, sin cliente todavía'}]}]})
+        .then(function(t){ if(t) H.prod.ordenParaPlan(t, S.semana); });
+      return;
+    }
     if(a==='poner' || a==='quitar'){
       b.disabled = true;
       var llamada = a==='poner' ? H.rpc('inv_plan_poner', {p_unidad: +b.dataset.u, p_semana: S.semana}) : H.rpc('inv_plan_quitar', {p_unidad: +b.dataset.u});
