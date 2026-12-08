@@ -91,7 +91,8 @@
   // Pestañas del módulo (Contenedores: Recibir · Lista; Órdenes: Nueva · Lista; Inventario: Vehículos · Piezas; Producción: Plan · Línea)
   function pestanas(id){
     var p = partes(), todas = H.secciones(), s = todas.filter(function(x){ return x.id===id })[0];
-    var hermanas = s ? todas.filter(function(x){ return x.grupo===s.grupo }) : [];
+    // Plan de armado va solo, sin las pestañas de Línea y Herrería (pedido del usuario, 8-dic-2026)
+    var hermanas = s && s.id!=='plan' ? todas.filter(function(x){ return x.grupo===s.grupo }) : [];
     q('.mp-pest', p.panel).innerHTML = hermanas.length > 1 ? hermanas.map(function(x){
       var n = H.CUENTA[x.id];
       return '<button type="button" role="tab" aria-selected="'+(x.id===id)+'" data-mp-sec="'+x.id+'">'+esc(x.nombre)+(n ? ' <i>'+n+'</i>' : '')+'</button>';

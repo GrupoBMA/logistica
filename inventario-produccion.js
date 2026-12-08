@@ -73,6 +73,7 @@
     if(!esCliente(v)) return nombreVeh(h)+' · '+(v ? ordenDe(v) : 'Showroom');
     return ordenDe(v)+(v.partes > 1 ? ' · '+v.parte+' de '+v.partes : '');
   }
+  var ICO_MAS = '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="15.5" cy="10" r="1.7"/></svg>';
   function avisoPrueba(){ return '<p class="aviso-prueba"><span class="etq pend">En prueba</span> Las ventas se siguen capturando en el Drive hasta el día del cambio.</p>' }
   function errorEn(el, err){ el.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' }
   function aviso(titulo, texto){ H.confirmar({titulo: titulo, ayuda: texto, si: 'Entendido', no: 'Cerrar'}) }
@@ -110,10 +111,11 @@
     var html = '<header class="inv-cab"><h1>'+(corrigiendo ? 'Corregir orden '+esc(V.remisionOriginal) : V.alPlan ? 'Armar para '+(V.tipo==='existencia' ? 'existencia' : 'showroom') : 'Nueva orden')+'</h1>'+
       (corrigiendo ? '<p>Cambia lo que haga falta. Se te pedirá el motivo.</p>' : '')+'</header>'+
       (corrigiendo || V.alPlan ? '' : avisoPrueba())+
-      '<ol class="pasos">'+pasos.map(function(n, i){
+      // Desde el Plan de armado no hay barra de pasos: se escoge el vehículo y se pasa directo a Guardar (pedido del usuario, 8-dic-2026)
+      (V.alPlan ? '' : '<ol class="pasos">'+pasos.map(function(n, i){
         var cl = n < V.paso ? 'hecho' : (n===V.paso ? 'ahora' : '');
         return '<li class="'+cl+'"><span class="nn">'+(n < V.paso ? '✓' : i+1)+'</span><span class="tx">'+NOMBRES[n]+'</span></li>';
-      }).join('')+'</ol>'+(V.error ? '<p class="inv-error">'+esc(V.error)+'</p>' : '');
+      }).join('')+'</ol>')+(V.error ? '<p class="inv-error">'+esc(V.error)+'</p>' : '');
 
     if(V.paso===1){
       // ¿Para quién es? Cliente (la venta) o Showroom (pedido del usuario, 26-nov-2026; por ahora sin escoger sucursal)
@@ -165,10 +167,13 @@
           dato('Total', n+' '+(n===1 ? 'vehículo' : 'vehículos'))+
         '</div>'+
         '<div class="nota-tit">Vehículos</div>'+
-        '<div class="nota-lista">'+V.vehiculos.map(function(r){
+        '<div class="nota-lista">'+V.vehiculos.map(function(r, i){
           var t = H.tipoVeh(I.porId(E.cat.modelos, r.modelo_id));
           return '<div class="nota-fila"><span class="nota-n">'+r.cantidad+'</span>'+H.icoVehiculo(r)+'<span class="nota-txt"><b>'+puntoColor(r.color_id)+esc(nombreVeh(r))+'</b>'+
-            (r.especial ? '<small><span class="etq azul chica">Especial</span> '+esc(r.especial_que)+'</small>' : '')+'</span></div>';
+            (r.especial ? '<small><span class="etq azul chica">Especial</span> '+esc(r.especial_que)+'</small>' : '')+'</span>'+
+            // Desde el Plan: menú ⋯ con Editar en cada vehículo (pedido del usuario, 8-dic-2026)
+            (V.alPlan ? '<span class="tc-menu"><button type="button" class="tc-mas" data-tc-menu aria-haspopup="true" aria-expanded="false" aria-label="Opciones del vehículo">'+ICO_MAS+'</button>'+
+              '<span class="tc-pop" role="menu" hidden><button type="button" role="menuitem" data-nv="editar" data-i="'+i+'">Editar</button></span></span>' : '')+'</div>';
         }).join('')+'</div>'+
         (sr ? '' : '<div class="nota-tit">Destino</div><div class="nota-datos" style="border-bottom:0;margin-top:0">'+
           dato('Va a', esc(V.destino)+(V.tipo_destino ? ' <small style="font-weight:400;color:var(--muted)">· '+esc(V.tipo_destino)+'</small>' : ''))+
@@ -176,7 +181,7 @@
       '</div>';
     }
     html += '<div class="acciones">'+
-      (V.paso > 1 ? '<button type="button" class="btn" data-nv="atras">Atrás</button>' : (corrigiendo ? '<button type="button" class="btn" data-nv="cancelar">Cancelar</button>' : ''))+
+      (V.paso > 1 && !(V.alPlan && V.paso===4) ? '<button type="button" class="btn" data-nv="atras">Atrás</button>' : (corrigiendo ? '<button type="button" class="btn" data-nv="cancelar">Cancelar</button>' : ''))+
       (V.paso < 4 ? '<button type="button" class="btn prin der" data-nv="sig">Siguiente</button>'
                   : '<button type="button" class="btn prin der" data-nv="guardar">'+(corrigiendo ? 'Guardar cambios' : 'Guardar orden')+'</button>')+'</div>';
     m.innerHTML = html;
@@ -397,7 +402,7 @@
       });
       return;
     }
-    if(k==='cancelar'){ V.form = null; }
+    if(k==='cancelar'){ V.form = null; if(V.alPlan && V.vehiculos.length) V.paso = 4; }
     else if(k==='listo'){
       var cars = f.modelo_id==null ? [] : H.opcionesDeModelo(f.modelo_id), faltan = [];
       if(f.modelo_id==null) faltan.push('el modelo');
@@ -418,6 +423,7 @@
         r.especial_que = [enChasis && f.especial===true ? (I.porId(tr.opciones, f.sel[tr.car.id]) || {}).nombre : '', I.nombreAditamentos(adit, E.cat), f.nota].filter(Boolean).join(' · ');
         if(f.i==null) V.vehiculos.push(r); else V.vehiculos[f.i] = r;
         juntar(); V.form = null;
+        if(V.alPlan) V.paso = 4;
       }
     }
     var arriba = window.scrollY;
@@ -498,6 +504,7 @@
     } else if(a==='cambiar'){
       V.form = nuevoForm(+b.dataset.i); dibujarVenta(m); window.scrollTo({top: 0});
     } else if(a==='quitar'){ V.vehiculos.splice(+b.dataset.i, 1); dibujarVenta(m); }
+    else if(a==='editar'){ V.paso = 2; V.form = nuevoForm(+b.dataset.i); dibujarVenta(m); window.scrollTo({top: 0}); }
     else if(a==='tipo'){
       H.abrirLista({titulo: 'Tipo de destino', grupos: [{opciones: TIPOS_DESTINO.map(function(t){ return {valor: t, nombre: t} })}], elegido: V.tipo_destino})
         .then(function(v){ if(v) V.tipo_destino = v; dibujarVenta(m); });
