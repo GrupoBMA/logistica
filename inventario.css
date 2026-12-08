@@ -584,6 +584,14 @@ svg.linea{display:block;width:100%;height:auto}
 .inv.sin-menu.con-mapa .inv-mapa{grid-column:1}
 .inv.sin-menu.sobre-mapa .inv-panel{width:min(920px,calc(100vw - 80px))}
 .inv-bar-bodega{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:15px;color:var(--muted)}
+/* Bodegas (8-dic-2026, pedido del usuario): Mapa · Vehículos al centro de la barra; la cuenta hasta la derecha,
+   con el nombre de la bodega más grande y en negritas */
+body.modo-bodega header.bar{position:relative}
+body.modo-bodega .inv-bar-bodega{position:absolute;left:50%;transform:translateX(-50%);margin:0}
+body.modo-bodega .cuenta-nom{font-size:17px;font-weight:700;color:var(--text)}
+/* Carlos: el botón de bodega va junto a sus pestañas Ventas · Mapa, solo en el mapa */
+body.cuenta-carlos .inv-bar-bodega{margin-left:16px}
+body.cuenta-carlos:not(.en-inventario) .inv-bar-bodega{display:none}
 .inv-bar-bodega span{font-weight:600;color:var(--text)}
 .inv-bar-bodega button{border:0;border-radius:10px;background:var(--raised);color:var(--text);padding:8px 14px;font-size:15px;cursor:pointer}
 

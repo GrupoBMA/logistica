@@ -89,10 +89,23 @@
   // ahora se cierra sesión desde el círculo de la cuenta, junto al logo (cuenta.js)
   function barraBodega(){
     var bar = document.querySelector('header.bar'), x = document.querySelector('.inv-bar-bodega');
-    if(E.rol!=='bodega' || !bar){ if(x) x.remove(); return; }
+    var carlos = E.rol!=='bodega' && !!window.SOLO_MAPA;
+    if((E.rol!=='bodega' && !carlos) || !bar){ if(x) x.remove(); return; }
     if(!x){
-      x = document.createElement('div'); x.className = 'inv-bar-bodega'; bar.appendChild(x);
-      x.addEventListener('click', function(e){ var b = e.target.closest('[data-bar-sec]'); if(b && b.getAttribute('aria-selected')!=='true') ir(b.dataset.barSec); });
+      // Va antes del círculo de la cuenta, que queda hasta la derecha (8-dic-2026, pedido del usuario)
+      x = document.createElement('div'); x.className = 'inv-bar-bodega'; bar.insertBefore(x, document.getElementById('cuentaDer'));
+      x.addEventListener('click', function(e){
+        var b = e.target.closest('[data-bar-sec]'); if(b && b.getAttribute('aria-selected')!=='true') ir(b.dataset.barSec);
+        var d = e.target.closest('[data-bar-bod]'); if(d && d.getAttribute('aria-selected')!=='true'){ E.verBodega = d.dataset.barBod; ir(E.seccion); barraBodega(); }
+      });
+    }
+    // Carlos (8-dic-2026, pedido del usuario): un botón para ver una bodega u otra
+    if(carlos){
+      if(!E.verBodega) E.verBodega = 'bodega1';
+      x.innerHTML = '<div class="inv-bar-pest" role="tablist" aria-label="Qué bodega ver">'+BODEGAS.map(function(b){
+        return '<button type="button" role="tab" data-bar-bod="'+b.valor+'" aria-selected="'+(E.verBodega===b.valor)+'">'+esc(b.nombre)+'</button>';
+      }).join('')+'</div>';
+      return;
     }
     // Dos pestañas en computadora (5-dic-2026, pedido del usuario): el Mapa de la bodega y Vehículos (todos y en qué paso van)
     var pest = '';
@@ -102,7 +115,8 @@
         '<button type="button" role="tab" data-bar-sec="mapa" aria-selected="'+!enVeh+'">'+ICO.mapa+'Mapa</button>'+
         '<button type="button" role="tab" data-bar-sec="vehiculos" aria-selected="'+enVeh+'">'+ICO.vehiculos+'Vehículos</button></div>';
     }
-    x.innerHTML = pest+'<span>'+esc(nombreBodega(E.bodega))+'</span>';
+    // El nombre de la bodega ya va junto al círculo de la cuenta (más grande y en negritas)
+    x.innerHTML = pest;
   }
   function secciones(){ return SECCIONES.filter(function(s){ return s.roles.indexOf(E.rol) > -1 && (!s.solo || E.sesion && E.sesion[s.solo]) }) }
 
@@ -440,7 +454,7 @@
     E.raiz.addEventListener('click', alClic);
     return listo.then(function(s){
       E.rol = s.rol; E.bodega = s.bodega || null; E.sesion = s;
-      E.verBodega = E.rol==='bodega' ? E.bodega : null;
+      E.verBodega = E.rol==='bodega' ? E.bodega : window.SOLO_MAPA ? 'bodega1' : null;
       barraBodega();
       H.alIniciar.forEach(function(f){ try { f() } catch(e){} });
       // Las bodegas empiezan en el mapa en computadora; en pantallas chicas, en la línea de producción
