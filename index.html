@@ -440,6 +440,18 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 /* Cuenta de Carlos: Filtros en panel y la vista (tarjetas / lista) al extremo derecho del mismo renglón */
 body.cuenta-carlos .toolbar{flex-wrap:nowrap}
 body.cuenta-carlos .modo{margin-left:auto}
+/* Carlos (8-dic-2026): sin campanita; las pestañas Ventas / Mapa van en la barra de arriba, entre el logo y la cuenta,
+   y el buscador baja a donde estaban (solo en Ventas) */
+body.cuenta-carlos .avisos{display:none!important}
+body.cuenta-carlos .bar .cuenta-der{margin-left:auto}
+body.cuenta-carlos .bar .tabs{display:flex;margin:0 0 0 28px;padding:4px;gap:4px;flex:none;width:340px}
+body.cuenta-carlos .bar .tab{flex:1;height:38px;font-size:15px;padding:0 14px}
+body.cuenta-carlos main > .find{display:block;max-width:none;margin:12px 0 0}
+body.cuenta-carlos.en-inventario main > .find{display:none}
+@media (max-width:700px){
+  body.cuenta-carlos .bar{flex-wrap:wrap}
+  body.cuenta-carlos .bar .tabs{order:5;flex-basis:100%;width:auto;margin:4px 0 0}
+}
 .fl{position:relative}
 .fl-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--control);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:500;cursor:pointer}
 .fl-btn:hover{border-color:var(--text)}
@@ -566,7 +578,7 @@ body.cuenta-carlos .modo{margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="logica.js?v=20261112-bodega1"></script>
 <script src="inventario-logica.js?v=20261128-b2"></script>
-<script src="inventario.js?v=20261208-a"></script>
+<script src="inventario.js?v=20261208-c"></script>
 <script src="inventario-iconos.js?v=20261123-a"></script>
 <script src="inventario-contenedores.js?v=20261205-c"></script>
 <script src="inventario-revision.js?v=20261205-c"></script>
@@ -1104,7 +1116,7 @@ body.cuenta-carlos .modo{margin-left:auto}
   $('menu').addEventListener('click', function(e){ var b=e.target.closest('.mi'); if(b) ir(b.dataset.v) });
   $('tabs').addEventListener('click', function(e){ var b=e.target.closest('.tab'); if(!b) return;
     $('sr').hidden = true; if(window.Existencias) Existencias.cerrar();
-    if(b.dataset.t==='inventario'){ st.tab='inventario'; abrirInventario(); draw(); scrollTo({top:0}); return; }
+    if(b.dataset.t==='inventario'){ st.tab='inventario'; abrirInventario(); if(esCarlos()) InventarioApp.irMapa(); draw(); scrollTo({top:0}); return; }
     // Showrooms (27-nov-2026): pestaña propia, solo para quien tiene ve_showrooms; esconde lo de Logística igual que Inventario
     if(b.dataset.t==='showrooms'){ st.tab='showrooms'; document.body.classList.add('en-inventario'); $('inv').hidden = true; Showrooms.abrir($('sr'), sb); draw(); scrollTo({top:0}); return; }
     // Existencias (30-nov-2026): la sección Existencias del inventario de Odoo de Administración, solo para quien tiene ve_existencias
@@ -1333,6 +1345,12 @@ body.cuenta-carlos .modo{margin-left:auto}
     document.querySelector('#tabs .tab[data-t="rutas"]').hidden = c;
     $('tabInv').textContent = c ? 'Mapa' : 'Inventario';
     if(c && st.tab==='rutas') document.querySelector('#tabs .tab[data-t="ventas"]').click();
+    // Pestañas a la barra de arriba y buscador a donde estaban; al salir de la vista de Carlos, todo regresa
+    var bar = document.querySelector('header.bar'), tabs = $('tabs'), find = document.querySelector('.find'), main = document.querySelector('.app > main');
+    if(c){ bar.insertBefore(tabs, $('avisos')); main.insertBefore(find, main.firstChild); }
+    else if(tabs.parentNode !== main){ main.insertBefore(tabs, main.firstChild); bar.insertBefore(find, $('avisos')); }
+    window.SOLO_MAPA = c;
+    if(window.InventarioApp && InventarioApp.irMapa && st.tab==='inventario') InventarioApp.irMapa();
   }
   function dibujarCuenta(){
     var ops = PERFILES.map(function(p){ return {texto: (COMO && COMO.usuario===p.usuario ? '✓ ' : '')+nombreCuenta(p.usuario), accion: function(){ verComo(p) }} });

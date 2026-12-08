@@ -83,7 +83,8 @@
 
   // Plegado por omisión, para que el mapa y las pantallas tengan más espacio; se recuerda en el navegador
   function menuChico(){ try { return localStorage.getItem('logistica.menuChico')!=='0' } catch(e){ return true } }
-  function sinMenu(){ return E.rol==='bodega' && !!(H.mapaCabe && H.mapaCabe()) }
+  // Carlos (8-dic-2026, pedido del usuario) tampoco lleva menú: solo ve el mapa a pantalla completa (window.SOLO_MAPA lo pone index.html)
+  function sinMenu(){ return (E.rol==='bodega' || !!window.SOLO_MAPA) && !!(H.mapaCabe && H.mapaCabe()) }
   // Para las bodegas, su nombre va en la barra de arriba (ya no hay menú donde ponerlo). "Salir" se quitó el 30-nov-2026:
   // ahora se cierra sesión desde el círculo de la cuenta, junto al logo (cuenta.js)
   function barraBodega(){
@@ -445,7 +446,7 @@
       // Las bodegas empiezan en el mapa en computadora; en pantallas chicas, en la línea de producción
       // Quien solo consulta (Carlos, 8-dic-2026) también empieza en el mapa en computadora
       var cabe = H.mapaCabe && H.mapaCabe();
-      ir(E.rol==='bodega' ? (cabe ? 'mapa' : 'produccion') : E.rol==='lectura' && cabe ? 'mapa' : 'contenedores');
+      ir(E.rol==='bodega' || window.SOLO_MAPA ? (cabe ? 'mapa' : 'produccion') : E.rol==='lectura' && cabe ? 'mapa' : 'contenedores');
     }).catch(function(err){ q('.inv-main', E.raiz).innerHTML = '<p class="inv-error">'+esc(mensaje(err))+'</p>' });
   }
   function cerrar(){
@@ -472,5 +473,8 @@
     };
   });
 
-  window.InventarioApp = {iniciar: iniciar, cerrar: cerrar, abrirLista: abrirLista, _h: H};
+  // irMapa: para Carlos, que no tiene menú en computadora; vuelve a dibujar el menú (o lo quita) y abre el mapa
+  // (en pantallas chicas, donde no cabe el mapa, la línea de producción, como las bodegas)
+  function irMapa(){ if(!E.iniciado || !E.rol) return; dibujarMenu(); if(!window.SOLO_MAPA) return; var d = H.mapaCabe && H.mapaCabe() ? 'mapa' : 'produccion'; if(E.seccion!==d) ir(d); }
+  window.InventarioApp = {iniciar: iniciar, cerrar: cerrar, abrirLista: abrirLista, irMapa: irMapa, _h: H};
 })();
