@@ -725,14 +725,27 @@
     H.pedirTexto({titulo: '¿Por qué no pasa?', ayuda: 'Se queda marcado en revisión final hasta que se corrija', etiqueta: 'Qué hay que corregir', largo: true,
       boton: 'Guardar', falta: 'Escribe qué hay que corregir.'}).then(function(t){ if(t!=null) avanzar(h, {pasa: false, nota: t}, alTerminar); });
   }
+  function escogerSerie(h){
+    return H.rpc('inv_series_disponibles', {p_vehiculo: h.id}).then(function(l){
+      var op = function(x){ return {valor: x.serie, nombre: x.serie, detalle: x.producto} };
+      var si = l.filter(function(x){ return x.coincide }), no = l.filter(function(x){ return !x.coincide });
+      var grupos = [];
+      if(si.length) grupos.push({titulo: 'De esta versión', opciones: si.map(op)});
+      if(no.length) grupos.push({titulo: 'Otras del mismo modelo', opciones: no.map(op)});
+      grupos.push({opciones: [{valor: '__otra', nombre: '+ Escribir otra serie', detalle: 'Si el chasis no está en la lista', siempre: true}]});
+      return H.abrirLista({titulo: 'Número de serie', ayuda: 'Escoge la serie del chasis que se armó', buscar: l.length > 6, grupos: grupos});
+    }).then(function(v){
+      if(v!=='__otra') return v;
+      return H.pedirTexto({titulo: 'Número de serie', ayuda: 'El que trae el chasis', etiqueta: 'Número de serie', boton: 'Terminar armado',
+        falta: 'Escribe el número de serie.'});
+    });
+  }
   // El paso principal de la etapa en la que está (lo que hace el botón grande)
   function pasoPrincipal(h, alTerminar){
     if(h.faltantes) return faltantesListos(h, alTerminar);
-    // Al terminar Armado se le pone el número de serie del chasis
-    if(h.etapa==='armado' && !h.serie){
-      return H.pedirTexto({titulo: 'Número de serie', ayuda: 'El que trae el chasis', etiqueta: 'Número de serie', boton: 'Terminar armado',
-        falta: 'Escribe el número de serie.'}).then(function(serie){ if(serie!=null) avanzar(h, {serie: serie}, alTerminar); });
-    }
+    // Al terminar Armado se le pone el número de serie del chasis. Se escoge de la lista de chasis libres en Odoo
+    // (8-dic-2026, pedido del usuario); al final, "Escribir otra" por si el chasis llegó hoy y Odoo todavía no lo tiene.
+    if(h.etapa==='armado' && !h.serie) return escogerSerie(h).then(function(serie){ if(serie!=null) avanzar(h, {serie: serie}, alTerminar); });
     if(h.etapa==='revision') return revision1(h, alTerminar);
     if(h.etapa==='reparacion') return avanzar(h, {}, alTerminar);
     if(h.etapa==='revision_final') return avanzar(h, {pasa: true}, alTerminar);
