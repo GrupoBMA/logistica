@@ -191,6 +191,7 @@
     return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   }
   // color (opcional, 8-dic-2026, pedido del usuario): el dibujo va del color del vehículo; 'gris' = no se sabe el color
+  var n = 0;
   function imagen(fig, clase, color){
     var est = '';
     if(color){
@@ -198,7 +199,17 @@
       clase = (clase ? clase + ' ' : '') + (color==='gris' ? 'sin-color' : 'con-color' + (l > .8 ? ' claro' : l < .2 ? ' oscuro' : ''));
       if(color!=='gris') est = ' style="--c:' + color + '"';
     }
-    return '<span class="sil-c' + (clase ? ' ' + clase : '') + '"' + est + '><svg class="sil" viewBox="0 0 64 40" aria-hidden="true">' + (SIL[fig] || SIL.caja) + '</svg></span>';
+    var c = SIL[fig] || SIL.caja;
+    // Con color, contorno negro (8-dic-2026, pedido del usuario: "el grueso"): una máscara con lo que se ve del dibujo
+    // (las partes tapadas con el fondo quedan fuera) y un filtro que la engorda en negro detrás
+    if(color){
+      n++;
+      c = '<defs><mask id="silm' + n + '" maskUnits="userSpaceOnUse" x="-4" y="-4" width="72" height="48"><g class="sil-mk">' + c + '</g></mask>' +
+        '<filter id="silo' + n + '" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius=".8" result="d"/>' +
+        '<feFlood flood-color="#000"/><feComposite in2="d" operator="in" result="l"/><feMerge><feMergeNode in="l"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
+        '<g filter="url(#silo' + n + ')"><rect x="-4" y="-4" width="72" height="48" fill="currentColor" mask="url(#silm' + n + ')"/></g>';
+    }
+    return '<span class="sil-c' + (clase ? ' ' + clase : '') + '"' + est + '><svg class="sil" viewBox="0 0 64 40" aria-hidden="true">' + c + '</svg></span>';
   }
   window.Siluetas = {imagen: imagen, figura: figura, muestraColor: muestraColor};
 })();
