@@ -30,6 +30,20 @@
 
   // Vehículos pasó a inventario-vehiculos.js (5-dic-2026): todos los vehículos y en qué paso va cada uno
 
+  // Kits de armado (8-dic-2026, pedido del usuario): cada chasis es un kit con todo el despiece. Entran al revisar un
+  // contenedor (y los que había en Odoo se cargaron una vez); al meter un vehículo a armado se rebaja uno.
+  // Van en su propia pantalla, aparte de Piezas.
+  H.DIBUJAR.kits = function(m){
+    H.rpc('inv_inventario', {p_bodega: E.verBodega}).then(function(inv){
+      if(E.seccion!=='kits') return;
+      var kits = inv.kits || [], dos = !E.verBodega && E.rol!=='bodega';
+      m.innerHTML = '<header class="inv-cab"><h1>Kits de armado</h1></header>'+(kits.length ? '<div class="tarjetas">'+kits.map(function(x){
+        var det = (x.color ? esc(x.color) : 'Color en el kit')+(dos ? ' · Bodega 1: '+x.bodega1+' · Bodega 2: '+x.bodega2 : '');
+        return '<div class="tarjeta">'+H.icoVehiculo({modelo_id: x.modelo_id, opciones: x.opciones||[]})+'<span class="txt"><b>'+H.prod.puntoColor(x.color_id)+esc(x.kit)+'</b><small>'+det+'</small></span><span class="cant">'+x.cantidad+'</span></div>';
+      }).join('')+'</div>' : vacio('No hay kits de armado: entran al revisar un contenedor'));
+    }).catch(function(err){ m.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
+  };
+
   H.DIBUJAR.piezas = function(m){
     H.rpc('inv_inventario', {p_bodega: E.verBodega}).then(function(inv){
       if(E.seccion!=='piezas') return;
@@ -41,16 +55,7 @@
         return '<div class="tarjeta"><span class="ico-p">'+ico+'</span><span class="txt"><b>'+esc(nombre)+'</b>'+(det ? '<small>'+det+'</small>' : '')+'</span>'+(extra||'')+'<span class="cant">'+n+'</span></div>';
       }
       function grav(g){ return {leve: 'Leve', media: 'Media', grave: 'Grave'}[g] || '' }
-      // Kits de armado (8-dic-2026, pedido del usuario): cada chasis es un kit con todo el despiece. Entran al revisar un
-      // contenedor (y los que había en Odoo se cargaron una vez); al meter un vehículo a armado se rebaja uno.
-      var kits = inv.kits || [], nKits = kits.reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
-      vistas(m, 'Inventario', '', [
-        {id: 'kits', nombre: 'Kits de armado', n: nKits, contenido: function(){
-          return kits.length ? '<div class="tarjetas">'+kits.map(function(x){
-            var det = (x.color ? esc(x.color) : 'Color en el kit')+
-              (!E.verBodega && E.rol!=='bodega' ? ' · Bodega 1: '+x.bodega1+' · Bodega 2: '+x.bodega2 : '');
-            return '<div class="tarjeta">'+H.icoVehiculo({modelo_id: x.modelo_id, opciones: x.opciones||[]})+'<span class="txt"><b>'+H.prod.puntoColor(x.color_id)+esc(x.kit)+'</b><small>'+det+'</small></span><span class="cant">'+x.cantidad+'</span></div>';
-          }).join('')+'</div>' : vacio('No hay kits de armado: entran al revisar un contenedor') }},
+      vistas(m, 'Piezas', '', [
         {id: 'danadas', nombre: 'Dañadas', n: nDan, rojo: true, contenido: function(){
           return danos.length ? '<div class="tarjetas">'+danos.map(function(d){
             var t = I.porId(E.cat.defectos, d.defecto_id), tn = t ? t.nombre : '?';

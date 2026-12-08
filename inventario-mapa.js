@@ -15,7 +15,7 @@
   var ZONAS = {
     recibir:      {nombre: 'Recibir', sub: 'contenedor', color: '#e0a92c', sec: 'recibir'},
     contenedores: {nombre: 'Contenedores por contar', color: '#4b63d6', sec: 'contenedores'},
-    inventario:   {nombre: 'Inventario', color: '#26a889', sec: 'piezas'},
+    inventario:   {nombre: 'Inventario', color: '#26a889', sec: 'kits'},
     control:      {nombre: 'Control', color: '#3a6ea5', sec: 'vehiculos'},
     mostrador:    {nombre: 'Órdenes', color: '#e7698a', sec: 'ventas'},
     taller:       {nombre: 'Herrería', color: '#6c7a91', sec: 'taller'},
@@ -347,10 +347,10 @@
       var mal = (d.inv.piezas||[]).reduce(function(s2, x){ return s2 + (+x.danadas||0) }, 0);
       var falt = (d.inv.faltantes||[]).reduce(function(s2, x){ return s2 + (+x.contenedores||0) + (+x.vehiculos||0) }, 0);
       sub = 'Kits de armado y piezas de la bodega';
-      fila('Kits de armado', kits, '#26a889', 'piezas');
+      fila('Kits de armado', kits, '#26a889', 'kits');
       fila('Piezas dañadas', mal, '#e5533d', 'piezas');
       fila('Piezas que faltan', falt, '#e0a92c', 'piezas');
-      acc.push({txt: 'Ver kits y piezas', sec: 'piezas'});
+      acc.push({txt: 'Ver kits de armado', sec: 'kits'});
     } else if(id==='control'){
       // Control (1-dic-2026): el inventario de vehículos
       sub = 'Los vehículos de la bodega';
@@ -384,7 +384,7 @@
     }
     return {titulo: ZONAS[id].nombre==='Recibir' ? 'Recibir contenedor' : ZONAS[id].nombre, sub: sub, filas: filas, acc: acc};
   }
-  var ZONA_DE = {recibir: 'contenedores', contenedores: 'contenedores', vehiculos: 'control', piezas: 'inventario', venta: 'mostrador', ventas: 'mostrador', taller: 'taller'};
+  var ZONA_DE = {recibir: 'contenedores', contenedores: 'contenedores', vehiculos: 'control', kits: 'inventario', piezas: 'inventario', venta: 'mostrador', ventas: 'mostrador', taller: 'taller'};
   var ACC = [];
   function resumen(sec){
     var p = partes(), res = q('.mp-res', p.panel), ac = q('.mp-acc', p.panel);

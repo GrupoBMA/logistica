@@ -81,7 +81,7 @@
         .sort(function(a, b){ return String(a.etapa_desde).localeCompare(String(b.etapa_desde)) });
       grupos.push({id: e.id, nombre: e.corto || e.nombre, ico: H.icoEtapa(e.id, 20), filas: vs.map(filaVeh)});
     });
-    // Los chasis sin orden ya no van aquí: son kits de armado y salen en Inventario › Kits y piezas (8-dic-2026)
+    // Los chasis sin orden ya no van aquí: son kits de armado y salen en Inventario › Kits de armado (8-dic-2026)
     var cuenta = function(g){ return g.n!=null ? g.n : g.filas.length };
     var total = grupos.reduce(function(s, g){ return s + (g.id==='espera' ? 0 : g.filas.length) }, 0);
     // Con texto en el buscador se busca en todas las estaciones

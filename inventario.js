@@ -38,6 +38,7 @@
     venta: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M10 6.5v7M6.5 10h7"/></svg>',
     ventas: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h10v13l-2.5-1.5L10 16.5 7.5 15 5 16.5z"/><path d="M7.5 7.5h5M7.5 10.5h5"/></svg>',
     vehiculos: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.5h2l1.5-4h5l2 4H17"/><path d="M3 12.5V15h14v-2.5"/><circle cx="6" cy="15" r="1.6"/><circle cx="14" cy="15" r="1.6"/></svg>',
+    kits: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5l6.5 3.2v8.6L10 17.5l-6.5-3.2V5.7z"/><path d="M3.5 5.7L10 9l6.5-3.3M10 9v8.5M6.8 4.1l6.5 3.3"/></svg>',
     piezas: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="3"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>',
     produccion: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5a3 3 0 0 0 3.5 3.8l-7.7 7.7a1.6 1.6 0 0 1-2.3-2.3l7.7-7.7a3 3 0 0 0-1.2-1.5z"/></svg>',
     mapa: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 9.5h6v7M8.5 3.5v3M12 9.5h5.5"/></svg>',
@@ -60,7 +61,9 @@
     {id: 'ventas',       grupo: 'Órdenes',      nombre: 'Lista de órdenes',     sub: 'Por armar, esperando piezas…',     roles: ['admin','bodega','lectura']},
     // Control (1-dic-2026, pedido del usuario): la computadora del mapa; el inventario de vehículos pasó aquí e Inventario solo maneja piezas
     {id: 'vehiculos',    grupo: 'Control',      nombre: 'Vehículos',            sub: 'Listos, en proceso, en espera…',   roles: ['admin','bodega','lectura']},
-    {id: 'piezas',       grupo: 'Inventario',   nombre: 'Kits y piezas',        sub: 'Kits de armado, piezas dañadas y faltantes', roles: ['admin','bodega','lectura']},
+    // Kits de armado y Piezas van separados (8-dic-2026, pedido del usuario): en Piezas irán dañadas, faltantes y prestadas
+    {id: 'kits',         grupo: 'Inventario',   nombre: 'Kits de armado',       sub: 'Un kit por chasis, con todo el despiece', roles: ['admin','bodega','lectura']},
+    {id: 'piezas',       grupo: 'Inventario',   nombre: 'Piezas',               sub: 'Dañadas y faltantes',              roles: ['admin','bodega','lectura']},
     {id: 'plan',         grupo: 'Producción',   nombre: 'Plan de armado',       sub: 'Lo que se arma hoy',       roles: ['admin','bodega','lectura']},
     {id: 'produccion',   grupo: 'Producción',   nombre: 'Línea de producción',  sub: 'Pasar vehículos de etapa',         roles: ['admin','bodega','lectura']},
     // Taller de aditamentos (30-nov-2026): cajas y toldos de los especiales, aparte del vehículo (inventario-taller.js)
