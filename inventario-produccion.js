@@ -123,12 +123,9 @@
         // Existencia: solo cuando la orden se arma desde el Plan de armado (5-dic-2026)
         (V.alPlan ? '<button type="button" class="pild'+(V.tipo==='existencia' ? ' sel' : '')+'" aria-pressed="'+(V.tipo==='existencia')+'" data-nv="tipo-orden" data-val="existencia">Existencia</button>' : '')+'</div></div>';
       html += '<div class="rc-campos vo-campos">';
-      // Sucursal en lista desplegable, no 11 botones regados (pedido del usuario, 30-nov-2026)
-      var sucE = SUCURSALES.filter(function(x){ return x[0]===V.sucursal })[0];
-      // Orden pedido por el usuario (30-nov-2026): fecha, remisión / sucursal, vendedor
+      // Orden pedido por el usuario (30-nov-2026): fecha, remisión, vendedor. Sin sucursal desde el 8-dic-2026 (pedido del usuario)
       if(V.tipo==='cliente') html += '<label class="campo"><span>Fecha de compra</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>'+
         '<label class="campo"><span>Remisión</span><input id="vRem" autocomplete="off" value="'+esc(V.remision)+'" placeholder="Por ejemplo 153"></label>'+
-        campoElegir('sucursal', 'Sucursal de venta', sucE ? sucE[0]+' · '+sucE[1] : '', 'Escoge la sucursal')+
         '<label class="campo"><span>Vendedor</span><input id="vVend" autocomplete="off" value="'+esc(V.vendedor)+'"></label>';
       else if(V.tipo) html += '<label class="campo"><span>Fecha</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>';
       if(V.tipo && E.rol==='admin') html += campoElegir('bodega', 'Bodega', V.bodega ? H.nombreBodega(V.bodega) : '', 'Escoge la bodega');
@@ -163,7 +160,6 @@
         (V.alPlan ? '<p class="nota-obs" style="margin:0 0 10px">Al guardarla se agrega al plan del '+esc(H.fechaLarga(V.alPlan))+'.</p>' : '')+
         '<div class="nota-datos">'+
           dato(sr ? 'Fecha' : 'Fecha de compra', esc(H.fechaLarga(V.fecha)))+
-          (sr ? '' : dato('Sucursal', esc((SUCURSALES.filter(function(x){ return x[0]===V.sucursal })[0] || [0, V.sucursal||''])[1])))+
           (sr ? '' : dato('Vendedor', esc(V.vendedor)))+
           (E.rol==='admin' ? dato('Bodega', esc(H.nombreBodega(V.bodega))) : '')+
           dato('Total', n+' '+(n===1 ? 'vehículo' : 'vehículos'))+
@@ -447,7 +443,7 @@
     motivo.then(function(mot){
       if(V.id && mot==null) return;
       var b = q('[data-nv="guardar"]', m); if(b){ b.disabled = true; b.textContent = 'Guardando…'; }
-      var p = {id: V.id, tipo: V.tipo, sucursal: V.sucursal || null, bodega: V.bodega, remision: V.remision, fecha: V.fecha, vendedor: V.vendedor, destino: V.destino, tipo_destino: V.tipo_destino, cp: V.cp || null};
+      var p = {id: V.id, tipo: V.tipo, bodega: V.bodega, remision: V.remision, fecha: V.fecha, vendedor: V.vendedor, destino: V.destino, tipo_destino: V.tipo_destino, cp: V.cp || null};
       if(!V.conProduccion) p.vehiculos = V.vehiculos;
       H.rpc('inv_venta_guardar', {p: p, p_motivo: mot}).then(function(r){
         var id = r.id, rem = V.tipo==='showroom' ? 'de showroom' : V.tipo==='existencia' ? 'para existencia' : 'de la remisión '+(r.remision || V.remision), eraCorreccion = !!V.id;
@@ -495,11 +491,6 @@
     var a = b.dataset.nv; V.error = ''; leerVenta(m); leerForm(m);
     if(a==='vf'){ clicForm(b, m); return; }
     if(a==='tipo-orden'){ V.tipo = b.dataset.val; dibujarVenta(m); return; }
-    if(a==='sucursal'){
-      H.abrirLista({titulo: 'Sucursal de venta', grupos: [{opciones: SUCURSALES.map(function(x){ return {valor: x[0], nombre: x[1], detalle: x[0]} })}], elegido: V.sucursal})
-        .then(function(v){ if(v) V.sucursal = v; dibujarVenta(m); });
-      return;
-    }
     if(a==='bodega'){
       H.abrirLista({titulo: 'Bodega', grupos: [{opciones: H.BODEGAS}], elegido: V.bodega}).then(function(v){ if(v) V.bodega = v; dibujarVenta(m); });
     } else if(a==='agregar'){
@@ -514,7 +505,6 @@
       if(V.paso===1){
         if(!V.tipo) V.error = 'Escoge para quién es la orden';
         else if(E.rol==='admin' && !V.bodega) V.error = 'Escoge la bodega';
-        else if(V.tipo==='cliente' && !V.sucursal) V.error = 'Escoge la sucursal de venta';
         else if(V.tipo==='cliente' && !V.remision) V.error = 'Escribe la remisión';
         else if(!V.fecha) V.error = V.tipo==='cliente' ? 'Escribe la fecha de compra' : 'Escribe la fecha';
         else if(V.tipo==='cliente' && !V.vendedor) V.error = 'Escribe el vendedor';

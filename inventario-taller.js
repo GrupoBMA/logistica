@@ -30,6 +30,8 @@
   // En qué va el vehículo de la orden
   function estadoVeh(t){
     if(!t.venta) return '';
+    // Pieza vendida sola (cabina, toldo…; 8-dic-2026): no hay vehículo que esperar
+    if(t.sola) return '<span class="etq chica">Se vende sola</span>';
     var h = t.vehiculo;
     if(!h) return '<span class="etq chica">Vehículo por armar</span>';
     if(h.etapa==='montaje') return '<span class="etq '+(t.etapa==='listo' ? 'ok' : 'rojo')+' chica">El vehículo ya espera en Montaje</span>';
@@ -54,16 +56,16 @@
     var ico = mod ? H.icoTipo(tipo) : (window.Siluetas ? Siluetas.imagen('caja') : '');
     var col = t.venta && t.venta.color_id!=null ? I.porId(E.cat.colores, t.venta.color_id) : null, hx = col && H.hexColor(col.nombre);
     var html = '<div class="tc ta-t">'+
-      '<div class="ta-arriba">'+ico+'<span class="ta-tit"><b>'+esc(adit || 'Especial')+'</b><small>'+esc(deQuien(t))+'</small></span><span class="ta-dias">'+esc(dias(t.etapa_desde))+'</span></div>'+
+      '<div class="ta-arriba">'+ico+'<span class="ta-tit"><b>'+esc(adit || (t.sola && t.nota) || 'Especial')+'</b><small>'+esc(deQuien(t))+'</small></span><span class="ta-dias">'+esc(dias(t.etapa_desde))+'</span></div>'+
       (veh ? '<small>'+(hx ? '<span class="pt-col" style="background:'+hx+'"></span>' : '')+esc(veh)+(col ? ' · '+esc(col.nombre) : '')+'</small>' : '')+
-      (t.nota ? '<small>Nota: '+esc(t.nota)+'</small>' : '')+
+      (t.nota && !(t.sola && !adit) ? '<small>Nota: '+esc(t.nota)+'</small>' : '')+
       (t.venta ? '<div class="tc-etq">'+estadoVeh(t)+'</div>' : '');
     if(escribe){
       var regresa = t.etapa==='herreria' ? (t.venta ? '' : 'Quitar') : '↩ Regresar';
       html += '<div class="tc-btns">'+(e.boton ? '<button type="button" class="btn prin" data-ta="avanzar" data-id="'+t.id+'">'+esc(e.boton)+'</button>' : '')+
         (regresa ? '<button type="button" class="btn" data-ta="regresar" data-id="'+t.id+'">'+esc(regresa)+'</button>' : '')+'</div>';
     }
-    if(t.etapa==='listo') html += '<small>'+(t.venta ? 'Se monta desde la línea, en Montaje.' : 'Lo toma la siguiente orden igual.')+'</small>';
+    if(t.etapa==='listo') html += '<small>'+(t.sola ? 'Lista para entregar.' : t.venta ? 'Se monta desde la línea, en Montaje.' : 'Lo toma la siguiente orden igual.')+'</small>';
     return html + '</div>';
   }
 
