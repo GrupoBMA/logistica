@@ -53,7 +53,8 @@
     var mod = I.porId(E.cat.modelos, t.modelo_id), tipo = H.tipoVeh(mod), e = etapa(t.etapa), escribe = H.puedeEscribir();
     var adit = I.nombreAditamentos(t.aditamentos || [], E.cat);
     var veh = t.venta ? I.nombreModelo({modelo_id: t.modelo_id, opciones: t.venta.opciones || []}, E.cat) : (mod ? mod.nombre : '');
-    var ico = mod ? H.icoTipo(tipo) : (window.Siluetas ? Siluetas.imagen('caja') : '');
+    // Del color de su vehículo; en gris si no se sabe o si es para existencia (8-dic-2026, pedido del usuario)
+    var ico = mod ? H.icoVehiculo({modelo_id: t.modelo_id, opciones: t.venta ? t.venta.opciones || [] : [], color_id: t.venta ? t.venta.color_id : null}) : (window.Siluetas ? Siluetas.imagen('caja', null, 'gris') : '');
     var col = t.venta && t.venta.color_id!=null ? I.porId(E.cat.colores, t.venta.color_id) : null, hx = col && H.hexColor(col.nombre);
     var html = '<div class="tc ta-t">'+
       '<div class="ta-arriba">'+ico+'<span class="ta-tit"><b>'+esc(adit || (t.sola && t.nota) || 'Especial')+'</b><small>'+esc(deQuien(t))+'</small></span><span class="ta-dias">'+esc(dias(t.etapa_desde))+'</span></div>'+
