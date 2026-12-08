@@ -141,7 +141,7 @@ do $$ declare d text; begin
     ''kits'', coalesce((select jsonb_agg(t order by t->>''kit'', t->>''color'') from (
         select jsonb_build_object(''kit'', logistica.inv_kit_nombre(k.modelo_id, k.opciones), ''color_id'', k.color_id, ''color'', c.nombre,
           ''cantidad'', count(*), ''bodega1'', count(*) filter (where k.bodega = ''bodega1''), ''bodega2'', count(*) filter (where k.bodega = ''bodega2''),
-          ''modelo_id'', min(k.modelo_id), ''opciones'', to_jsonb((array_agg(k.opciones))[1])) t
+          ''modelo_id'', min(k.modelo_id), ''opciones'', to_jsonb(min(k.opciones))) t
         from logistica.inv_kits k left join logistica.inv_colores c on c.id = k.color_id
         where k.vehiculo_id is null and (b is null or k.bodega = b)
         group by logistica.inv_kit_nombre(k.modelo_id, k.opciones), k.color_id, c.nombre) s), ''[]''),');
