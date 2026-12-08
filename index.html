@@ -1263,7 +1263,9 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     var ops = PERFILES.map(function(p){ return {texto: (COMO && COMO.usuario===p.usuario ? '✓ ' : '')+nombreCuenta(p.usuario), accion: function(){ verComo(p) }} });
     if(COMO) ops.push({texto: '↩ Volver a mi cuenta', accion: function(){ verComo(null) }});
     Cuenta.poner(document.querySelector('header.bar .brand'), {nombre: nombreCuenta(USUARIO) || 'Cuenta', detalle: (USUARIO ? USUARIO+' · ' : '')+tipoCuenta((SESION_REAL||{}).rol),
-      salir: salir, opciones: ops, opcionesTitulo: ops.length ? 'Ver la app como' : ''});
+      salir: salir, opciones: ops, opcionesTitulo: ops.length ? 'Ver la app como' : '',
+      // Pasar al Catálogo (8-dic-2026, pedido del usuario): solo la cuenta de Carlos; allá entra con su cuenta del catálogo.
+      apps: USUARIO==='carlos' ? [{texto: 'Ir a Catálogo', url: 'https://grupobma.github.io/catalogo/'}] : []});
   }
   /* Ver como otra cuenta: las mismas pestañas y botones que tendría, sin poder cambiar nada (las acciones revisan
      esAdmin(), que en este modo dice que no). Los datos son los mismos: grupobma y carlos ven lo mismo que admin. */
