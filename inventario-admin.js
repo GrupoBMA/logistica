@@ -39,7 +39,7 @@
       var kits = inv.kits || [], dos = !E.verBodega && E.rol!=='bodega';
       m.innerHTML = '<header class="inv-cab"><h1>Kits de armado</h1></header>'+(kits.length ? '<div class="tarjetas">'+kits.map(function(x){
         var det = (x.color ? esc(x.color) : 'Color en el kit')+(dos ? ' · Bodega 1: '+x.bodega1+' · Bodega 2: '+x.bodega2 : '');
-        return '<div class="tarjeta">'+H.icoVehiculo({modelo_id: x.modelo_id, opciones: x.opciones||[]})+'<span class="txt"><b>'+H.prod.puntoColor(x.color_id)+esc(x.kit)+'</b><small>'+det+'</small></span><span class="cant">'+x.cantidad+'</span></div>';
+        return '<div class="tarjeta">'+H.icoVehiculo({modelo_id: x.modelo_id, opciones: x.opciones||[], color_id: x.color_id})+'<span class="txt"><b>'+H.prod.puntoColor(x.color_id)+esc(x.kit)+'</b><small>'+det+'</small></span><span class="cant">'+x.cantidad+'</span></div>';
       }).join('')+'</div>' : vacio('No hay kits de armado: entran al revisar un contenedor'));
     }).catch(function(err){ m.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   };

@@ -158,6 +158,10 @@
       '<path d="M12 12.4l20-7.4 20 7.4v18.4L32 38 12 30.8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>' +
       '<path d="M12 12.4l20 7.4 20-7.4M32 19.8V38M21.6 8.6l20 7.4" fill="none" stroke="var(--hueco)" stroke-width="1.6" stroke-linejoin="round"/>'
   };
+  // Doble rodado (8-dic-2026, pedido del usuario): las llantas de atrás más grandes, para que se entienda que es doble rodado
+  ['motocarro', 'motocarroCab', 'motocarroHid', 'motocarroCabHid'].forEach(function(k){
+    SIL[k + 'DR'] = SIL[k].replace(RUEDA(19.84, 4.6), RUEDA(18.6, 6.6));
+  });
   function sinAcentos(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() }
   var FIGURAS = [
     ['pasto', /pasto|alfombra|cesped/], ['melamina', /melamin|mdf/],
@@ -180,8 +184,21 @@
     sinAcentos(color).split(/[^a-z]+/).forEach(function(w){ if(COLORES[w] && r.indexOf(COLORES[w]) < 0 && r.length < 2) r.push(COLORES[w]) });
     return r;
   }
-  function imagen(fig, clase){
-    return '<span class="sil-c' + (clase ? ' ' + clase : '') + '"><svg class="sil" viewBox="0 0 64 40" aria-hidden="true">' + (SIL[fig] || SIL.caja) + '</svg></span>';
+  // Qué tan clara es un color (0 negro, 1 blanco), para marcarle orilla a los muy claros y a los muy oscuros
+  function luz(hex){
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if(!m) return .5;
+    var n = parseInt(m[1], 16);
+    return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  }
+  // color (opcional, 8-dic-2026, pedido del usuario): el dibujo va del color del vehículo; 'gris' = no se sabe el color
+  function imagen(fig, clase, color){
+    var est = '';
+    if(color){
+      var l = color==='gris' ? .5 : luz(color);
+      clase = (clase ? clase + ' ' : '') + (color==='gris' ? 'sin-color' : 'con-color' + (l > .8 ? ' claro' : l < .2 ? ' oscuro' : ''));
+      if(color!=='gris') est = ' style="--c:' + color + '"';
+    }
+    return '<span class="sil-c' + (clase ? ' ' + clase : '') + '"' + est + '><svg class="sil" viewBox="0 0 64 40" aria-hidden="true">' + (SIL[fig] || SIL.caja) + '</svg></span>';
   }
   window.Siluetas = {imagen: imagen, figura: figura, muestraColor: muestraColor};
 })();

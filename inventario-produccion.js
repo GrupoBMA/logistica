@@ -246,25 +246,30 @@
     var nom = (I.porId(E.cat.modelos, m) || {}).nombre || '';
     return res.map(function(c){
       var ids = H.valores(c), txt = I.nombreModelo({modelo_id: m, opciones: ids}, E.cat).replace(nom, '').replace(/^ · /, '');
-      var fig = figVersion(ids);
+      var fig = figVersion(ids, m);
       return {sel: c, nombre: txt || 'Normal', cabina: fig!=='motocarro' && fig!=='motocarroHid', fig: fig};
     });
   }
   // Qué dibujo le toca a un motocarro según sus opciones (2-dic-2026, aprobado por el usuario): con o sin cabina,
   // cabina cerrada con su puerta y la plataforma levantada si es hidráulico
-  function figVersion(ids){
-    var noms = [];
+  function figVersion(ids, modelo){
+    var noms = [], mod = I.porId(E.cat.modelos, modelo);
     E.cat.caracteristicas.forEach(function(car){ (car.opciones||[]).forEach(function(o){ if((ids||[]).indexOf(o.id) > -1) noms.push({car: car.nombre, op: o.nombre}) }) });
     var cab = noms.some(function(x){ return /cabina/i.test(x.car) && !/^sin/i.test(x.op) });
     var cerrada = noms.some(function(x){ return /cabina/i.test(x.car) && /cerrada/i.test(x.op) });
     var hid = noms.some(function(x){ return /hidr/i.test(x.car) && /^s/i.test(x.op) });
-    return cerrada ? 'motocarroCerrada' : 'motocarro'+(cab ? 'Cab' : '')+(hid ? 'Hid' : '');
+    // El MC 300 que no es de cabina cerrada es doble rodado: llantas de atrás más grandes (8-dic-2026)
+    var dr = mod && /^MC 300$/i.test(mod.nombre) ? 'DR' : '';
+    return cerrada ? 'motocarroCerrada' : 'motocarro'+(cab ? 'Cab' : '')+(hid ? 'Hid' : '')+dr;
   }
   // El dibujo de un vehículo (orden, renglón o vehículo en producción): los motocarros con el de su versión
   H.icoVehiculo = function(r){
     var m = I.porId(E.cat.modelos, r.modelo_id), t = m ? H.tipoVeh(m) : null;
     if(!t) return '';
-    return t==='Motocarro' && window.Siluetas ? Siluetas.imagen(figVersion((r.opciones||[]).map(Number))) : H.icoTipo(t);
+    // Del color del vehículo; si no se sabe el color, en gris (8-dic-2026, pedido del usuario)
+    if(!window.Siluetas) return '';
+    var color = (r.color_id!=null && colorHex(r.color_id)) || 'gris';
+    return Siluetas.imagen(t==='Motocarro' ? figVersion((r.opciones||[]).map(Number), r.modelo_id) : Siluetas.figura(t), null, color);
   };
   function mismaVersion(a, b){ var ka = Object.keys(a), kb = Object.keys(b); return ka.length===kb.length && ka.every(function(k){ return a[k]===b[k] }) }
   function selSinTrasera(f){ var t = traseraDe(f.modelo_id), r = {}; Object.keys(f.sel).forEach(function(k){ if(!t || +k!==t.car.id) r[k] = f.sel[k] }); return r }

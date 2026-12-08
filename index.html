@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="icono.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="inventario.css?v=20261208-a">
+<link rel="stylesheet" href="inventario.css?v=20261208-n">
 <link rel="stylesheet" href="existencias.css?v=20261130-c">
 <style>
 /* BMA Logística: se usa como un videojuego. Menú con contadores, un objetivo por vista,
@@ -582,14 +582,14 @@ body.cuenta-carlos.en-inventario main > .find{display:none}
 <script src="inventario-iconos.js?v=20261123-a"></script>
 <script src="inventario-contenedores.js?v=20261205-c"></script>
 <script src="inventario-revision.js?v=20261205-c"></script>
-<script src="inventario-admin.js?v=20261208-m"></script>
-<script src="inventario-produccion.js?v=20261208-c"></script>
+<script src="inventario-admin.js?v=20261208-n"></script>
+<script src="inventario-produccion.js?v=20261208-n"></script>
 <script src="inventario-linea.js?v=20261205-a"></script>
 <script src="inventario-plan.js?v=20261208-k"></script>
 <script src="inventario-taller.js?v=20261208-a"></script>
 <script src="inventario-vehiculos.js?v=20261208-m"></script>
 <script src="inventario-mapa.js?v=20261208-m"></script>
-<script src="siluetas.js?v=20261202-a"></script>
+<script src="siluetas.js?v=20261208-n"></script>
 <script src="showrooms.js?v=20261130-l"></script>
 <script src="showrooms-whatsapp.js?v=20261130-c"></script>
 <script src="cuenta.js?v=20261208-a"></script>
@@ -615,7 +615,37 @@ body.cuenta-carlos.en-inventario main > .find{display:none}
   var DOMINIO = '@logistica.bma';   // el usuario se escribe sin correo: "juan" -> juan@logistica.bma
   // La sesión se guarda con su propio nombre (26-nov-2026): Administración y Catálogo están en el mismo dominio y el mismo
   // proyecto de Supabase; con el nombre de siempre, entrar en una pestaña pisaba la sesión de la otra ("esa cuenta no tiene acceso")
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, storageKey:'logistica-sesion'}});
+  // Cada pestaña con su propia sesión (8-dic-2026, pedido del usuario: tenía Bodega 1 en una pestaña y admin en otra, se
+  // mezclaron y se cerró la de admin). La sesión se guarda con el número de la pestaña ('logistica-sesion-<n>'); el número
+  // vive en sessionStorage (sobrevive al recargar). Cada pestaña abierta avisa que sigue viva ('logistica-vivo-<n>'). Una
+  // pestaña nueva toma la sesión de una pestaña ya cerrada (la más reciente), así al volver a abrir la app no hay que
+  // entrar otra vez; si todas las sesiones están en pestañas abiertas, pide entrar. Nunca comparten sesión dos pestañas.
+  var PESTANA = (function(){
+    var PRE = 'logistica-sesion-', VIVO = 'logistica-vivo-', id = null;
+    try {
+      id = sessionStorage.getItem('logistica.pestana');
+      var vivo = function(k){ return Date.now() - (+localStorage.getItem(VIVO + k) || 0) < 150000 };   // en segundo plano Chrome solo deja avisar cada minuto
+      if(!id){
+        var mejor = null, t0 = -1;
+        for(var i = 0; i < localStorage.length; i++){
+          var k = localStorage.key(i);
+          if(k && k.indexOf(PRE)===0){ var n = k.slice(PRE.length); var t = +localStorage.getItem(VIVO + n) || 0; if(!vivo(n) && t > t0){ t0 = t; mejor = n } }
+        }
+        id = mejor || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+        // La sesión de antes de este cambio (un solo nombre para todas las pestañas) pasa a esta pestaña
+        var vieja = localStorage.getItem('logistica-sesion');
+        if(!mejor && vieja){ localStorage.setItem(PRE + id, vieja); localStorage.removeItem('logistica-sesion') }
+        sessionStorage.setItem('logistica.pestana', id);
+      }
+      var latido = function(){ try { localStorage.setItem(VIVO + id, String(Date.now())) } catch(e){} };
+      latido(); setInterval(latido, 5000);
+      // Al cerrar la pestaña su sesión queda libre para la siguiente que se abra
+      window.addEventListener('pagehide', function(){ try { localStorage.setItem(VIVO + id, String(Date.now() - 600000)) } catch(e){} });
+      window.addEventListener('pageshow', latido);
+    } catch(e){ id = id || 'unica'; }
+    return id;
+  })();
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, storageKey:'logistica-sesion-' + PESTANA}});
   var TODAS = [], ENTREGADOS = [], ALL = [], CAMBIOS = [], RUTAS_HOY = L.RUTAS;
 
   // Renglón de la tabla logistica.entregas -> el mismo formato que trae el Excel
@@ -641,7 +671,7 @@ body.cuenta-carlos.en-inventario main > .find{display:none}
   function cargarDatos(info, aviso){
     return sb.rpc('logistica_datos').then(function(r){
       if(r.error){
-        if(r.error.code==='42501'){ sb.auth.signOut(); sesionVisible(false); $('lErr').textContent='Esta cuenta no tiene acceso a Logística.'; return; }
+        if(r.error.code==='42501'){ sb.auth.signOut({scope: 'local'}); sesionVisible(false); $('lErr').textContent='Esta cuenta no tiene acceso a Logística.'; return; }
         $('lErr').textContent='No se pudieron cargar los datos. Intenta de nuevo.'; sesionVisible(false); return;
       }
       FILAS = ((r.data && r.data.entregas) || []).map(deTabla);
@@ -1299,7 +1329,7 @@ body.cuenta-carlos.en-inventario main > .find{display:none}
   });
   function salir(){
     Cuenta.quitar(); COMO = null; SESION_REAL = null; franjaVerComo();
-    sb.auth.signOut().then(function(){
+    sb.auth.signOut({scope: 'local'}).then(function(){   // solo esta pestaña: las otras siguen con su sesión
       TODAS=[]; cerrar(); if(window.InventarioApp) InventarioApp.cerrar(); if(window.Showrooms) Showrooms.cerrar(); if(window.Existencias) Existencias.cerrar(); verShowrooms(false); $('tabEx').hidden = true; $('tabInv').hidden = true;
       document.body.classList.remove('modo-bodega','en-inventario'); $('inv').hidden = true; st.tab = 'ventas';
       sesionVisible(false); $('lUser').focus();
@@ -1309,7 +1339,7 @@ body.cuenta-carlos.en-inventario main > .find{display:none}
   function entrar(){
     sb.rpc('inv_sesion').then(function(r){
       if(r.error){
-        if(r.error.code==='42501'){ sb.auth.signOut(); sesionVisible(false); $('lErr').textContent='Esta cuenta no tiene acceso a Logística.'; return; }
+        if(r.error.code==='42501'){ sb.auth.signOut({scope: 'local'}); sesionVisible(false); $('lErr').textContent='Esta cuenta no tiene acceso a Logística.'; return; }
         ponerCuenta({}); leerDrive(); return;
       }
       var s = r.data || {};

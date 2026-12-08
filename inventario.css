@@ -567,6 +567,15 @@ svg.linea{display:block;width:100%;height:auto}
 .sil-c{--hueco:color-mix(in srgb,var(--work) 11%,var(--surface));width:64px;aspect-ratio:64/40;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--hueco);color:var(--work)}
 .sil{width:80%;height:auto;fill:currentColor}
 .sil .h{fill:var(--hueco)}
+/* Dibujo del color del vehículo; gris si no se sabe el color (8-dic-2026). Los muy claros (blanco) llevan un fondo
+   gris más fuerte para que se vean; los muy oscuros (negro), igual en modo oscuro */
+.sil-c.con-color{--hueco:color-mix(in srgb,var(--c) 14%,var(--surface));color:var(--c)}
+.sil-c.sin-color{--hueco:color-mix(in srgb,#9a9ca1 16%,var(--surface));color:#9a9ca1}
+.sil-c.claro{--hueco:color-mix(in srgb,#7d7f7a 48%,var(--surface))}
+@media (prefers-color-scheme: dark){
+  .sil-c.claro{--hueco:color-mix(in srgb,#7d7f7a 30%,var(--surface))}
+  .sil-c.oscuro{--hueco:color-mix(in srgb,#9a9ca1 48%,var(--surface))}
+}
 .tarjeta.sr-sospechoso:not(.sr-gen) > .sr-lado:nth-child(2) .cant{color:var(--neg)}
 .tarjeta.sr-gen.no-alcanza > .sr-lado:nth-child(3) .cant,.tarjeta.c4.no-alcanza > .sr-lado:nth-child(4) .cant{color:var(--neg)}
 @media (max-width:1100px){
