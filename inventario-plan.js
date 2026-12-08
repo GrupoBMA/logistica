@@ -97,10 +97,10 @@
       }
 
       // ---- Qué se puede armar con lo que hay
-      if(cap.length) html += '<section class="pl-caja"><div class="pl-cab"><h2>Qué se puede armar con lo que hay</h2></div>'+ '<div class="tarjetas">'+cap.map(function(c){
+      if(cap.length) html += '<section class="pl-caja"><div class="pl-cab"><h2>Kits de armado que hay</h2></div>'+ '<div class="tarjetas">'+cap.map(function(c){
         var k = clave(c), n = puede[k];
-        return '<div class="tarjeta"><span class="cant">'+n+'</span><span class="txt"><b>'+P.puntoColor(c.color_id)+esc(P.nombreVeh(c))+'</b>'+
-          '<small>'+c.en_espera+' en espera de armado'+(c.alcanzan==null ? ' · sin lista de piezas' : limita[k] ? ' · alcanzan las piezas para '+c.alcanzan+' (limita: '+esc(limita[k])+')' : ' · alcanzan las piezas')+
+        return '<div class="tarjeta"><span class="cant">'+n+'</span><span class="txt"><b>'+P.puntoColor(c.color_id)+esc(c.kit || P.nombreVeh(c))+'</b>'+
+          '<small>'+(c.color_id==null ? 'Color en el kit' : esc(((E.cat.colores||[]).filter(function(x){ return x.id===c.color_id })[0]||{}).nombre||''))+
           (E.rol!=='bodega' && !E.verBodega ? ' · '+esc(H.nombreBodega(c.bodega)) : '')+'</small></span></div>';
       }).join('')+'</div></section>';
       m.innerHTML = html;

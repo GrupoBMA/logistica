@@ -9,7 +9,7 @@
   // como el menú de Logística. Pedido del usuario: ver los listos para venta, los de showroom, los que esperan piezas, los que
   // les faltan piezas…; y en piezas el total, las dañadas y las faltantes.
   var VISTA = {vehiculos: null, piezas: null};
-  try { VISTA.vehiculos = localStorage.getItem('logistica.invVeh'); VISTA.piezas = localStorage.getItem('logistica.invPz'); } catch(e){}
+  try { VISTA.vehiculos = localStorage.getItem('logistica.invVeh'); VISTA.piezas = localStorage.getItem('logistica.invKit'); } catch(e){}
   function vistas(m, titulo, sub, lista, actual, clave){
     // lista: [{id, nombre, n, rojo, contenido}]
     var v = lista.filter(function(x){ return x.id===actual })[0] || lista[0];
@@ -23,7 +23,7 @@
     var b = e.target.closest('[data-vista]'); if(!b || !E.raiz || !E.raiz.contains(b)) return;
     var p = b.dataset.vista.split(':');
     VISTA[p[0]] = p[1];
-    try { localStorage.setItem(p[0]==='vehiculos' ? 'logistica.invVeh' : 'logistica.invPz', p[1]) } catch(er){}
+    try { localStorage.setItem(p[0]==='vehiculos' ? 'logistica.invVeh' : 'logistica.invKit', p[1]) } catch(er){}
     H.ir(p[0]);
   });
   function vacio(t){ return '<div class="inv-vacio"><b>'+esc(t)+'</b></div>' }
@@ -41,14 +41,16 @@
         return '<div class="tarjeta"><span class="ico-p">'+ico+'</span><span class="txt"><b>'+esc(nombre)+'</b>'+(det ? '<small>'+det+'</small>' : '')+'</span>'+(extra||'')+'<span class="cant">'+n+'</span></div>';
       }
       function grav(g){ return {leve: 'Leve', media: 'Media', grave: 'Grave'}[g] || '' }
-      vistas(m, 'Piezas', 'Lo que hay de cada pieza: lo que llegó en los contenedores revisados, menos lo dañado y lo que ya se usó al armar.', [
-        {id: 'total', nombre: 'Disponibles', n: total, contenido: function(){
-          return piezas.length ? '<div class="tarjetas">'+piezas.map(function(x){
-            var det = 'Disponibles' + (+x.usadas ? ' · '+x.usadas+' ya se usaron en vehículos' : '');
-            return fila(H.icoPieza(x.pieza), x.pieza, det, +x.disponibles < 0 ? '<span style="color:var(--neg)">'+x.disponibles+'</span>' : x.disponibles,
-              (+x.danadas ? '<span class="etq rojo chica">'+x.danadas+(+x.danadas===1 ? ' dañada' : ' dañadas')+'</span>' : '')+
-              (+x.disponibles < 0 ? '<span class="etq rojo chica">No alcanzaron</span>' : ''));
-          }).join('')+'</div>' : vacio('Todavía no hay piezas: entran al revisar un contenedor') }},
+      // Kits de armado (8-dic-2026, pedido del usuario): cada chasis es un kit con todo el despiece. Entran al revisar un
+      // contenedor (y los que había en Odoo se cargaron una vez); al meter un vehículo a armado se rebaja uno.
+      var kits = inv.kits || [], nKits = kits.reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
+      vistas(m, 'Inventario', '', [
+        {id: 'kits', nombre: 'Kits de armado', n: nKits, contenido: function(){
+          return kits.length ? '<div class="tarjetas">'+kits.map(function(x){
+            var det = (x.color ? esc(x.color) : 'Color en el kit')+
+              (!E.verBodega && E.rol!=='bodega' ? ' · Bodega 1: '+x.bodega1+' · Bodega 2: '+x.bodega2 : '');
+            return '<div class="tarjeta">'+H.icoVehiculo({modelo_id: x.modelo_id, opciones: x.opciones||[]})+'<span class="txt"><b>'+H.prod.puntoColor(x.color_id)+esc(x.kit)+'</b><small>'+det+'</small></span><span class="cant">'+x.cantidad+'</span></div>';
+          }).join('')+'</div>' : vacio('No hay kits de armado: entran al revisar un contenedor') }},
         {id: 'danadas', nombre: 'Dañadas', n: nDan, rojo: true, contenido: function(){
           return danos.length ? '<div class="tarjetas">'+danos.map(function(d){
             var t = I.porId(E.cat.defectos, d.defecto_id), tn = t ? t.nombre : '?';

@@ -81,11 +81,7 @@
         .sort(function(a, b){ return String(a.etapa_desde).localeCompare(String(b.etapa_desde)) });
       grupos.push({id: e.id, nombre: e.corto || e.nombre, ico: H.icoEtapa(e.id, 20), filas: vs.map(filaVeh)});
     });
-    var esp = B.espera.filter(function(x){ return coincide([P.nombreVeh(x), 'espera armado chasis odoo']) });
-    grupos.push({id: 'espera', nombre: 'Sin orden', ico: H.ICO.contenedores, n: esp.reduce(function(s, x){ return s + (+x.cantidad||0) }, 0), filas: esp.map(function(x){
-      return '<div class="vh-f vh-f-esp">'+H.icoVehiculo(x)+'<span class="vh-txt"><b>'+P.puntoColor(x.color_id)+esc(P.nombreVeh(x))+'</b><small>'+(x.color_id==null ? 'Chasis en Odoo · el color viene en el kit' : 'Chasis en Odoo')+'</small></span>'+
-        '<span class="vh-cant">'+x.cantidad+'</span></div>';
-    })});
+    // Los chasis sin orden ya no van aquí: son kits de armado y salen en Inventario › Kits y piezas (8-dic-2026)
     var cuenta = function(g){ return g.n!=null ? g.n : g.filas.length };
     var total = grupos.reduce(function(s, g){ return s + (g.id==='espera' ? 0 : g.filas.length) }, 0);
     // Con texto en el buscador se busca en todas las estaciones

@@ -205,7 +205,7 @@
     if(!d.cont.length) el('text', {class: 'mp-chico', x: -45, y: -37, 'text-anchor': 'middle'}, gc).textContent = 'Nada por contar';
     api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'contenedores', transform: arriba}, T), -64.8, -54, 'Contenedores', d.cont.length, pd.contenedores > 0);
 
-    // Inventario: solo piezas (los vehículos pasaron a Control); anaqueles con cajas
+    // Inventario: kits de armado y piezas (8-dic-2026; los vehículos están en Control); anaqueles con cajas
     var gi = zona('inventario', F, -18, -52, 36, 25, '#26a889'); gi.setAttribute('transform', arriba);
     var tonos = ['#c9a36b', '#b98d55', '#d6b47e'];
     [-49.6, -42.4, -35.2].forEach(function(ry, r){
@@ -213,7 +213,7 @@
       for(var k = 0; k < 7; k++) el('rect', {x: -14.9 + k*4.3, y: ry+.7, width: 3.5, height: 4, rx: .3, fill: tonos[(k+r) % 3], filter: 'url(#mpSombraC)'}, gi);
     });
     var mal = (d.inv.piezas||[]).filter(function(x){ return +x.danadas > 0 }).length + (d.inv.faltantes||[]).length;
-    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'inventario', transform: arriba}, T), -16.8, -54, 'Inventario', null);
+    api.letrero(el('g', {class: 'mp-zona', 'data-zona': 'inventario', transform: arriba}, T), -16.8, -54, 'Inventario', (d.inv.kits||[]).reduce(function(s2, x){ return s2 + (+x.cantidad||0) }, 0));
     if(mal) el('circle', {class: 'mp-respira', cx: 16, cy: -50 - DT, r: .9, fill: 'var(--neg)'}, T);
 
     // Tablón de Órdenes, colgado junto al pizarrón: dos columnas de hojas, las que ya pueden pasar a Armado y las que
@@ -252,8 +252,8 @@
     el('rect', {x: 83, y: -56, width: 44, height: 1.5, rx: .75, fill: '#e9f1ea', 'fill-opacity': .22}, gp);
     if(pl.length) el('rect', {x: 83, y: -56, width: Math.max(1.5, 44 * hechos / pl.length), height: 1.5, rx: .75, fill: '#9fe0b4'}, gp);
 
-    // Escritorio con la computadora de Control: el inventario de vehículos (en espera de armado)
-    var esperaV = (d.inv.espera||[]).reduce(function(sum, e){ return sum + (+e.cantidad||0) }, 0);
+    // Escritorio con la computadora de Control: los vehículos de la bodega (los que ya entraron a la línea)
+    var esperaV = (d.prod||[]).length;
     var gk = zona('control', F, 0, 0, 0, 0); gk.setAttribute('transform', arriba);
     el('rect', {x: 84, y: -40, width: 42, height: 12, rx: 1.2, fill: '#c9a36b', stroke: '#a48557', 'stroke-width': .4, filter: 'url(#mpSombraC)'}, gk);
     el('rect', {x: 97, y: -39.2, width: 16, height: 9.6, rx: .9, fill: '#2b2f36', stroke: '#55595f', 'stroke-width': .35}, gk);
@@ -342,19 +342,19 @@
       if(escribe && n===1) acc.push({txt: 'Revisar contenedor '+d.cont[0].numero, revisar: d.cont[0].id});
       acc.push({txt: n > 1 && escribe ? 'Revisar contenedores ('+n+')' : 'Lista de contenedores', sec: 'contenedores', sec2: n > 1});
     } else if(id==='inventario'){
-      var esp = (d.inv.espera||[]).reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
+      var kits = (d.inv.kits||[]).reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
       // Piezas (no tipos de pieza), igual que en la pantalla Piezas (5-dic-2026: arriba decía 2 y la lista 4)
       var mal = (d.inv.piezas||[]).reduce(function(s2, x){ return s2 + (+x.danadas||0) }, 0);
       var falt = (d.inv.faltantes||[]).reduce(function(s2, x){ return s2 + (+x.contenedores||0) + (+x.vehiculos||0) }, 0);
-      sub = 'Las piezas de la bodega';
+      sub = 'Kits de armado y piezas de la bodega';
+      fila('Kits de armado', kits, '#26a889', 'piezas');
       fila('Piezas dañadas', mal, '#e5533d', 'piezas');
       fila('Piezas que faltan', falt, '#e0a92c', 'piezas');
-      acc.push({txt: 'Ver piezas', sec: 'piezas'});
+      acc.push({txt: 'Ver kits y piezas', sec: 'piezas'});
     } else if(id==='control'){
       // Control (1-dic-2026): el inventario de vehículos
-      var espV = (d.inv.espera||[]).reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
       sub = 'Los vehículos de la bodega';
-      fila('En espera de armado', espV, '#3a6ea5', 'vehiculos');
+      fila('En la línea', (d.prod||[]).length, '#3a6ea5', 'vehiculos');
       acc.push({txt: 'Ver vehículos', sec: 'vehiculos'});
     } else if(id==='mostrador'){
       // Órdenes, no vehículos, como en la Lista de órdenes (5-dic-2026: arriba decía 6 y la lista 5); cada orden en su estado más urgente
