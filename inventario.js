@@ -443,7 +443,9 @@
       barraBodega();
       H.alIniciar.forEach(function(f){ try { f() } catch(e){} });
       // Las bodegas empiezan en el mapa en computadora; en pantallas chicas, en la línea de producción
-      ir(E.rol==='bodega' ? (H.mapaCabe && H.mapaCabe() ? 'mapa' : 'produccion') : 'contenedores');
+      // Quien solo consulta (Carlos, 8-dic-2026) también empieza en el mapa en computadora
+      var cabe = H.mapaCabe && H.mapaCabe();
+      ir(E.rol==='bodega' ? (cabe ? 'mapa' : 'produccion') : E.rol==='lectura' && cabe ? 'mapa' : 'contenedores');
     }).catch(function(err){ q('.inv-main', E.raiz).innerHTML = '<p class="inv-error">'+esc(mensaje(err))+'</p>' });
   }
   function cerrar(){

@@ -431,6 +431,36 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Círculo de la cuenta arriba a la derecha, con el nombre a la izquierda (8-dic-2026, igual que el Catálogo) */
+.cuenta-der{display:flex;align-items:center;gap:10px;margin-left:auto;flex:none}
+.avisos:not([hidden]) ~ .cuenta-der{margin-left:6px}
+.cuenta-nom{font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap}
+@media (max-width:520px){ .cuenta-nom{display:none} }
+/* Cuenta de Carlos: Filtros en panel y la vista (tarjetas / lista) al extremo derecho del mismo renglón */
+body.cuenta-carlos .toolbar{flex-wrap:nowrap}
+body.cuenta-carlos .modo{margin-left:auto}
+.fl{position:relative}
+.fl-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--control);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.fl-btn:hover{border-color:var(--text)}
+.fl-btn.on{border-color:var(--work)}
+.fl-btn b{min-width:20px;padding:0 6px;border-radius:10px;background:var(--work);color:#fff;font-size:12px;line-height:20px;text-align:center}
+.fl-btn i{font-style:normal;color:var(--muted);font-size:12px}
+.fl-panel{position:absolute;left:0;top:calc(100% + 6px);z-index:40;width:min(380px,calc(100vw - 32px));max-height:min(70vh,560px);overflow-y:auto;padding:6px;
+  border-radius:14px;background:var(--surface);border:1px solid var(--border);box-shadow:0 12px 32px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.06)}
+.fl-sec+.fl-sec{border-top:1px solid var(--border)}
+.fl-cab{width:100%;display:flex;align-items:center;gap:10px;padding:11px 10px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+@media (hover:hover){.fl-cab:hover{background:var(--raised)}}
+.fl-nom{flex:1 1 auto;font-weight:500}
+.fl-val{font-size:14px;color:var(--muted);max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-sec.on .fl-val{color:var(--work);font-weight:600}
+.fl-cab i{font-style:normal;color:var(--muted);font-size:12px;width:14px;text-align:center}
+.fl-ops{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 12px}
+.fl-op{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.fl-op span{color:var(--muted);font-size:12px}
+@media (hover:hover){.fl-op:hover{border-color:var(--muted)}}
+.fl-op[aria-pressed="true"]{background:var(--work-bg);border-color:var(--work);color:var(--work);font-weight:600}
+.fl-op:active{transform:scale(.97)}
 </style>
 </head>
 <body class="sin-sesion">
@@ -485,6 +515,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     <button type="button" id="campana" aria-expanded="false" aria-controls="avPop" title="Cambios de las últimas 2 horas" aria-label="Cambios de las últimas 2 horas"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5V8a4.5 4.5 0 0 1 9 0v4.5l1.2 1.5H3.3z"/><path d="M7.3 15.5a1.8 1.8 0 0 0 3.4 0"/></svg><span class="badge" id="nAv"></span></button>
     <div class="pop" id="avPop" hidden></div>
   </div>
+  <div class="cuenta-der" id="cuentaDer"><span class="cuenta-nom" id="cuentaNom"></span></div>
 </header>
 
 <div class="app">
@@ -535,7 +566,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="logica.js?v=20261112-bodega1"></script>
 <script src="inventario-logica.js?v=20261128-b2"></script>
-<script src="inventario.js?v=20261205-c"></script>
+<script src="inventario.js?v=20261208-a"></script>
 <script src="inventario-iconos.js?v=20261123-a"></script>
 <script src="inventario-contenedores.js?v=20261205-c"></script>
 <script src="inventario-revision.js?v=20261205-c"></script>
@@ -549,7 +580,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
 <script src="siluetas.js?v=20261202-a"></script>
 <script src="showrooms.js?v=20261130-l"></script>
 <script src="showrooms-whatsapp.js?v=20261130-c"></script>
-<script src="cuenta.js?v=20261130-d"></script>
+<script src="cuenta.js?v=20261208-a"></script>
 <script src="odoo-logica.js?v=20261130-a"></script>
 <script src="existencias.js?v=20261130-c"></script>
 <script>
@@ -680,6 +711,23 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
   };
   // Desplegable de bodega (12-nov-2026; antes eran 3 botones arriba a la derecha)
   function vendedorDe(u){ return (u.vendedor||'').trim() || 'Sin vendedor' }
+  // Panel de Filtros (cuenta de Carlos, 8-dic-2026, igual que el del Catálogo): un botón "Filtros" abre un panel con cada
+  // filtro en una fila con flecha; al abrir una se cierra la anterior y sus opciones salen en píldoras.
+  st.fAbierto = false; st.fSec = '';
+  function panelFiltros(fs){
+    var puestos = fs.filter(function(f){ return st[f.k] }).length;
+    var html = '<div class="fl"><button type="button" class="fl-btn'+(puestos?' on':'')+'" data-fl-btn aria-expanded="'+st.fAbierto+'">'+
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros'+
+      (puestos?' <b>'+puestos+'</b>':'')+'<i aria-hidden="true">'+(st.fAbierto?'▴':'▾')+'</i></button>';
+    if(st.fAbierto) html += '<div class="fl-panel">'+fs.map(function(f){
+      var ab = st.fSec===f.k, val = st[f.k], sel = f.ops.filter(function(o){ return o[0]===val })[0];
+      return '<div class="fl-sec'+(ab?' abierta':'')+(val?' on':'')+'"><button type="button" class="fl-cab" data-fl-sec="'+f.k+'" aria-expanded="'+ab+'">'+
+        '<span class="fl-nom">'+f.nom+'</span><span class="fl-val">'+esc(sel?sel[1]:(f.todas?'Todas':'Todos'))+'</span><i aria-hidden="true">'+(ab?'▴':'▾')+'</i></button>'+
+        (ab ? '<div class="fl-ops"><button type="button" class="fl-op" data-fl-k="'+f.k+'" data-fl-v="" aria-pressed="'+!val+'">'+(f.todas?'Todas':'Todos')+'</button>'+
+          f.ops.map(function(o){ return '<button type="button" class="fl-op" data-fl-k="'+f.k+'" data-fl-v="'+esc(o[0])+'" aria-pressed="'+(val===o[0])+'">'+esc(o[1])+(o[2]!==''?' <span>'+o[2]+'</span>':'')+'</button>' }).join('')+'</div>' : '')+'</div>';
+    }).join('')+'</div>';
+    return html+'</div>'+(puestos ? '<button class="clear" type="button" id="tipoClear">Quitar filtros</button>' : '');
+  }
   function selBodega(){
     return '<label class="filter'+(st.bodega?' on':'')+'"><span class="fnom">Bodega</span><select id="bodegaSel" aria-label="Bodega">' +
       '<option value="">Todas</option>' +
@@ -788,6 +836,13 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     l.filter(function(u){ return esTipo(u) && esDestino(u) }).forEach(function(u){ var d=vendedorDe(u); cuentaVendedor[d]=(cuentaVendedor[d]||0)+1 });
     var vendedores = Object.keys(cuentaVendedor).sort(function(a,b){ return a.localeCompare(b, 'es') });
     if(st.vendedor && !cuentaVendedor[st.vendedor]) st.vendedor='';
+    if(esCarlos() && l.length){
+      $('cats').innerHTML = panelFiltros([
+        {k:'tipo', nom:'Tipo', ops: porTipo.map(function(x){ return [x.t.id, x.t.nombre, x.n] })},
+        {k:'destino', nom:'Destino', ops: destinos.map(function(d){ return [d, d, cuentaDestino[d]] })},
+        {k:'bodega', nom:'Bodega', todas:true, ops: L.BODEGAS.map(function(b){ return [b.id, b.nombre, ''] })},
+        {k:'vendedor', nom:'Vendedor', ops: vendedores.map(function(d){ return [d, d, cuentaVendedor[d]] })}]);
+    } else
     $('cats').innerHTML = l.length ?
       '<label class="filter'+(st.tipo?' on':'')+'"><span class="fnom">Tipo</span><select id="tipoSel" aria-label="Tipo de vehículo">' +
         '<option value="">Todos</option>' +
@@ -1063,7 +1118,16 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     var s=$(id); if(s) s.focus();
   });
   $('cats').addEventListener('click', function(e){
-    if(e.target.id==='tipoClear'){ st.tipo=''; st.destino=''; st.bodega=''; st.vendedor=''; draw(); }
+    if(e.target.id==='tipoClear'){ st.tipo=''; st.destino=''; st.bodega=''; st.vendedor=''; draw(); return; }
+    if(e.target.closest('[data-fl-btn]')){ st.fAbierto=!st.fAbierto; st.fSec=''; drawView(); return; }
+    var sec = e.target.closest('[data-fl-sec]');
+    if(sec){ var k=sec.dataset.flSec; st.fSec = st.fSec===k ? '' : k; drawView(); return; }
+    var op = e.target.closest('[data-fl-k]');
+    if(op){ st[op.dataset.flK] = op.dataset.flV; st.fSec=''; if(op.dataset.flK==='bodega') draw(); else drawView(); }
+  });
+  // El panel de Filtros se cierra al picar fuera
+  document.addEventListener('click', function(e){
+    if(st.fAbierto && e.target.isConnected && !e.target.closest('#cats')){ st.fAbierto=false; st.fSec=''; drawView(); }
   });
   $('pasosf').addEventListener('click', function(e){
     var b = e.target.closest('button.paso'); if(!b) return;
@@ -1259,10 +1323,23 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
       if(correo==='admin@logistica.bma') sb.rpc('logistica_ver_como').then(function(x){ if(!x.error){ PERFILES = x.data || []; dibujarCuenta(); } });
     });
   }
+  /* Cuenta de Carlos (8-dic-2026, pedido del usuario): sin Rutas; la pestaña del inventario se llama Mapa y abre en el
+     mapa de la bodega (solo consulta); los filtros de Ventas van en un panel "Filtros". También en "Ver como" Carlos. */
+  function esCarlos(){ return (COMO ? COMO.usuario : USUARIO)==='carlos' }
+  function vistaCarlos(){
+    var c = esCarlos(), antes = document.body.classList.contains('cuenta-carlos');
+    document.body.classList.toggle('cuenta-carlos', c);
+    if(c!==antes && st.tab==='ventas' && typeof ALL!=='undefined' && ALL) drawView();
+    document.querySelector('#tabs .tab[data-t="rutas"]').hidden = c;
+    $('tabInv').textContent = c ? 'Mapa' : 'Inventario';
+    if(c && st.tab==='rutas') document.querySelector('#tabs .tab[data-t="ventas"]').click();
+  }
   function dibujarCuenta(){
     var ops = PERFILES.map(function(p){ return {texto: (COMO && COMO.usuario===p.usuario ? '✓ ' : '')+nombreCuenta(p.usuario), accion: function(){ verComo(p) }} });
     if(COMO) ops.push({texto: '↩ Volver a mi cuenta', accion: function(){ verComo(null) }});
-    Cuenta.poner(document.querySelector('header.bar .brand'), {nombre: nombreCuenta(USUARIO) || 'Cuenta', detalle: (USUARIO ? USUARIO+' · ' : '')+tipoCuenta((SESION_REAL||{}).rol),
+    $('cuentaNom').textContent = nombreCuenta(USUARIO) || '';
+    vistaCarlos();
+    Cuenta.poner($('cuentaDer'), {nombre: nombreCuenta(USUARIO) || 'Cuenta', detalle: (USUARIO ? USUARIO+' · ' : '')+tipoCuenta((SESION_REAL||{}).rol),
       salir: salir, opciones: ops, opcionesTitulo: ops.length ? 'Ver la app como' : '',
       // Pasar al Catálogo (8-dic-2026, pedido del usuario): solo la cuenta de Carlos; allá entra con su cuenta del catálogo.
       apps: USUARIO==='carlos' ? [{texto: 'Ir a Catálogo', url: 'https://grupobma.github.io/catalogo/'}] : []});
@@ -1305,6 +1382,7 @@ body.solo-lectura .ruta li[data-lugar],body.solo-lectura .ruta[data-lugar] heade
     verShowrooms(!!perm.ve_showrooms); $('tabEx').hidden = !perm.ve_existencias; $('tabInv').hidden = !perm.ve_inventario;
     document.body.classList.toggle('solo-lectura', (COMO ? COMO.rol : ROL) !== 'admin');
     window.VER_COMO = COMO ? COMO.usuario : null;
+    vistaCarlos();
     if(COMO){ $('conectar').hidden = true; $('cuentaG').innerHTML = ''; } else estadoGoogle();
     // Si la pestaña abierta no la tiene esa cuenta, a Ventas; si es Showrooms, se vuelve a dibujar (botón de WhatsApp)
     var t = st.tab;
