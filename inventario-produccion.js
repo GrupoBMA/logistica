@@ -110,7 +110,7 @@
     var corrigiendo = !!V.id, NOMBRES = {1: 'Orden', 2: 'Vehículos', 3: 'Destino', 4: 'Guardar'}, pasos = pasosDe();
     var html = '<header class="inv-cab"><h1>'+(corrigiendo ? 'Corregir orden '+esc(V.remisionOriginal) : V.alPlan ? 'Armar para '+(V.tipo==='existencia' ? 'existencia' : 'showroom') : 'Nueva orden')+'</h1>'+
       (corrigiendo ? '<p>Cambia lo que haga falta. Se te pedirá el motivo.</p>' : '')+'</header>'+
-      (corrigiendo || V.alPlan ? '' : avisoPrueba())+
+      // Sin leyendas en Nueva orden (9-dic-2026, pedido del usuario): sin "En prueba", sin "· opcional" ni textos de ayuda
       // Desde el Plan de armado no hay barra de pasos: se escoge el vehículo y se pasa directo a Guardar (pedido del usuario, 8-dic-2026)
       (V.alPlan ? '' : '<ol class="pasos">'+pasos.map(function(n, i){
         var cl = n < V.paso ? 'hecho' : (n===V.paso ? 'ahora' : '');
@@ -127,7 +127,7 @@
       html += '<div class="rc-campos vo-campos">';
       // Orden pedido por el usuario (30-nov-2026): fecha, remisión, vendedor. Sin sucursal desde el 8-dic-2026 (pedido del usuario)
       if(V.tipo==='cliente') html += '<label class="campo"><span>Fecha de compra</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>'+
-        '<label class="campo"><span>Remisión</span><input id="vRem" autocomplete="off" value="'+esc(V.remision)+'" placeholder="Por ejemplo 153"></label>'+
+        '<label class="campo"><span>Remisión</span><input id="vRem" autocomplete="off" value="'+esc(V.remision)+'"></label>'+
         '<label class="campo"><span>Vendedor</span><input id="vVend" autocomplete="off" value="'+esc(V.vendedor)+'"></label>';
       else if(V.tipo) html += '<label class="campo"><span>Fecha</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>';
       if(V.tipo && E.rol==='admin') html += campoElegir('bodega', 'Bodega', V.bodega ? H.nombreBodega(V.bodega) : '', 'Escoge la bodega');
@@ -146,13 +146,13 @@
           (V.conProduccion ? '' : '<span class="btns"><button type="button" class="btn" data-nv="cambiar" data-i="'+i+'">Cambiar</button>'+
           '<button type="button" class="btn" data-nv="quitar" data-i="'+i+'">Quitar</button></span>')+'</div>';
       }).join('')+'</div>'+
-        (V.vehiculos.length ? '' : '<div class="inv-vacio"><b>Todavía no agregas vehículos</b>Agrega cada modelo y color. Si son 2 blancos y 1 azul, son dos renglones.</div>')+
+        
         (V.conProduccion ? '' : '<div class="acciones" style="margin-top:16px"><button type="button" class="btn ancho" data-nv="agregar">+ Agregar vehículos</button></div>');
     } else if(V.paso===3){
-      html += '<div class="rc-campos vo-campos"><label class="campo ancho"><span>Destino</span><input id="vDest" autocomplete="off" value="'+esc(V.destino)+'" placeholder="Ciudad o lugar de entrega"></label>'+
+      html += '<div class="rc-campos vo-campos"><label class="campo ancho"><span>Destino</span><input id="vDest" autocomplete="off" value="'+esc(V.destino)+'"></label>'+
         // Código postal opcional: si no lo tienen a la mano queda pendiente (pedido del usuario, 26-nov-2026)
-        '<label class="campo"><span>Código postal <small style="color:var(--muted);font-weight:400">· opcional</small></span>'+
-        '<input id="vCP" autocomplete="off" inputmode="numeric" maxlength="5" value="'+esc(V.cp||'')+'" placeholder="Si no lo tienes, déjalo en blanco"></label>'+
+        '<label class="campo"><span>Código postal</span>'+
+        '<input id="vCP" autocomplete="off" inputmode="numeric" maxlength="5" value="'+esc(V.cp||'')+'"></label>'+
         campoElegir('tipo', 'Tipo de destino', V.tipo_destino, 'Escoge el tipo')+'</div>';
     } else {
       // Guardar: como una nota, más ordenada (pedido del usuario, 30-nov-2026; igual que Recibir contenedor)
@@ -299,8 +299,8 @@
         adits.forEach(function(x){
           html += despl(esc(x.car.nombre), 'adit', nomOpcion(x, f.adit[x.car.id]), 'data-car="'+x.car.id+'"', 'Ninguno');
         });
-        html += '<label class="campo ancho"><span>Nota <small style="color:var(--muted);font-weight:400">· opcional</small></span>'+
-          '<input id="vfNota" autocomplete="off" value="'+esc(f.nota)+'" placeholder="Algo especial que pidió el cliente"></label>';
+        html += '<label class="campo ancho"><span>Nota</span>'+
+          '<input id="vfNota" autocomplete="off" value="'+esc(f.nota)+'"></label>';
       }
     }
     return '<div class="vf"><h2 class="vf-tit">'+(f.i==null ? 'Agregar vehículo' : 'Cambiar vehículo')+'</h2>'+

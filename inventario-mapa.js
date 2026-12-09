@@ -323,8 +323,7 @@
   function abrirZona(id){
     var sec = ZONAS[id].sec;
     if(sec==='recibir' && !H.puedeEscribir()) sec = 'contenedores';
-    // Órdenes abre primero Nueva orden (pedido del usuario, 30-nov-2026)
-    if(sec==='ventas' && H.puedeEscribir()) sec = 'venta';
+    // Órdenes abre la Lista de órdenes (9-dic-2026, pedido del usuario; del 30-nov al 9-dic abría Nueva orden)
     H.ir(sec);
   }
 

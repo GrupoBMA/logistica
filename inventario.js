@@ -57,8 +57,8 @@
     {id: 'recibir',      grupo: 'Contenedores', nombre: 'Recibir contenedor',   sub: 'Registrar lo que llegó',           roles: ['admin','bodega']},
     {id: 'contenedores', grupo: 'Contenedores', nombre: 'Lista de contenedores', sub: 'Revisar y consultar',             roles: ['admin','bodega','lectura']},
     // "Ventas" pasó a "Órdenes": de cliente o de showroom (pedido del usuario, 26-nov-2026)
-    {id: 'venta',        grupo: 'Órdenes',      nombre: 'Nueva orden',          sub: 'De cliente o de showroom',         roles: ['admin','bodega']},
     {id: 'ventas',       grupo: 'Órdenes',      nombre: 'Lista de órdenes',     sub: 'Por armar, esperando piezas…',     roles: ['admin','bodega','lectura']},
+    {id: 'venta',        grupo: 'Órdenes',      nombre: 'Nueva orden',          sub: 'De cliente o de showroom',         roles: ['admin','bodega']},
     // Control (1-dic-2026, pedido del usuario): la computadora del mapa; el inventario de vehículos pasó aquí e Inventario solo maneja piezas
     {id: 'vehiculos',    grupo: 'Control',      nombre: 'Vehículos',            sub: 'Listos, en proceso, en espera…',   roles: ['admin','bodega','lectura']},
     // Kits de armado y Piezas van separados (8-dic-2026, pedido del usuario): en Piezas irán dañadas, faltantes y prestadas
