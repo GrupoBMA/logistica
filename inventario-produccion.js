@@ -689,7 +689,7 @@
     if(msg) H.avisar(msg);
     if(H.linea && q('.linea-caja', main())) H.linea.refrescar();
     else if(E.seccion==='produccion' && !q('.linea-caja', main())) H.ir('produccion');
-    else if(E.seccion==='vehiculos' && H.DIBUJAR.vehiculos) H.ir('vehiculos');
+    else if(H.esVh && H.esVh(E.seccion)) H.ir(E.seccion);
     if(id && fichaAbierta()) abrirFichaVeh(id);
   }
 

@@ -42,16 +42,25 @@
   var ICO_MAS = '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="15.5" cy="10" r="1.7"/></svg>';
   function sinAcentos(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() }
 
-  H.DIBUJAR.vehiculos = function(m){
+  // Ventas y Showroom (9-dic-2026, pedido del usuario: "como en el Drive"): las mismas filas, sin el menú de estaciones,
+  // en una sola lista de la venta más antigua a la más reciente. Ventas = órdenes de cliente; Showroom = showroom y existencia.
+  var PARA = {vehiculos: null, vh_ventas: 'ventas', vh_showroom: 'showroom'};
+  H.esVh = function(id){ return PARA.hasOwnProperty(id) };
+  H.DIBUJAR.vh_ventas = function(m){ dibujar(m, 'vh_ventas') };
+  H.DIBUJAR.vh_showroom = function(m){ dibujar(m, 'vh_showroom') };
+  H.DIBUJAR.vehiculos = function(m){ dibujar(m, 'vehiculos') };
+  function dibujar(m, sec){
     Promise.all([
       H.rpc('inv_produccion', {p_bodega: E.verBodega}),
       H.rpc('inv_ventas', {p_bodega: E.verBodega}),
       H.rpc('inv_inventario', {p_bodega: E.verBodega}),
       H.rpc('inv_taller', {p_bodega: E.verBodega})
     ]).then(function(r){
-      if(E.seccion!=='vehiculos') return;
+      if(E.seccion!==sec) return;
+      if(B.sec!==sec){ B.sec = sec; B.texto = ''; }
+      B.para = PARA[sec];
       B.prod = r[0]; B.ventas = r[1]; B.espera = r[2].espera || []; B.taller = r[3] || [];
-      m.innerHTML = '<div class="vh-pant"><nav class="vh-menu" aria-label="Estaciones"></nav><div class="vh-der">'+
+      m.innerHTML = '<div class="vh-pant'+(B.para ? ' plana' : '')+'"><nav class="vh-menu" aria-label="Estaciones"></nav><div class="vh-der">'+
         '<label class="vh-buscar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'+
         '<input type="search" placeholder="Buscar remisión, serie, modelo o color" aria-label="Buscar vehículo" autocomplete="off" value="'+esc(B.texto)+'"></label>'+
         '<div class="vh-lista"></div></div></div>';
@@ -76,7 +85,7 @@
       if(B.enfocar && B.texto){ inp.focus(); inp.select(); }
       B.enfocar = false;
     }).catch(function(err){ m.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
-  };
+  }
 
   // ---------------------------------------------------------------- Botón del paso y menú ⋯ de cada renglón
   function textoBoton(h){
@@ -111,7 +120,7 @@
   }
   // Al terminar: se vuelve a dibujar y se pinta el renglón; antes: "Guardando…"; si falla: el renglón regresa y lo dice
   function alTerminar(fila){
-    var f = function(id, msg){ B.recien = id; B.enfocar = true; H.prod.refrescarCuentas(); if(msg) H.avisar(msg); if(E.seccion==='vehiculos') H.DIBUJAR.vehiculos(B.m); };
+    var f = function(id, msg){ B.recien = id; B.enfocar = true; H.prod.refrescarCuentas(); if(msg) H.avisar(msg); if(E.seccion===B.sec) H.DIBUJAR[B.sec](B.m); };
     f.antes = function(){
       fila.classList.add('guardando'); fila.classList.remove('fallo');
       var ok = q('.vh-ok', fila); if(ok){ ok.disabled = true; ok.textContent = 'Guardando…'; }
@@ -149,6 +158,7 @@
       return [P.nombreVeh(x), x.serie, v && v.remision, v && v.sucursal, v && remDe(v), v && v.especial_que, v && v.vendedor, v && v.destino,
         !v || v.tipo==='showroom' ? 'showroom' : v.tipo==='existencia' ? 'existencia' : 'cliente', x.especial ? 'especial' : ''];
     };
+    if(B.para){ pintarPlana(m, coincide, textoVeh, t); return; }
     var grupos = [];
     // Por armar y Esperando piezas: vehículos de órdenes que todavía no entran a la línea
     var porArmar = B.ventas.filter(function(u){ return u.estado_venta==='por_armar' && coincide(textoVeh(u, u)) });
@@ -183,16 +193,38 @@
     lista.innerHTML = html || '<div class="inv-vacio"><b>'+(t ? 'No encontré ningún vehículo con “'+esc(B.texto.trim())+'”' : vista==='todos' ? 'Todavía no hay vehículos' : 'No hay vehículos aquí')+'</b></div>';
   }
 
+  // Una sola lista, como la hoja del Drive: de la venta más antigua a la más reciente
+  function pintarPlana(m, coincide, textoVeh, t){
+    var esDe = function(v){ return B.para==='ventas' ? esCliente(v) : !esCliente(v) };
+    var filas = [];
+    B.ventas.forEach(function(u){
+      if((u.estado_venta==='por_armar' || u.estado_venta==='esperando') && esDe(u) && coincide(textoVeh(u, u)))
+        filas.push({f: u.fecha, rem: H.prod.remSuc(u), parte: u.parte, html: filaOrden(u, u.estado_venta==='esperando')});
+    });
+    B.prod.forEach(function(h){
+      if(esDe(h.venta) && coincide(textoVeh(h, h.venta)))
+        filas.push({f: h.venta ? h.venta.fecha : h.etapa_desde, rem: h.venta ? H.prod.remSuc(h.venta) : '', parte: h.venta ? h.venta.parte : 0, html: filaVeh(h)});
+    });
+    filas.sort(function(a, b){ return String(a.f||'').localeCompare(String(b.f||'')) || a.rem.localeCompare(b.rem, 'es', {numeric: true}) || (a.parte||0) - (b.parte||0) });
+    q('.vh-lista', m).innerHTML = filas.map(function(x){ return x.html }).join('') ||
+      '<div class="inv-vacio"><b>'+(t ? 'No encontré ningún vehículo con “'+esc(B.texto.trim())+'”' : 'Todavía no hay vehículos')+'</b></div>';
+  }
+
   // Columnas del renglón: dibujo · para quién y qué es · pasos (y abajo su caja) · días
   function txt(x, v, etqs){
     var P = H.prod, cli = esCliente(v);
-    var titulo = x.serie ? 'Serie '+x.serie : cli ? remDe(v) : P.nombreVeh(x);
+    // En Ventas manda la remisión, como en el Drive; la serie va abajo
+    // En Showroom manda el vehículo (todos son de showroom: sin su etiqueta) y la serie va abajo
+    var porRem = B.para==='ventas' && cli, sr = B.para==='showroom';
+    var titulo = x.serie && !porRem && !sr ? 'Serie '+x.serie : cli ? remDe(v) : P.nombreVeh(x);
     var detalle = [];
-    if(x.serie && cli) detalle.push(remDe(v));
-    if(x.serie || cli) detalle.push(P.nombreVeh(x));
-    return '<span class="vh-txt"><b><span class="pt" style="background:'+(P.colorHex(x.color_id)||'#bbb')+'"></span>'+esc(titulo)+etqPara(v)+'</b>'+
-      (detalle.length ? '<small>'+esc(detalle.join(' · '))+'</small>' : '')+
-      (etqs ? '<span class="ln-etqs">'+etqs+'</span>' : '')+'</span>';
+    if(x.serie && cli && !porRem) detalle.push(remDe(v));
+    if((x.serie && !sr) || cli) detalle.push(P.nombreVeh(x));
+    if(x.serie && (porRem || sr)) detalle.push('Serie '+x.serie);
+    var etqP = sr && (!v || v.tipo==='showroom') ? '' : etqPara(v);
+    // Las etiquetas (Falta mecánica, Faltan piezas…) van junto al título para que el renglón no crezca
+    return '<span class="vh-txt"><b><span class="pt" style="background:'+(P.colorHex(x.color_id)||'#bbb')+'"></span>'+esc(titulo)+etqP+(etqs || '')+'</b>'+
+      (detalle.length ? '<small>'+esc(detalle.join(' · '))+'</small>' : '')+'</span>';
   }
 
   // Vehículo en la línea

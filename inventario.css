@@ -827,6 +827,29 @@ button.vh-f:active{transform:scale(.995)}
   .vh-f > .vh-caja{grid-column:2 / 4;grid-row:4}
   .vh-error{text-align:left}
 }
+/* Ventas y Showroom (9-dic-2026, pedido del usuario): sin menú de estaciones, una sola lista como el Drive */
+.vh-pant.plana{grid-template-columns:minmax(0,1fr)}
+.vh-pant.plana .vh-menu{display:none}
+/* Renglones bajitos (9-dic-2026, pedido del usuario): en una sola línea, con los pasos a la mitad del renglón y el botón más chico */
+.vh-lista{container-type:inline-size}
+.vh-ok{min-height:34px;padding:0 12px;font-size:14px;border-radius:10px}
+@container (min-width:900px){
+  .vh-f{grid-template-columns:44px minmax(0,1fr) auto minmax(0,1fr) 52px;padding:6px 14px;row-gap:6px;border-radius:14px}
+  .vh-f > :first-child{grid-row:1}
+  .vh-f > .vh-txt{grid-column:2;grid-row:1}
+  .vh-f > .vh-pasos{grid-column:3;grid-row:1;flex-wrap:nowrap}
+  .vh-f > .vh-acc{grid-column:4;grid-row:1}
+  .vh-f > .vh-dias{grid-column:5;grid-row:1}
+  .vh-f > .vh-caja{grid-column:2 / 6;grid-row:2;padding:4px 10px}
+  .vh-f .sil-c{width:44px}
+  .vh-f .ln-paso{height:32px;min-width:32px;border-radius:16px}
+  .vh-f .ln-paso svg{width:18px;height:18px}
+  .vh-f .ln-sep{width:6px}
+  .vh-txt b{font-size:15px}
+  .vh-txt small{font-size:13px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vh-pc{height:30px;width:32px}
+  .vh-caja{gap:6px}
+}
 @media (max-width:899px){ .vh-pant{grid-template-columns:minmax(0,1fr)} .vh-menu{position:static;flex-direction:row;overflow-x:auto} .vh-mi{flex:none} .vh-msep{display:none} }
 /* La caja de un especial: su propia fila de pasos que se junta con el vehículo en Montaje */
 .vh-caja{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:var(--raised)}

@@ -51,6 +51,7 @@
 
   // ---------------------------------------------------------------- Secciones del menú
   // Por módulos, en el orden que pidió el usuario (21-nov-2026): Contenedores, Ventas, Inventario; luego Producción y Administración
+  ICO.vh_ventas = ICO.ventas; ICO.vh_showroom = ICO.showrooms;
   var SECCIONES = [
     // Mapa de la bodega: inicio de las bodegas en computadora (pedido del usuario, 26-nov-2026; inventario-mapa.js)
     {id: 'mapa',         grupo: 'Inicio',       nombre: 'Mapa de la bodega',    sub: 'Todo de un vistazo',               roles: ['admin','bodega','lectura']},
@@ -61,6 +62,9 @@
     {id: 'venta',        grupo: 'Órdenes',      nombre: 'Nueva orden',          sub: 'De cliente o de showroom',         roles: ['admin','bodega']},
     // Control (1-dic-2026, pedido del usuario): la computadora del mapa; el inventario de vehículos pasó aquí e Inventario solo maneja piezas
     {id: 'vehiculos',    grupo: 'Control',      nombre: 'Vehículos',            sub: 'Listos, en proceso, en espera…',   roles: ['admin','bodega','lectura']},
+    // Ventas y Showroom (9-dic-2026, pedido del usuario): un vehículo por renglón, como en el Drive
+    {id: 'vh_ventas',    grupo: 'Control',      nombre: 'Ventas',               sub: 'Como la hoja del Drive',           roles: ['admin','bodega','lectura']},
+    {id: 'vh_showroom',  grupo: 'Control',      nombre: 'Showroom',             sub: 'Showroom y existencia',            roles: ['admin','bodega','lectura']},
     // Kits de armado y Piezas van separados (8-dic-2026, pedido del usuario): en Piezas irán dañadas, faltantes y prestadas
     {id: 'kits',         grupo: 'Inventario',   nombre: 'Kits de armado',       sub: 'Un kit por chasis, con todo el despiece', roles: ['admin','bodega','lectura']},
     {id: 'piezas',       grupo: 'Inventario',   nombre: 'Piezas',               sub: 'Dañadas y faltantes',              roles: ['admin','bodega','lectura']},
@@ -113,11 +117,12 @@
     // Dos pestañas en computadora (5-dic-2026, pedido del usuario): el Mapa de la bodega y Vehículos (todos y en qué paso van)
     var pest = '';
     if(H.mapaCabe && H.mapaCabe()){
-      var enVeh = E.seccion==='vehiculos';
-      pest = '<div class="inv-bar-pest" role="tablist">'+
-        // Vehículos primero: es con la que entran las bodegas (9-dic-2026)
-        '<button type="button" role="tab" data-bar-sec="vehiculos" aria-selected="'+enVeh+'">'+ICO.vehiculos+'Vehículos</button>'+
-        '<button type="button" role="tab" data-bar-sec="mapa" aria-selected="'+!enVeh+'">'+ICO.mapa+'Mapa</button></div>';
+      // Vehículos primero: es con la que entran las bodegas (9-dic-2026); luego Ventas y Showroom, como en el Drive
+      var tabs = [['vehiculos', ICO.vehiculos, 'Vehículos'], ['vh_ventas', ICO.ventas, 'Ventas'], ['vh_showroom', ICO.showrooms, 'Showroom']];
+      var enAlguna = tabs.some(function(b){ return E.seccion===b[0] });
+      pest = '<div class="inv-bar-pest" role="tablist">'+tabs.map(function(b){
+        return '<button type="button" role="tab" data-bar-sec="'+b[0]+'" aria-selected="'+(E.seccion===b[0])+'">'+b[1]+b[2]+'</button>';
+      }).join('')+'<button type="button" role="tab" data-bar-sec="mapa" aria-selected="'+!enAlguna+'">'+ICO.mapa+'Mapa</button></div>';
     }
     // El nombre de la bodega ya va junto al círculo de la cuenta (más grande y en negritas)
     x.innerHTML = pest;
