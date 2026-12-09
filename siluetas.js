@@ -193,7 +193,7 @@
   }
   // Dibujos nuevos de los motocarros (9-dic-2026, aprobados por el usuario): calcados de sus imágenes de ejemplo, en dos
   // capas de 400x250 en iconos/motocarros: "relleno" (lo blanco se pinta del color del vehículo) y "linea" (el contorno
-  // negro). Solo se usan con color; sin color (catálogo de Nueva orden, Showrooms) siguen los de siempre.
+  // negro). Desde el 9-dic-2026 en todas las apps (Logística y Administración).
   var NUEVOS = {motocarro: 'sin', motocarroDR: 'sinDR', motocarroHid: 'sinHid', motocarroHidDR: 'sinHidDR',
     motocarroCab: 'cab', motocarroCabDR: 'cabDR', motocarroCabHid: 'cabHid', motocarroCabHidDR: 'cabHidDR', motocarroCerrada: 'cer'};
   var DIR = (function(){
@@ -202,15 +202,18 @@
   })();
   // color (opcional, 8-dic-2026, pedido del usuario): el dibujo va del color del vehículo; 'gris' = no se sabe el color
   var n = 0;
+  // Sin color (no se sabe o no aplica) va en gris: todos los dibujos llevan contorno negro y fondo azul claro
+  // (9-dic-2026, pedido del usuario: "a los que no son motocarros el diseño se queda igual, solo la línea de contorno")
   function imagen(fig, clase, color){
     var est = '';
-    if(color){
+    color = color || 'gris';
+    {
       var l = color==='gris' ? .5 : luz(color);
       clase = (clase ? clase + ' ' : '') + (color==='gris' ? 'sin-color' : 'con-color' + (l > .8 ? ' claro' : l < .2 ? ' oscuro' : ''));
       // Un vehículo negro se pinta gris oscuro, para que se distingan los detalles y el contorno (9-dic-2026, pedido del usuario)
       if(color!=='gris') est = ' style="--c:' + (l < .2 ? '#4a4c50' : color) + '"';
     }
-    if(color && NUEVOS[fig]){
+    if(NUEVOS[fig]){
       n++;
       var f = DIR + NUEVOS[fig];
       return '<span class="sil-c ' + clase + '"' + est + '><svg class="sil nuevo" viewBox="0 0 64 40" aria-hidden="true">' +
@@ -220,7 +223,7 @@
     var c = SIL[fig] || SIL.caja;
     // Con color, contorno negro (8-dic-2026, pedido del usuario: "el grueso"): una máscara con lo que se ve del dibujo
     // (las partes tapadas con el fondo quedan fuera) y un filtro que la engorda en negro detrás
-    if(color){
+    {
       n++;
       c = '<defs><mask id="silm' + n + '" maskUnits="userSpaceOnUse" x="-4" y="-4" width="72" height="48"><g class="sil-mk">' + c + '</g></mask>' +
         '<filter id="silo' + n + '" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius=".8" result="d"/>' +
@@ -236,5 +239,9 @@
     }
     return '<span class="sil-c' + (clase ? ' ' + clase : '') + '"' + est + '><svg class="sil" viewBox="0 0 64 40" aria-hidden="true">' + c + '</svg></span>';
   }
-  window.Siluetas = {imagen: imagen, figura: figura, muestraColor: muestraColor};
+  // El dibujo sin color ni contorno, para la imagen de WhatsApp de Showrooms (se pinta en un canvas)
+  function plano(fig){ return SIL[fig] || SIL.caja }
+  // El primer color que dice un texto ("UTV 150 Azul"), o nada
+  function colorDe(texto){ return muestraColor(texto)[0] || null }
+  window.Siluetas = {imagen: imagen, figura: figura, muestraColor: muestraColor, plano: plano, colorDe: colorDe};
 })();

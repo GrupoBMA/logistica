@@ -89,7 +89,7 @@
     var figs = {};
     o.pedidos.forEach(function(p){ var f = figuraDe(p); if(f) figs[f] = true });
     return Promise.all(Object.keys(figs).map(function(f){
-      var m = /<svg[^>]*>([\s\S]*)<\/svg>/.exec(Siluetas.imagen(f));
+      var m = [0, Siluetas.plano(f)]; // sin color ni contorno: el canvas no carga las imágenes de los dibujos nuevos
       if(!m) return null;
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="256" height="160"><style>.h{fill:' + HUECO + '}</style>' +
         '<g fill="' + AZUL + '" color="' + AZUL + '">' + m[1].replace(/var\(--hueco\)/g, HUECO) + '</g></svg>';

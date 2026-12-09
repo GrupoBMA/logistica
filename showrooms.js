@@ -54,9 +54,20 @@
      en Odoo, lo que hay en las bodegas y si alcanza. Todas con la misma forma (pedido del usuario, 30-nov-2026: "que
      tenga más orden"): el número grande y qué es en pocas palabras, abajo el detalle, la etiqueta a la derecha y los
      colores, uno por fila. El nombre del producto de Odoo va una sola vez, abajo de lo que pidió. */
+  // Color del dibujo (9-dic-2026, pedido del usuario): si todo lo que se pidió es de un solo color, de ese color; si no, gris
+  function colorPedidos(l){
+    var cs = {};
+    l.forEach(function(p){
+      var pc = p.pide_colores || [];
+      if(pc.length) pc.forEach(function(x){ var c = Siluetas.colorDe(x.color); cs[c || '?'] = 1 });
+      else { var c = Siluetas.muestraColor(p.texto); cs[c.length === 1 ? c[0] : '?'] = 1 }
+    });
+    var k = Object.keys(cs);
+    return k.length === 1 && k[0] !== '?' ? k[0] : null;
+  }
   function renglon(p, conSuc){
     var nv = NIVEL[p.nivel], rollos = p.rollo ? 'rollos' : '';
-    var fig = window.Siluetas ? Siluetas.imagen(Siluetas.figura(p.texto + ' ' + (p.odoo || ''))) : '';
+    var fig = window.Siluetas ? Siluetas.imagen(Siluetas.figura(p.texto + ' ' + (p.odoo || '')), null, colorPedidos([p])) : '';
     // Si ya trae los colores aparte, el texto va sin el paréntesis de colores
     var texto = sinCantidad(p);
     if((p.pide_colores || []).length) texto = texto.replace(/\s*\([^()]*\)\s*$/, '');
@@ -211,7 +222,7 @@
   function nombreTipo(t){ return NOMBRE_TIPO[t] || (t.charAt(0) + t.slice(1).toLowerCase()) }
   function renglonGeneral(g){
     var b = g.base, rollos = b.rollo ? 'Rollos' : '';
-    var fig = window.Siluetas ? Siluetas.imagen(Siluetas.figura(g.pedidos.map(function(p){ return p.texto }).join(' ') + ' ' + (b.odoo || ''))) : '';
+    var fig = window.Siluetas ? Siluetas.imagen(Siluetas.figura(g.pedidos.map(function(p){ return p.texto }).join(' ') + ' ' + (b.odoo || '')), null, colorPedidos(g.pedidos)) : '';
     // Una fila por sucursal con su número, como los colores: "10 [AGS] Aguascalientes"
     // y abajo, en qué colores lo pidió (pedido del usuario, 30-nov-2026)
     var sucs = '<ul class="sr-colores sr-sucs">' + g.sucs.map(function(x){
