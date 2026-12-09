@@ -13,7 +13,7 @@
   function vistas(m, titulo, sub, lista, actual, clave){
     // lista: [{id, nombre, n, rojo, contenido}]
     var v = lista.filter(function(x){ return x.id===actual })[0] || lista[0];
-    m.innerHTML = '<header class="inv-cab"><h1>'+esc(titulo)+'</h1><p>'+esc(sub)+'</p></header>'+
+    m.innerHTML = '<header class="inv-cab dup"><h1>'+esc(titulo)+'</h1>'+(sub ? '<p>'+esc(sub)+'</p>' : '')+'</header>'+
       '<div class="inv-vistas"><nav class="vistas-menu" aria-label="Vistas">'+lista.map(function(x){
         return '<button type="button" class="vista'+(x.id===v.id ? ' on' : '')+'" data-vista="'+clave+':'+x.id+'"><span>'+esc(x.nombre)+'</span>'+
           '<b class="'+(x.rojo && x.n ? 'rojo' : '')+'">'+x.n+'</b></button>';
@@ -55,14 +55,16 @@
     H.rpc('inv_inventario', {p_bodega: E.verBodega}).then(function(inv){
       if(E.seccion!=='kits') return;
       var kits = inv.kits || [], dos = !E.verBodega && E.rol!=='bodega';
-      // Renglón (9-dic-2026, pedido del usuario: sobraba mucho espacio): la cantidad primero, el dibujo, el nombre completo
-      // ("MC 350 doble rodado") y a la derecha su código de Odoo.
-      m.innerHTML = '<header class="inv-cab"><h1>Kits de armado</h1></header>'+(kits.length ? '<div class="tarjetas">'+kits.map(function(x){
-        var det = esc(x.kit)+' · '+(x.color ? esc(x.color) : 'Color en el kit')+(dos ? ' · Bodega 1: '+x.bodega1+' · Bodega 2: '+x.bodega2 : '');
-        var cod = codigoOdoo(x.kit, x.color);
+      // Renglón (9-dic-2026, pedido del usuario: sobraba mucho espacio): la cantidad primero, separada con una línea como
+      // columna, el dibujo, "KIT MC 150 sin cabina rojo" y abajo su código de Odoo.
+      var total = kits.reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
+      H.totalKits = total; H.ponerCuentaPestana && H.ponerCuentaPestana('kits', total);
+      m.innerHTML = '<header class="inv-cab dup"><h1>Kits de armado <span class="kit-total">'+total+'</span></h1></header>'+(kits.length ? '<div class="tarjetas">'+kits.map(function(x){
+        var nombre = 'KIT '+nombreKit(x.kit)+(x.color ? ' '+String(x.color).toLowerCase() : '');
+        var det = [codigoOdoo(x.kit, x.color) || esc(x.kit)];
+        if(dos) det.push('Bodega 1: '+x.bodega1+' · Bodega 2: '+x.bodega2);
         return '<div class="tarjeta kit-fila"><span class="cant">'+x.cantidad+'</span>'+H.icoVehiculo({modelo_id: x.modelo_id, opciones: x.opciones||[], color_id: x.color_id})+
-          '<span class="txt"><b>'+H.prod.puntoColor(x.color_id)+esc(nombreKit(x.kit))+'</b><small>'+det+'</small></span>'+
-          (cod ? '<span class="kit-odoo"><small>Odoo</small>'+esc(cod)+'</span>' : '')+'</div>';
+          '<span class="txt"><b>'+esc(nombre)+'</b><small>'+esc(det.join(' · '))+'</small></span></div>';
       }).join('')+'</div>' : vacio('No hay kits de armado: entran al revisar un contenedor'));
     }).catch(function(err){ m.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   };

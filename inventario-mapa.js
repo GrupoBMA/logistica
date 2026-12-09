@@ -94,11 +94,19 @@
     // Plan de armado va solo, sin las pestañas de Línea y Herrería (pedido del usuario, 8-dic-2026)
     var hermanas = s && s.id!=='plan' ? todas.filter(function(x){ return x.grupo===s.grupo }) : [];
     q('.mp-pest', p.panel).innerHTML = hermanas.length > 1 ? hermanas.map(function(x){
-      var n = H.CUENTA[x.id];
+      var n = x.id==='kits' ? H.totalKits : H.CUENTA[x.id];
       return '<button type="button" role="tab" aria-selected="'+(x.id===id)+'" data-mp-sec="'+x.id+'">'+esc(x.nombre)+(n ? ' <i>'+n+'</i>' : '')+'</button>';
     }).join('') : '<b class="mp-tit">'+esc(s ? s.nombre : '')+'</b>';
     resumen(id);
   }
+
+  // El número de una pestaña cuando la pantalla termina de leer (Kits de armado: el total)
+  H.ponerCuentaPestana = function(id, n){
+    var p = partes(), b = p && q('.mp-pest [data-mp-sec="'+id+'"]', p.panel); if(!b) return;
+    var i = q('i', b); if(!n){ if(i) i.remove(); return; }
+    if(!i){ i = document.createElement('i'); b.appendChild(document.createTextNode(' ')); b.appendChild(i); }
+    i.textContent = n;
+  };
 
   // ---------------------------------------------------------------- Dibujo
   H.DIBUJAR.mapa = function(main){
@@ -116,6 +124,7 @@
     ]).then(function(r){
       if(E.seccion!=='mapa') return;
       M.datos = {cont: r[0].filter(function(c){ return c.estado==='recibido' }), inv: r[1], prod: r[2], ventas: r[3], plan: r[4], taller: r[5]};
+      H.totalKits = (r[1].kits||[]).reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
       dibujar(p.mapa);
     }).catch(function(err){ p.mapa.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   };
@@ -342,14 +351,8 @@
       if(escribe && n===1) acc.push({txt: 'Revisar contenedor '+d.cont[0].numero, revisar: d.cont[0].id});
       acc.push({txt: n > 1 && escribe ? 'Revisar contenedores ('+n+')' : 'Lista de contenedores', sec: 'contenedores', sec2: n > 1});
     } else if(id==='inventario'){
-      var kits = (d.inv.kits||[]).reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
-      // Piezas (no tipos de pieza), igual que en la pantalla Piezas (5-dic-2026: arriba decía 2 y la lista 4)
-      var mal = (d.inv.piezas||[]).reduce(function(s2, x){ return s2 + (+x.danadas||0) }, 0);
-      var falt = (d.inv.faltantes||[]).reduce(function(s2, x){ return s2 + (+x.contenedores||0) + (+x.vehiculos||0) }, 0);
+      // Sin casillas arriba (9-dic-2026, pedido del usuario): el total de kits va junto a su pestaña
       sub = 'Kits de armado y piezas de la bodega';
-      fila('Kits de armado', kits, '#26a889', 'kits');
-      fila('Piezas dañadas', mal, '#e5533d', 'piezas');
-      fila('Piezas que faltan', falt, '#e0a92c', 'piezas');
       acc.push({txt: 'Ver kits de armado', sec: 'kits'});
     } else if(id==='control'){
       // Control (1-dic-2026): el inventario de vehículos
