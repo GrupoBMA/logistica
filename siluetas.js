@@ -37,11 +37,12 @@
     return '<path fill-rule="evenodd" transform="translate(' + x + ' ' + y + ')" d="' + CALCOS[k] + '"/>';
   };
   // Plataforma levantada (hidráulico): se tapa la plataforma del calco, queda el chasis y la plataforma gira sobre su
-  // orilla de atrás, con la barra del hidráulico del chasis a la plataforma
+  // orilla de enfrente (junto a la cabina) y sube hacia la izquierda (pedido del usuario, 9-dic-2026; antes subía hacia
+  // la derecha), con la barra del hidráulico del chasis a la plataforma
   var PLAT_ARRIBA = '<rect class="h" x="3" y="19.4" width="30.1" height="6.2"/>' +
     '<rect x="3.5" y="24" width="29.8" height="1.8" rx=".6"/>' +
-    '<rect transform="rotate(-26 4 24.2)" x="4" y="18.6" width="29.5" height="5.6" rx=".7"/>' +
-    TRAZO('M24.5 23.6L17.4 19.6', 2.4) + TRAZO('M24.5 23.6L20.6 21.4', 3.4);
+    '<rect transform="rotate(26 30.5 24.2)" x="3.5" y="18.6" width="27" height="5.6" rx=".7"/>' +
+    TRAZO('M10 23.6L17.1 19.6', 2.4) + TRAZO('M10 23.6L13.9 21.4', 3.4);
   var SIL = {
     utv: CALCO('utv', 6, 4.05) + RUEDA(13.1, 7) + RUEDA(50.97, 7),
     atv: CALCO('atv', 4.5, 3.63) + RUEDA(13.64, 8.85) + RUEDA(50.44, 8.85),
