@@ -84,20 +84,21 @@
   /* Íconos de vehículo en la imagen (pedido del usuario, 30-nov-2026): las mismas siluetas de la app (siluetas.js),
      azules sobre su cuadrito azul claro. Se cargan al abrir la pregunta, para que al compartir ya estén listos. */
   var AZUL = '#1d5fbf', HUECO = '#e5edf8', ICO_W = 72, ICO_H = 45, ICO_ESP = 86;
-  function figuraDe(p){ return window.Siluetas ? Siluetas.figura(p.texto + ' ' + (p.odoo || '')) : '' }
+  // Dibujo de cada pedido: la versión del vehículo y su color, como en la app (9-dic-2026, pedido del usuario)
+  function figuraDe(p){ return window.Siluetas ? Siluetas.figuraDe(p.texto + ' ' + (p.odoo || '')) : '' }
+  function claveIco(p){ return figuraDe(p) + '|' + (Siluetas.colorPedidos([p]) || '') }
   function cargarIconos(o){
-    var figs = {};
-    o.pedidos.forEach(function(p){ var f = figuraDe(p); if(f) figs[f] = true });
-    return Promise.all(Object.keys(figs).map(function(f){
-      var m = [0, Siluetas.plano(f)]; // sin color ni contorno: el canvas no carga las imágenes de los dibujos nuevos
-      if(!m) return null;
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="256" height="160"><style>.h{fill:' + HUECO + '}</style>' +
-        '<g fill="' + AZUL + '" color="' + AZUL + '">' + m[1].replace(/var\(--hueco\)/g, HUECO) + '</g></svg>';
-      return new Promise(function(res){
-        var img = new Image();
-        img.onload = function(){ res([f, img]) }; img.onerror = function(){ res(null) };
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-      });
+    var ks = {};
+    o.pedidos.forEach(function(p){ if(figuraDe(p)) ks[claveIco(p)] = true });
+    return Promise.all(Object.keys(ks).map(function(k){
+      var x = k.split('|');
+      return Siluetas.svgSuelto(x[0], x[1] || null).then(function(svg){
+        return new Promise(function(res){
+          var img = new Image();
+          img.onload = function(){ res([k, img]) }; img.onerror = function(){ res(null) };
+          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        });
+      }, function(){ return null });
     })).then(function(l){ var r = {}; l.forEach(function(x){ if(x) r[x[0]] = x[1] }); return r });
   }
   function filas(o){
@@ -109,7 +110,7 @@
       suyos.forEach(function(p){
         var falta = p.existe && p.cantidad != null && +p.cantidad > (+p.bodega || 0);
         r.push({
-          fig: figuraDe(p),
+          fig: claveIco(p),
           izq: {n: p.cantidad == null ? '–' : num(p.cantidad), titulo: p.textoCorto + (p.rollo ? ' (rollos)' : ''), colores: p.pide_colores},
           der: p.existe
             ? {n: num(p.bodega), titulo: p.rollo ? 'rollos en bodega' : 'en bodega', sub: 'Bodega 1: ' + num(p.bodega1) + ' · Bodega 2: ' + num(p.bodega2),
