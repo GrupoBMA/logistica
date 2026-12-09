@@ -93,6 +93,10 @@ body.modo-bodega .inv{margin-top:0}
 .tarjeta .btns{display:flex;gap:8px;flex:none}
 .tarjeta.clic{cursor:pointer;text-align:left;width:100%}
 .kit-fila .cant{min-width:52px;text-align:right;padding-right:16px;align-self:stretch;display:flex;align-items:center;justify-content:flex-end;border-right:1px solid var(--border)}
+.kit-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inv-sub.kit-cc{margin-top:22px}
+.inv-sub.kit-cc:first-of-type{margin-top:4px}
+@media (max-width:700px){ .kit-cols{grid-template-columns:1fr} }
 .kit-total{color:var(--muted);font-weight:500;margin-left:6px;font-variant-numeric:tabular-nums}
 /* Encima del mapa el título ya lo dice la pestaña (9-dic-2026) */
 .inv.sobre-mapa .inv-cab.dup{display:none}

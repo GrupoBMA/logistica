@@ -59,13 +59,25 @@
       // columna, el dibujo, "KIT MC 150 sin cabina rojo" y abajo su código de Odoo.
       var total = kits.reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
       H.totalKits = total; H.ponerCuentaPestana && H.ponerCuentaPestana('kits', total);
-      m.innerHTML = '<header class="inv-cab dup"><h1>Kits de armado <span class="kit-total">'+total+'</span></h1></header>'+(kits.length ? '<div class="tarjetas">'+kits.map(function(x){
+      function fila(x){
         var nombre = 'KIT '+nombreKit(x.kit)+(x.color ? ' '+String(x.color).toLowerCase() : '');
         var det = [codigoOdoo(x.kit, x.color) || esc(x.kit)];
         if(dos) det.push('Bodega 1: '+x.bodega1+' · Bodega 2: '+x.bodega2);
         return '<div class="tarjeta kit-fila"><span class="cant">'+x.cantidad+'</span>'+H.icoVehiculo({modelo_id: x.modelo_id, opciones: x.opciones||[], color_id: x.color_id})+
           '<span class="txt"><b>'+esc(nombre)+'</b><small>'+esc(det.join(' · '))+'</small></span></div>';
-      }).join('')+'</div>' : vacio('No hay kits de armado: entran al revisar un contenedor'));
+      }
+      // Por cilindraje (9-dic-2026, pedido del usuario): un título por modelo (MC 150, MC 200…) con su total y sus kits en 2 columnas
+      var grupos = {}, orden = [];
+      kits.forEach(function(x){
+        var cc = +((/MC\s*(\d+)/.exec(x.kit)||[])[1]) || 0;
+        if(!grupos[cc]){ grupos[cc] = []; orden.push(cc); }
+        grupos[cc].push(x);
+      });
+      orden.sort(function(a, b){ return a - b });
+      m.innerHTML = '<header class="inv-cab dup"><h1>Kits de armado <span class="kit-total">'+total+'</span></h1></header>'+(kits.length ? orden.map(function(cc){
+        var g = grupos[cc], n = g.reduce(function(s, x){ return s + (+x.cantidad||0) }, 0);
+        return '<h2 class="inv-sub kit-cc">'+(cc ? 'MC '+cc : 'Otros')+' <span>· '+n+'</span></h2><div class="kit-cols">'+g.map(fila).join('')+'</div>';
+      }).join('') : vacio('No hay kits de armado: entran al revisar un contenedor'));
     }).catch(function(err){ m.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   };
 
