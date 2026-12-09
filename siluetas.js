@@ -191,6 +191,15 @@
     var n = parseInt(m[1], 16);
     return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   }
+  // Dibujos nuevos de los motocarros (9-dic-2026, aprobados por el usuario): calcados de sus imágenes de ejemplo, en dos
+  // capas de 400x250 en iconos/motocarros: "relleno" (lo blanco se pinta del color del vehículo) y "linea" (el contorno
+  // negro). Solo se usan con color; sin color (catálogo de Nueva orden, Showrooms) siguen los de siempre.
+  var NUEVOS = {motocarro: 'sin', motocarroDR: 'sinDR', motocarroHid: 'sinHid', motocarroHidDR: 'sinHidDR',
+    motocarroCab: 'cab', motocarroCabDR: 'cabDR', motocarroCabHid: 'cabHid', motocarroCabHidDR: 'cabHidDR', motocarroCerrada: 'cer'};
+  var DIR = (function(){
+    var s = document.currentScript && document.currentScript.src;
+    return (s ? s.replace(/[^\/]*$/, '') : '') + 'iconos/motocarros/';
+  })();
   // color (opcional, 8-dic-2026, pedido del usuario): el dibujo va del color del vehículo; 'gris' = no se sabe el color
   var n = 0;
   function imagen(fig, clase, color){
@@ -200,6 +209,13 @@
       clase = (clase ? clase + ' ' : '') + (color==='gris' ? 'sin-color' : 'con-color' + (l > .8 ? ' claro' : l < .2 ? ' oscuro' : ''));
       // Un vehículo negro se pinta gris oscuro, para que se distingan los detalles y el contorno (9-dic-2026, pedido del usuario)
       if(color!=='gris') est = ' style="--c:' + (l < .2 ? '#4a4c50' : color) + '"';
+    }
+    if(color && NUEVOS[fig]){
+      n++;
+      var f = DIR + NUEVOS[fig];
+      return '<span class="sil-c ' + clase + '"' + est + '><svg class="sil nuevo" viewBox="0 0 64 40" aria-hidden="true">' +
+        '<defs><mask id="silm' + n + '" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="40"><image href="' + f + '-relleno.png" width="64" height="40"/></mask></defs>' +
+        '<rect width="64" height="40" fill="currentColor" mask="url(#silm' + n + ')"/><image href="' + f + '-linea.png" width="64" height="40"/></svg></span>';
     }
     var c = SIL[fig] || SIL.caja;
     // Con color, contorno negro (8-dic-2026, pedido del usuario: "el grueso"): una máscara con lo que se ve del dibujo
