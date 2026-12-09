@@ -553,13 +553,23 @@
     });
     return orden;
   }
+  // Lista de órdenes (9-dic-2026, pedido del usuario): solo los vehículos de órdenes de venta (de cliente) que todavía no
+  // tienen ningún paso (Por armar o Esperando piezas). Si una orden ya tiene parte en la línea, sale solo con lo que falta.
+  // Las de showroom o existencia y lo que ya entró a la línea no salen (siguen en Vehículos y en la línea).
+  function sinEmpezar(u){ return (!u.tipo || u.tipo==='cliente') && ['por_armar', 'esperando'].indexOf(u.estado_venta) > -1 }
+  // {id de la orden: 'por_armar' | 'esperando'} (el más urgente de sus vehículos sin empezar)
+  H.ordenesSinEmpezar = function(lista){
+    var r = {};
+    (lista||[]).forEach(function(u){ if(sinEmpezar(u) && r[u.id]!=='por_armar') r[u.id] = u.estado_venta });
+    return r;
+  };
   var CACHE = {};
   H.DIBUJAR.ventas = function(m){
     H.rpc('inv_ventas', {p_bodega: E.verBodega}).then(function(lista){
       if(E.seccion!=='ventas') return;
-      var ventas = agruparVentas(lista);
+      var ventas = agruparVentas(lista.filter(sinEmpezar));
       var html = '<header class="inv-cab"><h1>Lista de órdenes</h1></header>'+avisoPrueba();
-      if(!ventas.length) html += '<div class="inv-vacio"><b>Todavía no hay órdenes</b>'+(H.puedeEscribir() ? 'Regístralas en "Nueva orden".' : '')+'</div>';
+      if(!ventas.length) html += '<div class="inv-vacio"><b>No hay órdenes por armar</b>'+(H.puedeEscribir() ? 'Regístralas en "Nueva orden".' : '')+'</div>';
       SECCIONES_VENTA.forEach(function(sec){
         var g = ventas.filter(function(v){ return sec.estados.indexOf(v.estado) > -1 }); if(!g.length) return;
         html += '<h2 class="inv-sub'+(sec.id==='atender' ? ' rojo' : '')+'">'+sec.nombre+' <span>· '+g.length+'</span></h2>'+(sec.sub ? '<p class="inv-sub-p">'+sec.sub+'</p>' : '')+

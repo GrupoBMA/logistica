@@ -361,19 +361,15 @@
       acc.push({txt: 'Ver vehículos', sec: 'vehiculos'});
     } else if(id==='mostrador'){
       // Órdenes, no vehículos, como en la Lista de órdenes (5-dic-2026: arriba decía 6 y la lista 5); cada orden en su estado más urgente
-      var c = {}, est = {}, rango = {faltantes: 1, no_paso: 2, por_armar: 3, esperando: 4, produccion: 5, lista: 6};
-      d.ventas.forEach(function(u){ var e = u.estado_venta; if(!est[u.id] || rango[e] < rango[est[u.id]]) est[u.id] = e; });
-      Object.keys(est).forEach(function(k){ var e = est[k]==='faltantes' || est[k]==='no_paso' ? 'atender' : est[k]; c[e] = (c[e]||0) + 1 });
-      if(c.atender) fila('Necesitan atención', c.atender, '#e5533d', 'ventas');
-      var porArmarV = d.ventas.filter(function(u){ return u.estado_venta==='por_armar' }).length;
+      // Desde el 9-dic-2026 (pedido del usuario) la Lista de órdenes solo tiene las ventas que no han entrado a producción,
+      // y ya no hay botón "Meter a producción" junto a las pestañas
+      var c = {}, est = H.ordenesSinEmpezar ? H.ordenesSinEmpezar(d.ventas) : {};
+      Object.keys(est).forEach(function(k){ c[est[k]] = (c[est[k]]||0) + 1 });
       sub = 'Órdenes';
-      fila('Por meter a producción', c.por_armar||0, '#e0793c', 'ventas');
+      fila('Por armar', c.por_armar||0, '#e0793c', 'ventas');
       fila('Esperando piezas', c.esperando||0, '#7a5cc4', 'ventas');
-      fila('En producción', c.produccion||0, '#4b63d6', 'ventas');
-      fila('Listos para enviar', c.lista||0, '#3f9f5d', 'ventas', true);
       if(escribe) acc.push({txt: 'Nueva orden', sec: 'venta'});
-      if(escribe && porArmarV) acc.push({txt: 'Meter a producción ('+porArmarV+')', entrar: true, sec2: true});
-      else acc.push({txt: 'Lista de órdenes', sec: 'ventas', sec2: true});
+      acc.push({txt: 'Lista de órdenes', sec: 'ventas', sec2: true});
     } else if(id==='taller'){
       var t = d.taller || [], k = {};
       t.forEach(function(x){ k[x.etapa] = (k[x.etapa]||0) + 1 });
