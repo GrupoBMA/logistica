@@ -33,13 +33,36 @@
   // Kits de armado (8-dic-2026, pedido del usuario): cada chasis es un kit con todo el despiece. Entran al revisar un
   // contenedor (y los que había en Odoo se cargaron una vez); al meter un vehículo a armado se rebaja uno.
   // Van en su propia pantalla, aparte de Piezas.
+  // Nombre completo de cada kit y su código en Odoo (Manufactura / Chasis). En Odoo el 150 y el de cabina cerrada
+  // llevan el color al final (-AZ, -BL, -RO); los demás no.
+  var KITS = {
+    'KIT MC150/CON':    ['MC 150 con cabina (plus)', 'CH-150/CON', true],
+    'KIT MC150/SIN':    ['MC 150 sin cabina', 'CH-150/SIN', true],
+    'KIT MC200/CON':    ['MC 200 con cabina', 'CH-200/CON'],
+    'KIT MC200/SIN':    ['MC 200 sin cabina', 'CH-200/SIN'],
+    'KIT MC300 DR/CON': ['MC 300 doble rodado con hidráulico', 'CH-DR300/CON'],
+    'KIT MC300 DR/SIN': ['MC 300 doble rodado sin hidráulico', 'CH-DR300/SIN'],
+    'KIT MC300 CC':     ['MC 300 cabina cerrada', 'CH-CC300', true],
+    'KIT MC350 DR':     ['MC 350 doble rodado', 'CH-DR350']
+  };
+  function nombreKit(k){ return (KITS[k] || [k])[0] }
+  function codigoOdoo(k, color){
+    var d = KITS[k]; if(!d) return '';
+    var suf = d[2] && color ? String(color).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().slice(0, 2) : '';
+    return d[1] + (suf ? '-'+suf : '');
+  }
   H.DIBUJAR.kits = function(m){
     H.rpc('inv_inventario', {p_bodega: E.verBodega}).then(function(inv){
       if(E.seccion!=='kits') return;
       var kits = inv.kits || [], dos = !E.verBodega && E.rol!=='bodega';
+      // Renglón (9-dic-2026, pedido del usuario: sobraba mucho espacio): la cantidad primero, el dibujo, el nombre completo
+      // ("MC 350 doble rodado") y a la derecha su código de Odoo.
       m.innerHTML = '<header class="inv-cab"><h1>Kits de armado</h1></header>'+(kits.length ? '<div class="tarjetas">'+kits.map(function(x){
-        var det = (x.color ? esc(x.color) : 'Color en el kit')+(dos ? ' · Bodega 1: '+x.bodega1+' · Bodega 2: '+x.bodega2 : '');
-        return '<div class="tarjeta">'+H.icoVehiculo({modelo_id: x.modelo_id, opciones: x.opciones||[], color_id: x.color_id})+'<span class="txt"><b>'+H.prod.puntoColor(x.color_id)+esc(x.kit)+'</b><small>'+det+'</small></span><span class="cant">'+x.cantidad+'</span></div>';
+        var det = esc(x.kit)+' · '+(x.color ? esc(x.color) : 'Color en el kit')+(dos ? ' · Bodega 1: '+x.bodega1+' · Bodega 2: '+x.bodega2 : '');
+        var cod = codigoOdoo(x.kit, x.color);
+        return '<div class="tarjeta kit-fila"><span class="cant">'+x.cantidad+'</span>'+H.icoVehiculo({modelo_id: x.modelo_id, opciones: x.opciones||[], color_id: x.color_id})+
+          '<span class="txt"><b>'+H.prod.puntoColor(x.color_id)+esc(nombreKit(x.kit))+'</b><small>'+det+'</small></span>'+
+          (cod ? '<span class="kit-odoo"><small>Odoo</small>'+esc(cod)+'</span>' : '')+'</div>';
       }).join('')+'</div>' : vacio('No hay kits de armado: entran al revisar un contenedor'));
     }).catch(function(err){ m.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   };
