@@ -7,6 +7,12 @@
    - Si es especial, abajo va la fila de su caja (Herrería, Forrado, Pintura, Para montar) que se une al vehículo en Montaje:
      lo que más preocupaba al usuario es que relacionen la caja que está en Herrería con su vehículo.
    - Picar una tarjeta abre la ficha del vehículo (con el botón de su paso) o la de la orden si todavía no entra a producción.
+   - Desde el 9-dic-2026 (pedido del usuario, después de llamar al consejo: que avanzar sea tan rápido como poner OK en el
+     Drive) cada renglón trae el botón de su paso ("✓ Terminar armado", "✓ Pasar a Revisión final"…), uno por uno, y un menú ⋯
+     con "Regresar a …" y "Ver ficha". Mientras guarda dice "Guardando…"; si falla, el renglón regresa y dice "No se guardó".
+     El buscador no se borra al avanzar (queda seleccionado para escribir la siguiente remisión) y el renglón que cambió se
+     pinta un momento. Los especiales llevan un subrenglón con lo especial y en qué va su caja; si la caja no está lista, el
+     botón dice "Espera su caja" y no deja avanzar. Las bodegas entran directo aquí.
    Reemplaza a la pantalla anterior de Vehículos (vistas Listos para venta, Showroom, En producción…). */
 (function(){
   var H = window.InventarioApp._h, E = H.E, esc = H.esc, q = H.q;
@@ -30,8 +36,10 @@
     if(v.tipo==='existencia') return '<span class="etq para-ex chica">Existencia</span>';
     return '';
   }
-  function remDe(v){ return (v.sucursal ? v.sucursal+'-' : '')+v.remision+(v.partes > 1 ? ' · '+v.parte+' de '+v.partes : '') }
+  // ZAP-153, o "153 · Juan" si no tiene sucursal (las del Drive; 9-dic-2026)
+  function remDe(v){ return H.prod.remSuc(v)+(v.partes > 1 ? ' · '+v.parte+' de '+v.partes : '') }
 
+  var ICO_MAS = '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="15.5" cy="10" r="1.7"/></svg>';
   function sinAcentos(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() }
 
   H.DIBUJAR.vehiculos = function(m){
@@ -47,7 +55,12 @@
         '<label class="vh-buscar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'+
         '<input type="search" placeholder="Buscar remisión, serie, modelo o color" aria-label="Buscar vehículo" autocomplete="off" value="'+esc(B.texto)+'"></label>'+
         '<div class="vh-lista"></div></div></div>';
+      B.m = m;
       var inp = q('.vh-buscar input', m);
+      var lista = q('.vh-lista', m);
+      lista.addEventListener('click', function(e){ alClicAccion(e) });
+      // Enter o espacio sobre un renglón abre su ficha (el renglón ya no es un botón porque lleva botones adentro)
+      lista.addEventListener('keydown', function(e){ if((e.key==='Enter' || e.key===' ') && e.target.classList.contains('vh-f')){ e.preventDefault(); e.target.click(); } });
       inp.addEventListener('input', function(){ B.texto = inp.value; pintar(m); });
       q('.vh-menu', m).addEventListener('click', function(e){
         var b = e.target.closest('[data-vh-g]'); if(!b) return;
@@ -57,8 +70,74 @@
         pintar(m); m.scrollIntoView({block: 'start'});
       });
       pintar(m);
+      // El renglón que acaba de cambiar se pinta un momento, y el buscador queda listo para la siguiente remisión
+      if(B.recien){ var f = q('.vh-f[data-ficha-veh="'+B.recien+'"]', m); if(f){ f.classList.add('recien'); f.scrollIntoView({block: 'nearest'}); } }
+      B.recien = null;
+      if(B.enfocar && B.texto){ inp.focus(); inp.select(); }
+      B.enfocar = false;
     }).catch(function(err){ m.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   };
+
+  // ---------------------------------------------------------------- Botón del paso y menú ⋯ de cada renglón
+  function textoBoton(h){
+    var P = H.prod, sig = P.siguiente(h);
+    if(h.faltantes) return '✓ Ya se pusieron las piezas';
+    if(h.etapa==='armado') return '✓ Terminar armado';
+    if(h.etapa==='revision') return 'Hacer la revisión';
+    if(h.etapa==='reparacion') return '✓ Ya quedó';
+    if(h.etapa==='montaje') return '✓ Ya se montó la caja';
+    if(h.etapa==='revision_final') return '✓ Pasa la revisión';
+    return sig ? '✓ Pasar a '+(sig.corto || sig.nombre) : '';
+  }
+  function menu(items){
+    return '<span class="tc-menu"><button type="button" class="tc-mas" data-tc-menu aria-haspopup="true" aria-expanded="false" aria-label="Más opciones">'+ICO_MAS+'</button>'+
+      '<span class="tc-pop" role="menu" hidden>'+items.join('')+'</span></span>';
+  }
+  function accVeh(h){
+    var P = H.prod, items = [], bot = '';
+    if(H.puedeEscribir()){
+      if(h.etapa==='montaje' && !h.faltantes && !P.tallerListo(h)) bot = '<button type="button" class="btn vh-ok" disabled title="Su caja todavía no está lista">Espera su caja</button>';
+      else { var t = textoBoton(h); if(t) bot = '<button type="button" class="btn prin vh-ok" data-vh-a="paso" data-id="'+h.id+'" data-txt="'+esc(t)+'">'+esc(t)+'</button>'; }
+      var ant = P.anterior(h);
+      items.push('<button type="button" role="menuitem" data-vh-a="regresar" data-id="'+h.id+'">↩ Regresar a '+esc(ant ? (ant.corto || ant.nombre) : 'Por armar')+'</button>');
+      if(h.etapa==='revision_final' && !h.faltantes) items.push('<button type="button" role="menuitem" data-vh-a="nopasa" data-id="'+h.id+'">No pasa la revisión</button>');
+    }
+    items.push('<button type="button" role="menuitem" data-vh-a="ficha" data-id="'+h.id+'">Ver ficha</button>');
+    return '<span class="vh-acc">'+bot+menu(items)+'</span>';
+  }
+  function accOrden(u, esperando){
+    var bot = !esperando && H.puedeEscribir() ? '<button type="button" class="btn prin vh-ok" data-vh-a="entrar" data-unidad="'+u.unidad_id+'" data-txt="✓ Pasar a Armado">✓ Pasar a Armado</button>' : '';
+    return '<span class="vh-acc">'+bot+menu(['<button type="button" role="menuitem" data-vh-a="orden" data-id="'+u.id+'">Ver orden</button>'])+'</span>';
+  }
+  // Al terminar: se vuelve a dibujar y se pinta el renglón; antes: "Guardando…"; si falla: el renglón regresa y lo dice
+  function alTerminar(fila){
+    var f = function(id, msg){ B.recien = id; B.enfocar = true; H.prod.refrescarCuentas(); if(msg) H.avisar(msg); if(E.seccion==='vehiculos') H.DIBUJAR.vehiculos(B.m); };
+    f.antes = function(){
+      fila.classList.add('guardando'); fila.classList.remove('fallo');
+      var ok = q('.vh-ok', fila); if(ok){ ok.disabled = true; ok.textContent = 'Guardando…'; }
+      var er = q('.vh-error', fila); if(er) er.remove();
+    };
+    f.fallo = function(err){
+      fila.classList.remove('guardando'); fila.classList.add('fallo');
+      var ok = q('.vh-ok', fila); if(ok){ ok.disabled = false; ok.textContent = ok.dataset.txt; }
+      var er = q('.vh-error', fila);
+      if(!er){ er = document.createElement('span'); er.className = 'vh-error'; er.setAttribute('role', 'alert'); q('.vh-acc', fila).appendChild(er); }
+      er.textContent = 'No se guardó, vuelve a intentar'; er.title = H.mensaje(err);
+    };
+    return f;
+  }
+  function alClicAccion(e){
+    var b = e.target.closest('[data-vh-a]'); if(!b) return;
+    var pop = b.closest('.tc-pop'); if(pop){ pop.hidden = true; pop.previousElementSibling.setAttribute('aria-expanded', 'false'); }
+    var a = b.dataset.vhA, P = H.prod, fila = b.closest('.vh-f');
+    if(a==='orden'){ P.abrirFichaVenta(+b.dataset.id); return; }
+    if(a==='entrar'){ P.entrar(+b.dataset.unidad, alTerminar(fila)); return; }
+    var h = (B.prod||[]).filter(function(x){ return x.id===+b.dataset.id })[0]; if(!h) return;
+    if(a==='ficha'){ P.abrirFichaVeh(h.id); return; }
+    if(a==='paso'){ P.pasoPrincipal(h, alTerminar(fila)); return; }
+    if(a==='nopasa'){ P.noPasa(h, alTerminar(fila)); return; }
+    if(a==='regresar'){ P.regresar(h, alTerminar(fila)); return; }
+  }
   try { B.vista = localStorage.getItem('logistica.vhVista') || 'todos' } catch(e){ B.vista = 'todos' }
 
   // Menú lateral con las estaciones en el orden de la línea y su conteo (pedido del usuario, 5-dic-2026: "todo se ve
@@ -111,10 +190,8 @@
     var detalle = [];
     if(x.serie && cli) detalle.push(remDe(v));
     if(x.serie || cli) detalle.push(P.nombreVeh(x));
-    var esp = v && v.especial_que ? v.especial_que : '';
     return '<span class="vh-txt"><b><span class="pt" style="background:'+(P.colorHex(x.color_id)||'#bbb')+'"></span>'+esc(titulo)+etqPara(v)+'</b>'+
       (detalle.length ? '<small>'+esc(detalle.join(' · '))+'</small>' : '')+
-      (esp ? '<small class="vh-esp">Especial: '+esc(esp)+'</small>' : '')+
       (etqs ? '<span class="ln-etqs">'+etqs+'</span>' : '')+'</span>';
   }
 
@@ -127,8 +204,9 @@
       var cl = k < i ? 'hecho' : k===i ? (atender ? 'ahora falta' : 'ahora') : '';
       return '<span class="ln-paso '+cl+(k===i ? ' con-nombre' : '')+'" title="'+esc(x.nombre)+'">'+H.icoEtapa(x.id, 22)+(k===i ? '<span>'+esc(x.corto || x.nombre)+'</span>' : '')+'</span>';
     }).join('<span class="ln-sep"></span>');
-    return '<button type="button" class="vh-f'+(atender ? ' atender' : '')+'" data-ficha-veh="'+h.id+'">'+H.icoVehiculo(h)+txt(h, h.venta, etqs)+
-      '<span class="vh-pasos">'+pasos+'</span><span class="vh-dias">'+esc(P.dias(h.etapa_desde))+'</span>'+(h.especial ? filaCaja(h.taller, h.etapa) : '')+'</button>';
+    return '<div role="button" tabindex="0" class="vh-f'+(atender ? ' atender' : '')+'" data-ficha-veh="'+h.id+'">'+H.icoVehiculo(h)+txt(h, h.venta, etqs)+
+      '<span class="vh-pasos">'+pasos+'</span>'+accVeh(h)+'<span class="vh-dias">'+esc(P.dias(h.etapa_desde))+'</span>'+
+      (h.especial ? filaCaja(h.taller, h.etapa, h.venta && h.venta.especial_que) : '')+'</div>';
   }
 
   // Vehículo de una orden que todavía no entra a la línea
@@ -139,16 +217,18 @@
     }).join('<span class="ln-sep"></span>');
     var etqs = esperando ? '<span class="etq pend chica">Esperando piezas</span>' : '';
     // La caja de un especial se empieza a hacer desde que se guarda la orden
-    return '<button type="button" class="vh-f" data-ficha-venta="'+u.id+'">'+H.icoVehiculo(u)+txt(u, u, etqs)+
-      '<span class="vh-pasos">'+pasos+'</span><span class="vh-dias">'+esc(P.dias(u.fecha))+'</span>'+(u.especial ? filaCaja(cajaDe(u.unidad_id), null) : '')+'</button>';
+    return '<div role="button" tabindex="0" class="vh-f" data-ficha-venta="'+u.id+'">'+H.icoVehiculo(u)+txt(u, u, etqs)+
+      '<span class="vh-pasos">'+pasos+'</span>'+accOrden(u, esperando)+'<span class="vh-dias">'+esc(P.dias(u.fecha))+'</span>'+
+      (u.especial ? filaCaja(cajaDe(u.unidad_id), null, u.especial_que) : '')+'</div>';
   }
   function cajaDe(unidad){
     var t = B.taller.filter(function(x){ return x.unidad_id===unidad })[0];
     return t ? t.etapa : null;
   }
 
-  // Fila de la caja: sus pasos en el taller y la flecha que dice dónde se junta con el vehículo
-  function filaCaja(etapaCaja, etapaVeh){
+  // Subrenglón de un especial (9-dic-2026, pedido del usuario): qué lleva de especial, los pasos de su caja en el taller
+  // y dónde se junta con el vehículo
+  function filaCaja(etapaCaja, etapaVeh, que){
     var orden = PASOS_CAJA.map(function(p){ return p[0] }), i = etapaCaja==='montado' ? orden.length : orden.indexOf(etapaCaja);
     var pasos = PASOS_CAJA.map(function(p, k){
       var cl = i < 0 ? '' : k < i ? 'hecho' : k===i ? 'ahora' : '';
@@ -158,7 +238,8 @@
       : i < 0 ? 'Todavía no entra a Herrería'
       : etapaCaja==='listo' ? (etapaVeh==='montaje' ? 'Lista: ya la puede montar' : 'Lista, espera al vehículo en Montaje')
       : 'Va en '+PASOS_CAJA[i][2]+(etapaVeh==='montaje' ? ' · el vehículo ya la espera' : '');
-    return '<span class="vh-caja'+(etapaVeh==='montaje' && etapaCaja!=='listo' && etapaCaja!=='montado' ? ' espera' : '')+'"><span class="vh-caja-nom">Su caja</span>'+
+    return '<span class="vh-caja'+(etapaVeh==='montaje' && etapaCaja!=='listo' && etapaCaja!=='montado' ? ' espera' : '')+'"><span class="vh-caja-nom">Especial</span>'+
+      (que ? '<span class="vh-caja-que">'+esc(que)+'</span>' : '')+
       '<span class="vh-pasos">'+pasos+'</span><span class="vh-caja-donde">→ '+esc(donde)+'</span></span>';
   }
 

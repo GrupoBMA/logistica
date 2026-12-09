@@ -115,8 +115,9 @@
     if(H.mapaCabe && H.mapaCabe()){
       var enVeh = E.seccion==='vehiculos';
       pest = '<div class="inv-bar-pest" role="tablist">'+
-        '<button type="button" role="tab" data-bar-sec="mapa" aria-selected="'+!enVeh+'">'+ICO.mapa+'Mapa</button>'+
-        '<button type="button" role="tab" data-bar-sec="vehiculos" aria-selected="'+enVeh+'">'+ICO.vehiculos+'Vehículos</button></div>';
+        // Vehículos primero: es con la que entran las bodegas (9-dic-2026)
+        '<button type="button" role="tab" data-bar-sec="vehiculos" aria-selected="'+enVeh+'">'+ICO.vehiculos+'Vehículos</button>'+
+        '<button type="button" role="tab" data-bar-sec="mapa" aria-selected="'+!enVeh+'">'+ICO.mapa+'Mapa</button></div>';
     }
     // El nombre de la bodega ya va junto al círculo de la cuenta (más grande y en negritas)
     x.innerHTML = pest;
@@ -463,7 +464,8 @@
       // Las bodegas empiezan en el mapa en computadora; en pantallas chicas, en la línea de producción
       // Quien solo consulta (Carlos, 8-dic-2026) también empieza en el mapa en computadora
       var cabe = H.mapaCabe && H.mapaCabe();
-      ir(E.rol==='bodega' || window.SOLO_MAPA ? (cabe ? 'mapa' : 'produccion') : E.rol==='lectura' && cabe ? 'mapa' : 'contenedores');
+      // Desde el 9-dic-2026 las bodegas entran directo a Vehículos (pedido del usuario): ahí se avanza cada vehículo con un clic
+      ir(E.rol==='bodega' ? 'vehiculos' : window.SOLO_MAPA ? (cabe ? 'mapa' : 'produccion') : E.rol==='lectura' && cabe ? 'mapa' : 'contenedores');
     }).catch(function(err){ q('.inv-main', E.raiz).innerHTML = '<p class="inv-error">'+esc(mensaje(err))+'</p>' });
   }
   function cerrar(){

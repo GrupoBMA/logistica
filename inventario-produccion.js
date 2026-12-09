@@ -61,7 +61,8 @@
   // Sucursales de venta (las mismas claves de Administración); la remisión se escribe "ZAP-153"
   var SUCURSALES = [['ZAP','Zapopan'],['GDL','Guadalajara'],['AGS','Aguascalientes'],['MLM','Morelia'],['TEP','Tepic'],['NAU','Naucalpan'],
     ['TIJ','Tijuana'],['PUE','Puebla'],['QRO','Querétaro'],['MAZ','Mazatlán'],['LPZ','La Paz']];
-  function remSuc(v){ return (v.sucursal ? v.sucursal+'-' : '')+v.remision }
+  // Sin sucursal (las que vienen del Drive), la remisión lleva el vendedor: "153 · Juan" (9-dic-2026, pedido del usuario)
+  function remSuc(v){ return v.sucursal ? v.sucursal+'-'+v.remision : v.remision+(v.vendedor ? ' · '+v.vendedor : '') }
   // Showroom y Existencia no muestran su folio interno (SR-3): se nombran por el vehículo con una etiqueta (pedido del usuario, 5-dic-2026)
   function esCliente(v){ return !!v && v.tipo!=='showroom' && v.tipo!=='existencia' }
   function ordenDe(v){ return v.tipo==='showroom' ? 'Showroom' : v.tipo==='existencia' ? 'Existencia' : 'Remisión '+remSuc(v) }
@@ -125,9 +126,12 @@
         // Existencia: solo cuando la orden se arma desde el Plan de armado (5-dic-2026)
         (V.alPlan ? '<button type="button" class="pild'+(V.tipo==='existencia' ? ' sel' : '')+'" aria-pressed="'+(V.tipo==='existencia')+'" data-nv="tipo-orden" data-val="existencia">Existencia</button>' : '')+'</div></div>';
       html += '<div class="rc-campos vo-campos">';
-      // Orden pedido por el usuario (30-nov-2026): fecha, remisión, vendedor. Sin sucursal desde el 8-dic-2026 (pedido del usuario)
+      // Orden pedido por el usuario (30-nov-2026): fecha, remisión / sucursal, vendedor. La sucursal se quitó el 8-dic y volvió
+      // el 9-dic-2026 (pedido del usuario): las remisiones se repiten y con la sucursal se distinguen (ZAP-153)
+      var sucE = SUCURSALES.filter(function(x){ return x[0]===V.sucursal })[0];
       if(V.tipo==='cliente') html += '<label class="campo"><span>Fecha de compra</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>'+
         '<label class="campo"><span>Remisión</span><input id="vRem" autocomplete="off" value="'+esc(V.remision)+'"></label>'+
+        campoElegir('sucursal', 'Sucursal de venta', sucE ? sucE[0]+' · '+sucE[1] : '', 'Escoge la sucursal')+
         '<label class="campo"><span>Vendedor</span><input id="vVend" autocomplete="off" value="'+esc(V.vendedor)+'"></label>';
       else if(V.tipo) html += '<label class="campo"><span>Fecha</span><input id="vFecha" type="date" value="'+esc(V.fecha)+'"></label>';
       if(V.tipo && E.rol==='admin') html += campoElegir('bodega', 'Bodega', V.bodega ? H.nombreBodega(V.bodega) : '', 'Escoge la bodega');
@@ -162,6 +166,7 @@
         (V.alPlan ? '<p class="nota-obs" style="margin:0 0 10px">Al guardarla se agrega al plan del '+esc(H.fechaLarga(V.alPlan))+'.</p>' : '')+
         '<div class="nota-datos">'+
           dato(sr ? 'Fecha' : 'Fecha de compra', esc(H.fechaLarga(V.fecha)))+
+          (sr ? '' : dato('Sucursal', esc((SUCURSALES.filter(function(x){ return x[0]===V.sucursal })[0] || [0, V.sucursal||''])[1])))+
           (sr ? '' : dato('Vendedor', esc(V.vendedor)))+
           (E.rol==='admin' ? dato('Bodega', esc(H.nombreBodega(V.bodega))) : '')+
           dato('Total', n+' '+(n===1 ? 'vehículo' : 'vehículos'))+
@@ -454,7 +459,7 @@
     motivo.then(function(mot){
       if(V.id && mot==null) return;
       var b = q('[data-nv="guardar"]', m); if(b){ b.disabled = true; b.textContent = 'Guardando…'; }
-      var p = {id: V.id, tipo: V.tipo, bodega: V.bodega, remision: V.remision, fecha: V.fecha, vendedor: V.vendedor, destino: V.destino, tipo_destino: V.tipo_destino, cp: V.cp || null};
+      var p = {id: V.id, tipo: V.tipo, sucursal: V.tipo==='cliente' ? V.sucursal || null : null, bodega: V.bodega, remision: V.remision, fecha: V.fecha, vendedor: V.vendedor, destino: V.destino, tipo_destino: V.tipo_destino, cp: V.cp || null};
       if(!V.conProduccion) p.vehiculos = V.vehiculos;
       H.rpc('inv_venta_guardar', {p: p, p_motivo: mot}).then(function(r){
         var id = r.id, rem = V.tipo==='showroom' ? 'de showroom' : V.tipo==='existencia' ? 'para existencia' : 'de la remisión '+(r.remision || V.remision), eraCorreccion = !!V.id;
@@ -502,6 +507,11 @@
     var a = b.dataset.nv; V.error = ''; leerVenta(m); leerForm(m);
     if(a==='vf'){ clicForm(b, m); return; }
     if(a==='tipo-orden'){ V.tipo = b.dataset.val; dibujarVenta(m); return; }
+    if(a==='sucursal'){
+      H.abrirLista({titulo: 'Sucursal de venta', grupos: [{opciones: SUCURSALES.map(function(x){ return {valor: x[0], nombre: x[1], detalle: x[0]} })}], elegido: V.sucursal})
+        .then(function(v){ if(v) V.sucursal = v; dibujarVenta(m); });
+      return;
+    }
     if(a==='bodega'){
       H.abrirLista({titulo: 'Bodega', grupos: [{opciones: H.BODEGAS}], elegido: V.bodega}).then(function(v){ if(v) V.bodega = v; dibujarVenta(m); });
     } else if(a==='agregar'){
@@ -518,6 +528,7 @@
         if(!V.tipo) V.error = 'Escoge para quién es la orden';
         else if(E.rol==='admin' && !V.bodega) V.error = 'Escoge la bodega';
         else if(V.tipo==='cliente' && !V.remision) V.error = 'Escribe la remisión';
+        else if(V.tipo==='cliente' && !V.id && !V.sucursal) V.error = 'Escoge la sucursal de venta';
         else if(!V.fecha) V.error = V.tipo==='cliente' ? 'Escribe la fecha de compra' : 'Escribe la fecha';
         else if(V.tipo==='cliente' && !V.vendedor) V.error = 'Escribe el vendedor';
         else V.paso = 2;
@@ -695,9 +706,10 @@
     });
     paso.then(function(id){
       if(id==null) return;
+      empieza(despues);
       return H.rpc('inv_produccion_entrar', {p: {unidad_id: id}}).then(function(r){
         refrescarCuentas();
-        H.avisar('Entró a producción, en Armado. Sus piezas se descontaron del inventario.');
+        H.avisar('Entró a producción, en Armado.');
         // Entra aunque no alcancen las piezas (llegan con el vehículo), pero se avisa cuáles faltan en el inventario
         var fal = r.faltan_en_inventario || [];
         if(fal.length) aviso('Faltan piezas en el inventario', 'Entró a producción, pero en el inventario no alcanzaron: '+
@@ -706,18 +718,23 @@
         if(despues) despues(r.id);
         else if(E.seccion==='ventas' && CACHE.venta) abrirFichaVenta(CACHE.venta.id);
       });
-    }).catch(function(err){ aviso('No se pudo', H.mensaje(err)); });
+    }).catch(function(err){ falla(despues, err); });
   }
 
   // ---------------------------------------------------------------- Acciones sobre un vehículo (las usan la ficha, la línea y la lista)
   // h: el vehículo (con etapa, especial, modelo_id…). alTerminar(id, mensaje)
+  // alTerminar puede traer .antes() (empieza a guardar) y .fallo(err) (no se guardó): así el renglón de Vehículos dice
+  // "Guardando…" y, si falla, "No se guardó" (9-dic-2026)
+  function empieza(f){ if(f && f.antes) f.antes() }
+  function falla(f, err, titulo){ if(f && f.fallo) f.fallo(err); else aviso(titulo || 'No se pudo', H.mensaje(err)) }
   function avanzar(h, p, alTerminar){
     var sig = siguiente(h);
+    empieza(alTerminar);
     return H.rpc('inv_vehiculo_avanzar', {p_id: h.id, p: p || {}}).then(function(r){
       var quien = (p && p.serie) ? 'Serie '+p.serie : idVeh(h);
       var msg = r.faltantes ? quien+' se quedó en Revisión: le faltan piezas.' : r.etapa==='reparacion' && h.etapa==='revision' ? quien+' no pasó la revisión: pasó a Reparación.' : r.no_paso ? quien+' no pasó la revisión final.' : quien+' pasó a '+etapa(r.etapa).nombre+'.';
       (alTerminar || trasCambio)(h.id, msg);
-    }).catch(function(err){ aviso('No se pudo', H.mensaje(err)); });
+    }).catch(function(err){ falla(alTerminar, err); });
   }
   function regresar(h, alTerminar){
     var ant = anterior(h), destino = ant ? ant.nombre : 'En espera de armado';
@@ -725,16 +742,18 @@
         : (ant && (ant.id==='revision' || ant.id==='armado') ? 'Lo que se anotó en la revisión se borra, para volver a revisarlo.' : 'Por si se pasó por error.'),
       si: 'Sí, regresar', no: 'Cancelar'}).then(function(ok){
       if(!ok) return;
+      empieza(alTerminar);
       H.rpc('inv_vehiculo_regresar', {p_id: h.id}).then(function(r){
         if(r.borrado){ cerrarFicha(); (alTerminar || trasCambio)(null, idVeh(h)+' regresó a En espera de armado.'); }
         else (alTerminar || trasCambio)(h.id, idVeh(h)+' regresó a '+destino+'.');
-      }).catch(function(err){ aviso('No se pudo', H.mensaje(err)); });
+      }).catch(function(err){ falla(alTerminar, err); });
     });
   }
   function faltantesListos(h, alTerminar){
+    empieza(alTerminar);
     H.rpc('inv_vehiculo_faltantes_listos', {p_id: h.id}).then(function(r){
       (alTerminar || trasCambio)(h.id, idVeh(h)+': ya se pusieron las piezas. Pasó a '+etapa(r.etapa).nombre+'.');
-    }).catch(function(err){ aviso('No se pudo', H.mensaje(err)); });
+    }).catch(function(err){ falla(alTerminar, err); });
   }
   function noPasa(h, alTerminar){
     H.pedirTexto({titulo: '¿Por qué no pasa?', ayuda: 'Se queda marcado en revisión final hasta que se corrija', etiqueta: 'Qué hay que corregir', largo: true,
@@ -920,6 +939,8 @@
   // ================================================================ Clics generales
   function alClicGeneral(e){
     if(!E.raiz || !E.raiz.contains(e.target)) return;
+    // Los botones de cada renglón de Vehículos (OK y menú ⋯) los atiende Vehículos, no abren la ficha
+    if(e.target.closest('.vh-acc')) return;
     var m = main(), b;
     if(E.seccion==='venta' && V && m.contains(e.target) && e.target.closest('[data-nv]')){ alClicVenta(e, m); return; }
     if((b = e.target.closest('[data-venta-cp]'))){
@@ -974,5 +995,5 @@
   H.prod = {tallerListo: tallerListo, ETAPAS: ETAPAS, etapa: etapa, ruta: ruta, rutaDe: rutaDe, indice: indice, siguiente: siguiente, anterior: anterior, nombreVeh: nombreVeh, colorHex: colorHex,
     puntoColor: puntoColor, dias: dias, paraDe: paraDe, aviso: aviso, entrar: entrar, avanzar: avanzar, regresar: regresar, revision1: revision1,
     faltantesListos: faltantesListos, noPasa: noPasa, pasoPrincipal: pasoPrincipal, textoPaso: textoPaso,
-    abrirFichaVeh: abrirFichaVeh, refrescarCuentas: refrescarCuentas, ESTADOS: ESTADOS, remisionDe: remisionDe, ordenDe: ordenDe, idVeh: idVeh, esCliente: esCliente, ordenParaPlan: ordenParaPlan, etqPara: etqPara};
+    abrirFichaVeh: abrirFichaVeh, abrirFichaVenta: abrirFichaVenta, refrescarCuentas: refrescarCuentas, ESTADOS: ESTADOS, remisionDe: remisionDe, ordenDe: ordenDe, idVeh: idVeh, esCliente: esCliente, remSuc: remSuc, ordenParaPlan: ordenParaPlan, etqPara: etqPara};
 })();
