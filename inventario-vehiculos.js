@@ -216,15 +216,26 @@
     // En Ventas manda la remisión, como en el Drive; la serie va abajo
     // En Showroom manda el vehículo (todos son de showroom: sin su etiqueta) y la serie va abajo
     var porRem = B.para==='ventas' && cli, sr = B.para==='showroom';
-    var titulo = x.serie && !porRem && !sr ? 'Serie '+x.serie : cli ? remDe(v) : P.nombreVeh(x);
+    // En Ventas la remisión va en su propia columna, a la izquierda del dibujo (colRem): aquí solo el vehículo
+    var titulo = porRem ? P.nombreVeh(x) : x.serie && !sr ? 'Serie '+x.serie : cli ? remDe(v) : P.nombreVeh(x);
     var detalle = [];
     if(x.serie && cli && !porRem) detalle.push(remDe(v));
-    if((x.serie && !sr) || cli) detalle.push(P.nombreVeh(x));
+    if(((x.serie && !sr) || cli) && !porRem) detalle.push(P.nombreVeh(x));
     if(x.serie && (porRem || sr)) detalle.push('Serie '+x.serie);
     var etqP = sr && (!v || v.tipo==='showroom') ? '' : etqPara(v);
     // Las etiquetas (Falta mecánica, Faltan piezas…) van junto al título para que el renglón no crezca
     return '<span class="vh-txt"><b><span class="pt" style="background:'+(P.colorHex(x.color_id)||'#bbb')+'"></span>'+esc(titulo)+etqP+(etqs || '')+'</b>'+
       (detalle.length ? '<small>'+esc(detalle.join(' · '))+'</small>' : '')+'</span>';
+  }
+
+  // Columna de la remisión en Ventas (9-dic-2026, pedido del usuario): a la izquierda del dibujo, separada con una línea.
+  // Arriba ZAP-153 (o 153 si no tiene sucursal) y abajo el vendedor sin sucursal y la parte (1 de 3)
+  function colRem(v){
+    if(B.para!=='ventas' || !esCliente(v)) return '';
+    var abajo = [];
+    if(!v.sucursal && v.vendedor) abajo.push(v.vendedor);
+    if(v.partes > 1) abajo.push(v.parte+' de '+v.partes);
+    return '<span class="vh-rem"><b>'+esc(v.sucursal ? v.sucursal+'-'+v.remision : v.remision)+'</b>'+(abajo.length ? '<small>'+esc(abajo.join(' · '))+'</small>' : '')+'</span>';
   }
 
   // Vehículo en la línea
@@ -236,7 +247,8 @@
       var cl = k < i ? 'hecho' : k===i ? (atender ? 'ahora falta' : 'ahora') : '';
       return '<span class="ln-paso '+cl+(k===i ? ' con-nombre' : '')+'" title="'+esc(x.nombre)+'">'+H.icoEtapa(x.id, 22)+(k===i ? '<span>'+esc(x.corto || x.nombre)+'</span>' : '')+'</span>';
     }).join('<span class="ln-sep"></span>');
-    return '<div role="button" tabindex="0" class="vh-f'+(atender ? ' atender' : '')+'" data-ficha-veh="'+h.id+'">'+H.icoVehiculo(h)+txt(h, h.venta, etqs)+
+    var rem = colRem(h.venta);
+    return '<div role="button" tabindex="0" class="vh-f'+(atender ? ' atender' : '')+(rem ? ' con-rem' : '')+'" data-ficha-veh="'+h.id+'">'+rem+H.icoVehiculo(h)+txt(h, h.venta, etqs)+
       '<span class="vh-pasos">'+pasos+'</span>'+accVeh(h)+'<span class="vh-dias">'+esc(P.dias(h.etapa_desde))+'</span>'+
       (h.especial ? filaCaja(h.taller, h.etapa, h.venta && h.venta.especial_que) : '')+'</div>';
   }
@@ -249,7 +261,8 @@
     }).join('<span class="ln-sep"></span>');
     var etqs = esperando ? '<span class="etq pend chica">Esperando piezas</span>' : '';
     // La caja de un especial se empieza a hacer desde que se guarda la orden
-    return '<div role="button" tabindex="0" class="vh-f" data-ficha-venta="'+u.id+'">'+H.icoVehiculo(u)+txt(u, u, etqs)+
+    var rem = colRem(u);
+    return '<div role="button" tabindex="0" class="vh-f'+(rem ? ' con-rem' : '')+'" data-ficha-venta="'+u.id+'">'+rem+H.icoVehiculo(u)+txt(u, u, etqs)+
       '<span class="vh-pasos">'+pasos+'</span>'+accOrden(u, esperando)+'<span class="vh-dias">'+esc(P.dias(u.fecha))+'</span>'+
       (u.especial ? filaCaja(cajaDe(u.unidad_id), null, u.especial_que) : '')+'</div>';
   }

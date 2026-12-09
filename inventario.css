@@ -865,3 +865,34 @@ button.vh-f:active{transform:scale(.995)}
 /* Para quién es: etiqueta en lugar del folio interno (Showroom, Existencia) */
 .etq.para-sr{background:var(--lock-bg);color:var(--lock)}
 .etq.para-ex{background:var(--pz-apr-bg);color:var(--pz-apr)}
+
+/* Columna de la remisión en Ventas (9-dic-2026, pedido del usuario): a la izquierda del dibujo, separada con una línea */
+.vh-rem{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;padding-right:14px;border-right:1px solid var(--border);align-self:stretch}
+.vh-rem b{font-size:16px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vh-rem small{color:var(--muted);font-size:12px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-f.con-rem{grid-template-columns:96px 60px minmax(0,1fr) auto 64px}
+.vh-f.con-rem > .vh-rem{grid-column:1;grid-row:1 / span 2}
+.vh-f.con-rem > .vh-rem + *{grid-column:2;grid-row:1 / span 2;align-self:start}
+.vh-f.con-rem > .vh-txt{grid-column:3}
+.vh-f.con-rem > .vh-acc{grid-column:4}
+.vh-f.con-rem > .vh-dias{grid-column:5}
+.vh-f.con-rem > .vh-pasos{grid-column:3 / 6}
+.vh-f.con-rem > .vh-caja{grid-column:3 / 6}
+@media (max-width:700px){
+  .vh-f.con-rem{grid-template-columns:72px 48px minmax(0,1fr) 56px}
+  .vh-f.con-rem > .vh-rem{grid-row:1 / span 3}
+  .vh-f.con-rem > .vh-dias{grid-column:4}
+  .vh-f.con-rem > .vh-acc{grid-column:3 / 5;grid-row:3}
+  .vh-f.con-rem > .vh-pasos{grid-column:3 / 5}
+  .vh-f.con-rem > .vh-caja{grid-column:3 / 5;grid-row:4}
+}
+@container (min-width:900px){
+  .vh-f.con-rem{grid-template-columns:92px 44px minmax(0,1fr) auto minmax(0,1fr) 52px}
+  .vh-f.con-rem > .vh-rem{grid-row:1 / span 2}
+  .vh-f.con-rem > .vh-rem + *{grid-row:1}
+  .vh-f.con-rem > .vh-txt{grid-column:3;grid-row:1}
+  .vh-f.con-rem > .vh-pasos{grid-column:4;grid-row:1}
+  .vh-f.con-rem > .vh-acc{grid-column:5;grid-row:1}
+  .vh-f.con-rem > .vh-dias{grid-column:6;grid-row:1}
+  .vh-f.con-rem > .vh-caja{grid-column:3 / 7;grid-row:2}
+}
