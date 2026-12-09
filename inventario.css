@@ -570,7 +570,7 @@ svg.linea{display:block;width:100%;height:auto}
 /* Dibujo del color del vehículo; gris si no se sabe el color (8-dic-2026). El fondo es el mismo gris para todos
    (pedido del usuario): solo el dibujo cambia de color; el gris alcanza para que se vean el blanco y el negro */
 .sil-c.con-color,.sil-c.sin-color{--hueco:color-mix(in srgb,#7d7f7a 52%,var(--surface));color:var(--c)}
-.sil-c.sin-color{color:#6f716d}
+.sil-c.sin-color{color:#a3a5a1}
 .sil-mk{color:#fff;fill:#fff;--hueco:#000}
 @media (prefers-color-scheme: dark){
   .sil-c.con-color,.sil-c.sin-color{--hueco:color-mix(in srgb,#9a9ca1 56%,var(--surface))}

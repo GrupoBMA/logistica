@@ -258,8 +258,8 @@
     var cab = noms.some(function(x){ return /cabina/i.test(x.car) && !/^sin/i.test(x.op) });
     var cerrada = noms.some(function(x){ return /cabina/i.test(x.car) && /cerrada/i.test(x.op) });
     var hid = noms.some(function(x){ return /hidr/i.test(x.car) && /^s/i.test(x.op) });
-    // El MC 300 que no es de cabina cerrada es doble rodado: llantas de atrás más grandes (8-dic-2026)
-    var dr = mod && /^MC 300$/i.test(mod.nombre) ? 'DR' : '';
+    // Doble rodado, llantas de atrás más grandes: el MC 300 que no es de cabina cerrada (8-dic-2026) y el MC 350 (9-dic-2026)
+    var dr = mod && /^MC 3[05]0$/i.test(mod.nombre) ? 'DR' : '';
     return cerrada ? 'motocarroCerrada' : 'motocarro'+(cab ? 'Cab' : '')+(hid ? 'Hid' : '')+dr;
   }
   // El dibujo de un vehículo (orden, renglón o vehículo en producción): los motocarros con el de su versión

@@ -3,10 +3,11 @@
    También: qué figura le toca a un texto y la muestra de color de un nombre de color (de odoo-logica.js). */
 (function(){
   var r2 = function (n) { return Math.round(n * 100) / 100; };
-  var RUEDA = function (x, r) {
+  // aro: el caucho va relleno de negro (llanta de atrás del doble rodado, 9-dic-2026)
+  var RUEDA = function (x, r, aro) {
     var y = 37 - r;
     return '<circle class="h" cx="' + x + '" cy="' + y + '" r="' + r2(r + 1.4) + '"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '"/>' +
-      '<circle class="h" cx="' + x + '" cy="' + y + '" r="' + r2(r * 0.64) + '"/><circle cx="' + x + '" cy="' + y + '" r="' + r2(r * 0.5) + '"/>';
+      '<circle class="h' + (aro ? ' aro' : '') + '" cx="' + x + '" cy="' + y + '" r="' + r2(r * 0.64) + '"/><circle cx="' + x + '" cy="' + y + '" r="' + r2(r * 0.5) + '"/>';
   };
   // Rueda de aro (bici, silla)
   var ARO = function (x, y, r, g) {
@@ -160,7 +161,7 @@
   };
   // Doble rodado (8-dic-2026, pedido del usuario): las llantas de atrás más grandes, para que se entienda que es doble rodado
   ['motocarro', 'motocarroCab', 'motocarroHid', 'motocarroCabHid'].forEach(function(k){
-    SIL[k + 'DR'] = SIL[k].replace(RUEDA(19.84, 4.6), RUEDA(18.6, 6.6));
+    SIL[k + 'DR'] = SIL[k].replace(RUEDA(19.84, 4.6), RUEDA(19.84, 4.6, true));
   });
   function sinAcentos(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() }
   var FIGURAS = [
@@ -197,7 +198,8 @@
     if(color){
       var l = color==='gris' ? .5 : luz(color);
       clase = (clase ? clase + ' ' : '') + (color==='gris' ? 'sin-color' : 'con-color' + (l > .8 ? ' claro' : l < .2 ? ' oscuro' : ''));
-      if(color!=='gris') est = ' style="--c:' + color + '"';
+      // Un vehículo negro se pinta gris oscuro, para que se distingan los detalles y el contorno (9-dic-2026, pedido del usuario)
+      if(color!=='gris') est = ' style="--c:' + (l < .2 ? '#4a4c50' : color) + '"';
     }
     var c = SIL[fig] || SIL.caja;
     // Con color, contorno negro (8-dic-2026, pedido del usuario: "el grueso"): una máscara con lo que se ve del dibujo
@@ -207,7 +209,14 @@
       c = '<defs><mask id="silm' + n + '" maskUnits="userSpaceOnUse" x="-4" y="-4" width="72" height="48"><g class="sil-mk">' + c + '</g></mask>' +
         '<filter id="silo' + n + '" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius=".8" result="d"/>' +
         '<feFlood flood-color="#000"/><feComposite in2="d" operator="in" result="l"/><feMerge><feMergeNode in="l"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
-        '<g filter="url(#silo' + n + ')"><rect x="-4" y="-4" width="72" height="48" fill="currentColor" mask="url(#silm' + n + ')"/></g>';
+        '<g filter="url(#silo' + n + ')"><rect x="-4" y="-4" width="72" height="48" fill="currentColor" mask="url(#silm' + n + ')"/></g>' +
+        // Doble rodado: el caucho de la llanta de atrás, relleno de negro (9-dic-2026, pedido del usuario)
+        (SIL[fig] || SIL.caja).replace(/<circle class="h aro" cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"\/>|<[^>]*>/g, function(t, x, y, r){
+          if(!x) return '';
+          // Todo el caucho en negro (de la orilla de la llanta al centro) y el centro del color del vehículo
+          var t = r / 0.64, c = r * 0.5 / 0.64, e = t - c;
+          return '<circle cx="' + x + '" cy="' + y + '" r="' + r2(c + e / 2) + '" fill="none" stroke="#000" stroke-width="' + r2(e) + '"/>';
+        });
     }
     return '<span class="sil-c' + (clase ? ' ' + clase : '') + '"' + est + '><svg class="sil" viewBox="0 0 64 40" aria-hidden="true">' + c + '</svg></span>';
   }
