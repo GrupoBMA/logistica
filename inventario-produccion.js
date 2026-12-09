@@ -633,7 +633,7 @@
             '<button type="button" class="btn" data-esperando="'+u.unidad_id+'" data-val="1">Esperando piezas</button>';
           else if(u.estado_venta==='esperando' && H.puedeEscribir()) acc = '<button type="button" class="btn prin" data-esperando="'+u.unidad_id+'" data-val="0">✓ Ya llegaron las piezas</button>';
           else if(u.vehiculo) acc = '<button type="button" class="btn" data-ficha-veh="'+u.vehiculo.id+'">Ver vehículo</button>';
-          return '<div class="tarjeta"><span class="cant">'+u.parte+'</span><span class="txt"><b>'+puntoColor(u.color_id)+esc(nombreVeh(u))+'</b><small>'+
+          return '<div class="tarjeta"><span class="cant">'+u.parte+'</span>'+H.icoVehiculo(u)+'<span class="txt"><b>'+puntoColor(u.color_id)+esc(nombreVeh(u))+'</b><small>'+
             (u.especial ? 'Especial: '+esc(u.especial_que) : 'Normal')+(u.vehiculo && u.vehiculo.serie ? ' · Serie '+esc(u.vehiculo.serie) : '')+'</small>'+
             (u.faltante ? '<small class="falta-txt">Falta: '+esc(u.faltante)+'</small>' : '')+
             (u.vehiculo && u.vehiculo.mecanica_pendiente ? '<small class="falta-txt">Pendiente de mecánica y activación</small>' : '')+
@@ -886,7 +886,8 @@
       if(v && !sr) kv.push(['Vendedor', esc(v.vendedor)], ['Destino', esc(v.destino)+(v.tipo_destino ? ' · '+esc(v.tipo_destino) : '')], ['Fecha de venta', esc(H.fechaLarga(v.fecha))+' · hace '+esc(dias(v.fecha))]);
       if(v && v.sucursal) kv.unshift(['Sucursal de venta', esc(v.sucursal)]);
       kv.push(['Bodega', esc(H.nombreBodega(h.bodega))], ['Entró a producción', esc(H.fechaLarga(String(h.creado).slice(0, 10)))]);
-      var html = '<div class="state"><span class="etq '+est[0]+'">'+esc(est[1])+'</span><span><small>'+esc(est[2])+'</small></span></div>'+
+      // El dibujo del vehículo en grande (9-dic-2026, pedido del usuario)
+      var html = '<div class="ficha-dib">'+H.icoVehiculo(h)+'</div><div class="state"><span class="etq '+est[0]+'">'+esc(est[1])+'</span><span><small>'+esc(est[2])+'</small></span></div>'+
         '<ol class="recorrido chico">'+r.map(function(x, i){
           var cl = i < iAhora || h.etapa==='listo' ? 'hecho' : i===iAhora ? (h.faltantes || h.no_paso ? 'ahora falta' : 'ahora') : '';
           return '<li class="'+cl+'"><span class="nn">'+(cl==='hecho' ? '✓' : i+1)+'</span><span>'+esc(x.nombre)+'</span></li>';
@@ -992,7 +993,7 @@
     }).catch(function(){});
   }
   H.alIniciar.push(refrescarCuentas);
-  H.prod = {tallerListo: tallerListo, ETAPAS: ETAPAS, etapa: etapa, ruta: ruta, rutaDe: rutaDe, indice: indice, siguiente: siguiente, anterior: anterior, nombreVeh: nombreVeh, colorHex: colorHex,
+  H.prod = {SUCURSALES: SUCURSALES, tallerListo: tallerListo, ETAPAS: ETAPAS, etapa: etapa, ruta: ruta, rutaDe: rutaDe, indice: indice, siguiente: siguiente, anterior: anterior, nombreVeh: nombreVeh, colorHex: colorHex,
     puntoColor: puntoColor, dias: dias, paraDe: paraDe, aviso: aviso, entrar: entrar, avanzar: avanzar, regresar: regresar, revision1: revision1,
     faltantesListos: faltantesListos, noPasa: noPasa, pasoPrincipal: pasoPrincipal, textoPaso: textoPaso,
     abrirFichaVeh: abrirFichaVeh, abrirFichaVenta: abrirFichaVenta, refrescarCuentas: refrescarCuentas, ESTADOS: ESTADOS, remisionDe: remisionDe, ordenDe: ordenDe, idVeh: idVeh, esCliente: esCliente, remSuc: remSuc, ordenParaPlan: ordenParaPlan, etqPara: etqPara};

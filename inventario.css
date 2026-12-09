@@ -833,7 +833,7 @@ button.vh-f:active{transform:scale(.995)}
 /* Renglones bajitos (9-dic-2026, pedido del usuario): en una sola línea, con los pasos a la mitad del renglón y el botón más chico */
 .vh-lista{container-type:inline-size}
 .vh-ok{min-height:34px;padding:0 12px;font-size:14px;border-radius:10px}
-@container (min-width:900px){
+@container (min-width:1100px){
   .vh-f{grid-template-columns:44px minmax(0,1fr) auto minmax(0,1fr) 52px;padding:6px 14px;row-gap:6px;border-radius:14px}
   .vh-f > :first-child{grid-row:1}
   .vh-f > .vh-txt{grid-column:2;grid-row:1}
@@ -886,7 +886,7 @@ button.vh-f:active{transform:scale(.995)}
   .vh-f.con-rem > .vh-pasos{grid-column:3 / 5}
   .vh-f.con-rem > .vh-caja{grid-column:3 / 5;grid-row:4}
 }
-@container (min-width:900px){
+@container (min-width:1100px){
   .vh-f.con-rem{grid-template-columns:92px 44px minmax(0,1fr) auto minmax(0,1fr) 52px}
   .vh-f.con-rem > .vh-rem{grid-row:1 / span 2}
   .vh-f.con-rem > .vh-rem + *{grid-row:1}
@@ -899,3 +899,24 @@ button.vh-f:active{transform:scale(.995)}
 
 /* Lista con su barra deslizante en computadora (9-dic-2026): el alto lo pone ajustar() de inventario-vehiculos.js */
 .vh-lista.desliza{overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-gutter:stable}
+
+/* 9-dic-2026 (pedido del usuario): remisión más grande con la sucursal abajo; el dibujo del alto de la tarjeta; el punto
+   del color junto al nombre; la tarjeta del especial angosta; los pasos empiezan en el mismo lugar en todas las tarjetas */
+.vh-rem b{font-size:19px;line-height:22px}
+.vh-rem i{font-style:normal;font-size:13px;font-weight:700;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-nom{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%;flex:0 1 auto}
+.vh-nom-t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-f > .vh-caja{justify-self:start;max-width:100%}
+.vh-f .ln-paso.mec{background:var(--warn-bg);color:var(--warn)}
+.ficha-dib{display:flex;justify-content:center;margin:0 0 14px}
+.ficha-dib .sil-c{width:100%;max-width:300px}
+.tarjeta > .sil-c{width:72px;flex:none}
+@container (min-width:1100px){
+  .vh-f{grid-template-columns:76px minmax(0,1fr) 400px 230px 52px;column-gap:12px}
+  .vh-f.con-rem{grid-template-columns:96px 76px minmax(0,1fr) 400px 230px 52px}
+  .vh-f > .sil-c{width:100%;height:100%;aspect-ratio:auto;min-height:44px;align-self:stretch}
+  .vh-f.con-rem > .vh-rem,.vh-f.con-rem > .vh-rem + .sil-c{grid-row:1}
+  .vh-f:has(> .vh-caja) > .sil-c,.vh-f.con-rem:has(> .vh-caja) > .vh-rem,.vh-f.con-rem:has(> .vh-caja) > .vh-rem + .sil-c{grid-row:1 / span 2}
+  .vh-f > .vh-pasos{justify-self:start}
+  .vh-f > .vh-acc{justify-self:end}
+}

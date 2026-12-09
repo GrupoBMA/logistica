@@ -238,7 +238,8 @@
     if(x.serie && (porRem || sr)) detalle.push('Serie '+x.serie);
     var etqP = sr && (!v || v.tipo==='showroom') ? '' : etqPara(v);
     // Las etiquetas (Falta mecánica, Faltan piezas…) van junto al título para que el renglón no crezca
-    return '<span class="vh-txt"><b><span class="pt" style="background:'+(P.colorHex(x.color_id)||'#bbb')+'"></span>'+esc(titulo)+etqP+(etqs || '')+'</b>'+
+    // El punto del color y el nombre van siempre juntos en un renglón (el nombre se corta con … si no cabe)
+    return '<span class="vh-txt"><b><span class="vh-nom" title="'+esc(titulo)+'"><span class="pt" style="background:'+(P.colorHex(x.color_id)||'#bbb')+'"></span><span class="vh-nom-t">'+esc(titulo)+'</span></span>'+etqP+(etqs || '')+'</b>'+
       (detalle.length ? '<small>'+esc(detalle.join(' · '))+'</small>' : '')+'</span>';
   }
 
@@ -246,20 +247,20 @@
   // Arriba ZAP-153 (o 153 si no tiene sucursal) y abajo el vendedor sin sucursal y la parte (1 de 3)
   function colRem(v){
     if(B.para!=='ventas' || !esCliente(v)) return '';
-    var abajo = [];
-    if(!v.sucursal && v.vendedor) abajo.push(v.vendedor);
-    if(v.partes > 1) abajo.push(v.parte+' de '+v.partes);
-    return '<span class="vh-rem"><b>'+esc(v.sucursal ? v.sucursal+'-'+v.remision : v.remision)+'</b>'+(abajo.length ? '<small>'+esc(abajo.join(' · '))+'</small>' : '')+'</span>';
+    // Arriba la remisión en grande; abajo, en negritas y más chica, la sucursal (o el vendedor si no tiene) y la parte
+    var suc = v.sucursal ? (H.prod.SUCURSALES.filter(function(x){ return x[0]===v.sucursal })[0] || [0, v.sucursal])[1] : (v.vendedor || '');
+    return '<span class="vh-rem"><b>'+esc(v.remision)+'</b>'+(suc ? '<i>'+esc(suc)+'</i>' : '')+(v.partes > 1 ? '<small>'+v.parte+' de '+v.partes+'</small>' : '')+'</span>';
   }
 
   // Vehículo en la línea
   function filaVeh(h){
     var P = H.prod, r = P.rutaDe(h), i = P.indice(h), atender = h.faltantes || h.no_paso;
-    var etqs = (h.faltantes ? '<span class="etq rojo chica">Faltan piezas</span>' : '')+(h.no_paso ? '<span class="etq rojo chica">No pasó la revisión final</span>' : '')+
-      (h.mecanica_pendiente ? '<span class="etq pend chica">Falta mecánica</span>' : '');
+    var etqs = (h.faltantes ? '<span class="etq rojo chica">Faltan piezas</span>' : '')+(h.no_paso ? '<span class="etq rojo chica">No pasó la revisión final</span>' : '');
+    // Falta mecánica (lo que vino del Drive ya pasado de Revisión): el ícono de Revisión va en amarillo (9-dic-2026)
     var pasos = r.map(function(x, k){
       var cl = k < i ? 'hecho' : k===i ? (atender ? 'ahora falta' : 'ahora') : '';
-      return '<span class="ln-paso '+cl+(k===i ? ' con-nombre' : '')+'" title="'+esc(x.nombre)+'">'+H.icoEtapa(x.id, 22)+(k===i ? '<span>'+esc(x.corto || x.nombre)+'</span>' : '')+'</span>';
+      var mec = x.id==='revision' && h.mecanica_pendiente;
+      return '<span class="ln-paso '+cl+(mec ? ' mec' : '')+(k===i ? ' con-nombre' : '')+'" title="'+esc(mec ? 'Falta mecánica y activación' : x.nombre)+'">'+H.icoEtapa(x.id, 22)+(k===i ? '<span>'+esc(x.corto || x.nombre)+'</span>' : '')+'</span>';
     }).join('<span class="ln-sep"></span>');
     var rem = colRem(h.venta);
     return '<div role="button" tabindex="0" class="vh-f'+(atender ? ' atender' : '')+(rem ? ' con-rem' : '')+'" data-ficha-veh="'+h.id+'">'+rem+H.icoVehiculo(h)+txt(h, h.venta, etqs)+
