@@ -920,3 +920,16 @@ button.vh-f:active{transform:scale(.995)}
   .vh-f > .vh-pasos{justify-self:start}
   .vh-f > .vh-acc{justify-self:end}
 }
+
+/* Especial: los pasos de la caja debajo de los del vehículo, Herrería a la altura de Armado (9-dic-2026, pedido del usuario).
+   La tarjeta de la caja toma las columnas del renglón (subgrid): a la izquierda lo especial, y los pasos en la columna de los pasos */
+.vh-caja-izq,.vh-caja-der{display:contents}
+@container (min-width:1100px){
+  .vh-f > .vh-caja{display:grid;grid-template-columns:subgrid;column-gap:12px;grid-column:2 / 4;justify-self:stretch;align-items:center}
+  .vh-f.con-rem > .vh-caja{grid-column:3 / 5}
+  .vh-caja-izq{display:flex;align-items:center;gap:6px;min-width:0;grid-column:1}
+  .vh-caja-izq .vh-caja-que{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .vh-caja-der{display:flex;align-items:center;gap:8px;grid-column:2;min-width:0}
+  .vh-caja-der .vh-pasos{flex-wrap:nowrap;flex:none}
+  .vh-caja-der .vh-caja-donde{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+}

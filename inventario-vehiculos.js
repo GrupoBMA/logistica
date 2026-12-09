@@ -298,9 +298,10 @@
       : i < 0 ? 'Todavía no entra a Herrería'
       : etapaCaja==='listo' ? (etapaVeh==='montaje' ? 'Lista: ya la puede montar' : 'Lista, espera al vehículo en Montaje')
       : 'Va en '+PASOS_CAJA[i][2]+(etapaVeh==='montaje' ? ' · el vehículo ya la espera' : '');
-    return '<span class="vh-caja'+(etapaVeh==='montaje' && etapaCaja!=='listo' && etapaCaja!=='montado' ? ' espera' : '')+'"><span class="vh-caja-nom">Especial</span>'+
-      (que ? '<span class="vh-caja-que">'+esc(que)+'</span>' : '')+
-      '<span class="vh-pasos">'+pasos+'</span><span class="vh-caja-donde">→ '+esc(donde)+'</span></span>';
+    return '<span class="vh-caja'+(etapaVeh==='montaje' && etapaCaja!=='listo' && etapaCaja!=='montado' ? ' espera' : '')+'"><span class="vh-caja-izq"><span class="vh-caja-nom">Especial</span>'+
+      (que ? '<span class="vh-caja-que">'+esc(que)+'</span>' : '')+'</span>'+
+      // Los pasos de la caja van debajo de los del vehículo: Herrería a la altura de Armado (9-dic-2026, pedido del usuario)
+      '<span class="vh-caja-der"><span class="vh-pasos">'+pasos+'</span><span class="vh-caja-donde">→ '+esc(donde)+'</span></span></span>';
   }
 
 })();
