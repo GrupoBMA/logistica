@@ -933,3 +933,6 @@ button.vh-f:active{transform:scale(.995)}
   .vh-caja-der .vh-pasos{flex-wrap:nowrap;flex:none}
   .vh-caja-der .vh-caja-donde{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 }
+/* La tarjeta del aditamento empieza un poco más adelante que el nombre del vehículo, para que se lea que cuelga de él
+   (9-dic-2026, pedido del usuario); sus pasos siguen alineados con los del vehículo */
+.vh-f > .vh-caja{margin-left:28px}
