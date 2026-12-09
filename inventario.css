@@ -896,3 +896,6 @@ button.vh-f:active{transform:scale(.995)}
   .vh-f.con-rem > .vh-dias{grid-column:6;grid-row:1}
   .vh-f.con-rem > .vh-caja{grid-column:3 / 7;grid-row:2}
 }
+
+/* Lista con su barra deslizante en computadora (9-dic-2026): el alto lo pone ajustar() de inventario-vehiculos.js */
+.vh-lista.desliza{overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-gutter:stable}

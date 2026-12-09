@@ -59,6 +59,8 @@
       if(E.seccion!==sec) return;
       if(B.sec!==sec){ B.sec = sec; B.texto = ''; }
       B.para = PARA[sec];
+      // Al volver a dibujar (después de avanzar uno), la lista se queda donde iba
+      var vieja = q('.vh-lista', m), arriba = vieja ? vieja.scrollTop : 0;
       B.prod = r[0]; B.ventas = r[1]; B.espera = r[2].espera || []; B.taller = r[3] || [];
       m.innerHTML = '<div class="vh-pant'+(B.para ? ' plana' : '')+'"><nav class="vh-menu" aria-label="Estaciones"></nav><div class="vh-der">'+
         '<label class="vh-buscar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'+
@@ -79,6 +81,7 @@
         pintar(m); m.scrollIntoView({block: 'start'});
       });
       pintar(m);
+      ajustar(); lista.scrollTop = arriba;
       // El renglón que acaba de cambiar se pinta un momento, y el buscador queda listo para la siguiente remisión
       if(B.recien){ var f = q('.vh-f[data-ficha-veh="'+B.recien+'"]', m); if(f){ f.classList.add('recien'); f.scrollIntoView({block: 'nearest'}); } }
       B.recien = null;
@@ -86,6 +89,17 @@
       B.enfocar = false;
     }).catch(function(err){ m.innerHTML = '<p class="inv-error">'+esc(H.mensaje(err))+'</p>' });
   }
+
+  // Lista con su propia barra deslizante (9-dic-2026, pedido del usuario: que todo quede en la misma pantalla). En
+  // computadora la lista mide lo que queda de la ventana y el buscador (y el menú de estaciones) se quedan a la vista.
+  function ajustar(){
+    var l = B.m && q('.vh-lista', B.m); if(!l) return;
+    if(window.innerWidth < 900){ l.style.maxHeight = ''; l.classList.remove('desliza'); return; }
+    var top = l.getBoundingClientRect().top + window.scrollY;
+    l.style.maxHeight = Math.max(260, window.innerHeight - top - 16)+'px';
+    l.classList.add('desliza');
+  }
+  window.addEventListener('resize', function(){ if(H.esVh(E.seccion)) ajustar() });
 
   // ---------------------------------------------------------------- Botón del paso y menú ⋯ de cada renglón
   function textoBoton(h){
