@@ -1,0 +1,231 @@
+/* Operaciones · datos reales (etapa 1, 11-dic-2026).
+   Lee de Supabase con las mismas funciones que la app de bodegas (public.inv_*) y las traduce al estado que usan las
+   pantallas del rediseño (core.js). Por ahora SOLO LEE: la página la abre únicamente la cuenta admin, que escoge
+   "Ver como" Bodega 1, Bodega 2 o Carlos; cualquier acción avisa que aquí no se guarda nada. */
+(function(){
+'use strict';
+var B = window.BMA;
+var SUPABASE_URL = 'https://jlfendrdwptwmttrahre.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_RNnR7jV42dGEGLFWdRVfvQ_cP1xSwuO';
+// Su propia sesión, para no pisar la de la app de Logística en otras pestañas
+var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, storageKey:'operaciones-sesion'}});
+// Solo funciones que leen: aunque la sesión es admin, desde aquí no se puede cambiar nada
+var LECTURA = ['inv_sesion', 'inv_catalogo', 'inv_produccion', 'inv_ventas', 'inv_taller', 'inv_inventario', 'inv_contenedores', 'inv_plan', 'inv_vehiculo', 'logistica_ver_como'];
+function rpc(f, args){
+  if(LECTURA.indexOf(f) < 0) return Promise.reject(new Error('Aquí no se guarda nada.'));
+  // Pruebas en la computadora: una copia de las respuestas (no está en el repo)
+  if(window.DATOS_PRUEBA) return Promise.resolve(window.DATOS_PRUEBA[f + (args && args.p_bodega && f === 'inv_plan' ? ':' + args.p_bodega : '')] || null);
+  return sb.rpc(f, args || {}).then(function(r){ if(r.error) throw r.error; return r.data });
+}
+
+var HEX = {blanco:'#F4F4F2', azul:'#2563eb', rojo:'#dc2626', tinto:'#7f1d1d', plata:'#c0c4c8', negro:'#4a4c50',
+  rosa:'#ec4899', verde:'#16a34a', naranja:'#f97316', amarillo:'#facc15', gris:'#a3a5a1'};
+var SUCURSALES = [['ZAP','Zapopan'],['GDL','Guadalajara'],['AGS','Aguascalientes'],['MLM','Morelia'],['TEP','Tepic'],['NAU','Naucalpan'],
+  ['TIJ','Tijuana'],['PUE','Puebla'],['QRO','Querétaro'],['MAZ','Mazatlán'],['LPZ','La Paz']];
+var BOD = {bodega1:'b1', bodega2:'b2'};
+var ETAPA = {armado:'armado', revision:'revision', reparacion:'reparacion', detallado:'pintura', herreria:'pintura', forrado:'pintura',
+  montaje:'montaje', revision_final:'final', listo:'listo'};
+var CAJA = {herreria:'herreria', forrado:'forrado', pintura:'pintura', listo:'lista', montado:'montada'};
+
+function sinAcentos(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') }
+function ms(f){ return f ? new Date(String(f).length === 10 ? f + 'T12:00:00' : f).getTime() : null }
+function porId(l, id){ for(var i = 0; i < (l || []).length; i++) if(l[i].id === id) return l[i]; return null }
+
+var CAT = null, carTrasera = null, carAdit = {};
+function prepararCatalogo(cat){
+  CAT = cat;
+  cat.caracteristicas.forEach(function(c){ if(c.aditamento) carAdit[c.id] = true; if(/trasera|atr[aá]s/i.test(c.nombre)) carTrasera = c.id });
+  B.COLORES.length = 0;
+  cat.colores.forEach(function(c){ B.COLORES.push({id:'c' + c.id, nombre:c.nombre, hex:HEX[sinAcentos(c.nombre)] || null}) });
+  B.SUCURSALES.length = 0;
+  SUCURSALES.forEach(function(s){ B.SUCURSALES.push({id:s[0], nombre:s[1], vend:[]}) });
+}
+function opcion(id){ var r = null; CAT.caracteristicas.forEach(function(c){ (c.opciones || []).forEach(function(o){ if(o.id === id) r = {car:c, op:o} }) }); return r }
+// Lo de fábrica (sin aditamentos ni parte trasera) define la versión; "En chasis" va como aditamento
+function deFabrica(ops){ return (ops || []).map(Number).filter(function(id){ var x = opcion(id); return x && !carAdit[x.car.id] && x.car.id !== carTrasera }).sort(function(a, b){ return a - b }) }
+function figura(modelo, ops){
+  var m = porId(CAT.modelos, modelo), n = m ? m.nombre : '';
+  if(/mototaxi/i.test(n)) return 'mototaxi';
+  var noms = ops.map(opcion).filter(Boolean);
+  var cab = noms.some(function(x){ return /cabina/i.test(x.car.nombre) && !/^sin/i.test(x.op.nombre) });
+  var cerrada = noms.some(function(x){ return /cabina/i.test(x.car.nombre) && /cerrada/i.test(x.op.nombre) });
+  var hid = noms.some(function(x){ return /hidr/i.test(x.car.nombre) && /^s/i.test(x.op.nombre) });
+  var dr = /^MC 3[05]0$/i.test(n) ? 'DR' : '';
+  return cerrada ? 'motocarroCerrada' : 'motocarro' + (cab ? 'Cab' : '') + (hid ? 'Hid' : '') + dr;
+}
+// La versión se crea la primera vez que se pide: "MC 300" + "Con cabina · Hidráulico"
+function version(modelo, opsTodas){
+  var ops = deFabrica(opsTodas), id = 'm' + modelo + '-' + ops.join('.');
+  if(B.VERS.some(function(v){ return v.id === id })) return id;
+  var m = porId(CAT.modelos, modelo), nm = m ? m.nombre : '?', partes = [];
+  ops.forEach(function(o){
+    var x = opcion(o); if(!x || /^no$/i.test(x.op.nombre) || /^normal$/i.test(x.op.nombre)) return;
+    partes.push(/^s[ií]$/i.test(x.op.nombre) ? x.car.nombre : x.op.nombre);
+  });
+  if(/^MC 3[05]0$/i.test(nm) && !partes.some(function(p){ return /cerrada/i.test(p) })) partes.push('Doble rodado');
+  B.VERS.push({id:id, modelo:nm, conf:partes.join(' · ') || 'Normal', fam:/mototaxi/i.test(nm) ? 'Mototaxis' : nm,
+    fig:figura(modelo, ops), modelo_id:modelo, ops:ops, orden:m ? m.orden : 99});
+  return id;
+}
+function aditamentos(ops, nota){
+  var res = [];
+  (ops || []).map(Number).forEach(function(id){ var x = opcion(id); if(x && (carAdit[x.car.id] || (x.car.id === carTrasera && x.op.solo_orden))) res.push(x.op.nombre) });
+  if(nota) res.push(nota);
+  return res.join(' · ');
+}
+function remSuc(v){ return v.sucursal ? v.sucursal + '-' + v.remision : v.remision + (v.vendedor ? ' · ' + v.vendedor : '') }
+
+/* ---------- Del formato de Supabase al del rediseño ---------- */
+function traducir(r){
+  var prod = r.prod || [], ventas = r.ventas || [], taller = r.taller || [], inv = r.inv || {}, plan = r.plan || [];
+  var S = B.vacio(), ord = {}, tallerDe = {};
+  taller.forEach(function(t){ if(t.unidad_id) tallerDe[t.unidad_id] = t });
+  var enPlan = {};
+  plan.forEach(function(p){ (p.items || []).forEach(function(x){ if(x.unidad_id) enPlan[x.unidad_id] = p.semana }) });
+
+  function orden(v, venta_id, bodega){
+    var id = 'O-' + venta_id;
+    if(ord[id]) return ord[id];
+    var tipo = v.tipo === 'showroom' ? 'showroom' : v.tipo === 'existencia' ? 'existencia' : 'venta';
+    return ord[id] = {id:id, real:venta_id, tipo:tipo, remision:tipo === 'venta' ? remSuc(v) : null, sucursal:v.sucursal || null,
+      vendedor:v.vendedor || null, destino:v.destino || (tipo === 'existencia' ? 'Existencia en bodega' : tipo === 'showroom' ? 'Showroom' : ''),
+      tipoDestino:v.tipo_destino || null, fecha:ms(v.fecha), requerida:null, nota:v.nota || '', bodega:BOD[bodega] || bodega};
+  }
+  function especial(unidad, esEsp, adit){
+    var t = tallerDe[unidad];
+    if(!t && !esEsp) return null;
+    return {caja:t ? aditamentos(t.aditamentos, t.nota) : (adit || 'Especial'), fase:t ? (CAJA[t.etapa] || 'herreria') : 'pendiente',
+      desde:t ? ms(t.etapa_desde) : Date.now(), estado:'trabajo', historial:[], real:t ? t.id : null};
+  }
+  function problema(v, motivo, detalle){
+    S.seq.prob++;
+    v.problema = {id:'P-' + S.seq.prob, motivo:motivo, detalle:detalle || '', causa:detalle || motivo, desde:v.desde, resp:null, compromiso:null, prioridad:'normal', solucion:'', evidencia:0};
+    v.estado = 'bloqueado';
+  }
+
+  // Vehículos en la línea
+  var unidadesEnLinea = {};
+  prod.forEach(function(h){
+    var vt = h.venta || {}, o = orden(vt, h.venta_id || vt.id, h.bodega);
+    unidadesEnLinea[h.unidad_id] = true;
+    var v = {id:'V-' + h.id, real:h.id, unidad:h.unidad_id, orden:o.id, version:version(h.modelo_id, h.opciones), color:h.color_id != null ? 'c' + h.color_id : null,
+      bodega:BOD[h.bodega], serie:h.serie || null, fase:ETAPA[h.etapa] || 'pintura', estado:'pendiente', desde:ms(h.etapa_desde),
+      prioridad:'normal', especial:null, accesorios:[], problema:null, kit:null, embarque:null, revisiones:[], historial:[], resp:null,
+      parte:vt.partes > 1 ? vt.parte + ' de ' + vt.partes : null, mecanica:!!h.mecanica_pendiente, importado:!!h.importado};
+    v.historial.push({ts:v.desde, fase:v.fase, accion:'entra', quien:''});
+    v.especial = especial(h.unidad_id, h.especial, vt.especial_que);
+    if(h.no_paso) problema(v, 'No pasó la revisión', 'Revisión final');
+    else if(h.faltantes) problema(v, 'Falta refacción', 'Faltan piezas');
+    else if(h.etapa === 'reparacion') problema(v, 'No pasó la revisión', 'En reparación');
+    else if(v.fase === 'montaje' && v.especial && v.especial.fase !== 'lista' && v.especial.fase !== 'montada') v.estado = 'espera';
+    S.vehiculos.push(v);
+  });
+  // Lo vendido que todavía no entra a la línea (Por armar, Esperando piezas o en el plan del día)
+  ventas.forEach(function(u){
+    if(u.vehiculo || u.entregada || unidadesEnLinea[u.unidad_id] || u.estado === 'cancelada') return;
+    var o = orden(u, u.id, u.bodega);
+    var v = {id:'U-' + u.unidad_id, real:null, unidad:u.unidad_id, orden:o.id, version:version(u.modelo_id, u.opciones), color:u.color_id != null ? 'c' + u.color_id : null,
+      bodega:BOD[u.bodega], serie:null, fase:enPlan[u.unidad_id] ? 'plan' : 'orden', estado:u.esperando ? 'espera' : 'pendiente', desde:ms(u.creado) || ms(u.fecha),
+      prioridad:'normal', especial:null, accesorios:[], problema:null, kit:null, embarque:null, revisiones:[], historial:[], resp:null,
+      parte:u.partes > 1 ? u.parte + ' de ' + u.partes : null, faltante:u.faltante || null};
+    v.historial.push({ts:v.desde, fase:v.fase, accion:'entra', quien:''});
+    v.especial = especial(u.unidad_id, u.especial, aditamentos(u.aditamentos, u.nota));
+    S.vehiculos.push(v);
+  });
+  S.ordenes = Object.keys(ord).map(function(k){ return ord[k] });
+
+  // Kits libres: Supabase los manda contados; aquí van uno por uno
+  (inv.kits || []).forEach(function(k){
+    ['bodega1', 'bodega2'].forEach(function(b){
+      for(var i = 0; i < (+k[b] || 0); i++){
+        S.seq.kit++;
+        S.kits.push({id:'K-' + S.seq.kit, bodega:BOD[b], version:version(k.modelo_id, k.opciones), color:k.color_id != null ? 'c' + k.color_id : null,
+          estado:'disponible', serie:null, vehiculo:null, contenedor:null, nombre:k.kit});
+      }
+    });
+  });
+  // Contenedores
+  (r.cont || []).filter(function(c){ return c.estado !== 'anulado' }).forEach(function(c){
+    S.contenedores.push({id:'Contenedor ' + c.numero, real:c.id, bodega:BOD[c.bodega], llegada:ms(c.fecha), estado:c.estado === 'revisado' ? 'revisado' : 'por revisar',
+      esperado:[], recibido:[], danos:+c.danos ? [{pieza:'Piezas dañadas', n:+c.danos}] : [], faltan:[]});
+  });
+  S.bitacora.push({ts:Date.now(), quien:'Sistema', accion:'Datos leídos de Supabase', detalle:S.vehiculos.length + ' vehículos · ' + S.kits.length + ' kits'});
+  return S;
+}
+
+/* ---------- Cargar ---------- */
+var hoy = new Date(), hoyISO = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+function cargar(){
+  return Promise.all([
+    rpc('inv_produccion', {p_bodega:null}), rpc('inv_ventas', {p_bodega:null}), rpc('inv_taller', {p_bodega:null}),
+    rpc('inv_inventario', {p_bodega:null}), rpc('inv_contenedores', {p_bodega:null}),
+    rpc('inv_plan', {p_bodega:'bodega1', p_semana:hoyISO}).catch(function(){ return null }),
+    rpc('inv_plan', {p_bodega:'bodega2', p_semana:hoyISO}).catch(function(){ return null })
+  ]).then(function(x){
+    B.VERS.length = 0;
+    var S = traducir({prod:x[0], ventas:x[1], taller:x[2], inv:x[3], cont:x[4], plan:[x[5], x[6]].filter(Boolean)});
+    B.ponerS(S); B.avisar();
+    return S;
+  });
+}
+// Historial real de un vehículo (se pide al abrir su ficha)
+var detalles = {};
+function detalle(v){
+  if(!v || !v.real) return Promise.resolve(null);
+  if(detalles[v.real]) return Promise.resolve(detalles[v.real]);
+  return rpc('inv_vehiculo', {p_id:v.real}).then(function(f){
+    detalles[v.real] = f;
+    var NOM = {importado:'Importado del Drive'};
+    v.historial = (f.historial || []).map(function(h){
+      return {ts:ms(h.fecha), fase:ETAPA[h.etapa] || h.etapa, accion:h.accion === 'avanza' || h.accion === 'entra' ? 'entra' : (NOM[h.accion] || h.accion), quien:'', nota:h.nota || ''};
+    });
+    if(!v.historial.length) v.historial.push({ts:v.desde, fase:v.fase, accion:'entra', quien:''});
+    return f;
+  }).catch(function(){ return null });
+}
+
+/* ---------- Entrada: solo admin ---------- */
+function pantallaEntrar(msg){
+  document.body.className = 'entrar';
+  document.getElementById('app').innerHTML =
+    '<form class="login" id="login"><span class="brand-m">BMA</span><h1>Operaciones</h1>' +
+    '<label class="campo-l"><span>Usuario</span><input name="u" autocomplete="username" required></label>' +
+    '<label class="campo-l"><span>Contraseña</span><input name="p" type="password" autocomplete="current-password" required></label>' +
+    (msg ? '<p class="login-err">' + msg + '</p>' : '') +
+    '<button class="btn pri" type="submit">Entrar</button></form>';
+  document.getElementById('login').onsubmit = function(e){
+    e.preventDefault();
+    var u = this.u.value.trim(), p = this.p.value;
+    sb.auth.signInWithPassword({email:u.indexOf('@') > 0 ? u : u + '@logistica.bma', password:p}).then(function(r){
+      if(r.error) pantallaEntrar('Usuario o contraseña incorrectos.'); else arrancar();
+    });
+  };
+}
+function pantallaMensaje(t){
+  document.body.className = 'entrar';
+  document.getElementById('app').innerHTML = '<div class="login"><span class="brand-m">BMA</span><h1>Operaciones</h1><p>' + t + '</p>' +
+    '<button class="btn sec" id="salirOp">Salir</button></div>';
+  document.getElementById('salirOp').onclick = salir;
+}
+function salir(){ sb.auth.signOut({scope:'local'}).then(function(){ location.reload() }) }
+function arrancar(){
+  (window.DATOS_PRUEBA ? Promise.resolve({data:{session:true}}) : sb.auth.getSession()).then(function(r){
+    if(!r.data.session) return pantallaEntrar();
+    document.body.className = 'entrar';
+    document.getElementById('app').innerHTML = '<div class="login"><span class="brand-m">BMA</span><p>Leyendo los datos…</p></div>';
+    // logistica_ver_como solo la puede usar la cuenta admin: así se sabe que esta pantalla está en prueba para las demás
+    rpc('logistica_ver_como').then(function(){
+      return rpc('inv_catalogo').then(prepararCatalogo).then(cargar);
+    }).then(function(){
+      window.UIx.arrancar();
+    }).catch(function(err){
+      var m = err && err.message || '';
+      if(/admin|acceso|permiso|permission/i.test(m) || err && err.code === 'P0001') pantallaMensaje('Esta pantalla todavía está en prueba.');
+      else pantallaMensaje('No se pudieron leer los datos. Revisa tu conexión.');
+    });
+  });
+}
+
+window.Datos = {cargar:cargar, detalle:detalle, salir:salir, sb:sb};
+window.addEventListener('DOMContentLoaded', arrancar);
+})();
