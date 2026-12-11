@@ -22,8 +22,14 @@ function vacio(t, d){ return '<div class="vacio-g"><b>' + esc(t) + '</b>' + esc(
 
 /* ---------- Piezas reutilizables ---------- */
 // La remisión va primero (pedido del usuario, 11-dic-2026): el número en grande y abajo la parte o el vendedor
-function remCelda(v){
+function remCelda(v, enLista){
   var o = B.ordenDe(v);
+  if(enLista && o.tipo === 'venta'){
+    // En Lista (pedido del usuario, 11-dic-2026): el puro número y abajo la sucursal, como los que llevan vendedor
+    var abajo = [v.parte, o.sucursal || o.vendedor].filter(Boolean).join(' · ');
+    var num = o.num && o.sucursal && o.num.indexOf(o.sucursal + '-') === 0 ? o.num.slice(o.sucursal.length + 1) : o.num;
+    return '<div class="rm grande"><b>' + esc(num) + '</b>' + (abajo ? '<small>' + esc(abajo) + '</small>' : '') + '</div>';
+  }
   if(o.tipo !== 'venta') return '<div class="rm otro"><b>' + (o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</b>' + (v.parte ? '<small>' + esc(v.parte) + '</small>' : '') + '</div>';
   var sub = [v.parte, !o.sucursal && o.vendedor].filter(Boolean).join(' · ');
   return '<div class="rm"><b>' + esc(o.num || o.remision) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
@@ -40,15 +46,20 @@ function tarjeta(v){
       (s && s.ok && v.estado !== 'bloqueado' ? '<button class="btn pri chico avz" data-acc="' + v.id + '">' + esc(s.texto) + '</button>' : '') +
     '</div></div>';
 }
-function cabLista(){ return '<div class="lh"><span>Remisión</span><span>Vehículo</span><span>Destino</span><span>Progreso</span><span>Tiempo en fase</span><span>Estado</span><span style="text-align:right">Siguiente acción</span></div>' }
+function cabLista(){ return '<div class="lh"><span>Remisión</span><span>Vehículo</span><span>Destino</span><span>Progreso</span><span>Fecha de compra</span><span>Estado</span><span style="text-align:right">Siguiente acción</span></div>' }
 function filaLista(v){
   var o = B.ordenDe(v), x = B.ver(v.version);
-  return '<div class="lr" data-veh="' + v.id + '">' + remCelda(v) +
+  return '<div class="lr" data-veh="' + v.id + '">' + remCelda(v, true) +
     '<div class="veh">' + X.sil(v) + '<div style="min-width:0"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf) + '</span>' + (v.prioridad === 'alta' ? '<span style="color:var(--red)" title="Prioridad">' + ico('star') + '</span>' : '') + '</b><small>' + esc([B.color(v.color).nombre, v.serie].filter(Boolean).join(' · ')) + (v.especial ? ' · ' + esc(v.especial.caja) : '') + '</small></div></div>' +
     '<div class="dest"><b>' + esc(B.destinoDe(v)) + '</b><small>' + B.bodega(v.bodega).nombre + '</small></div>' +
     '<div>' + X.progreso(v) + (v.especial ? '<div style="margin-top:4px;display:flex;align-items:center;gap:6px"><small style="color:var(--muted);font-size:11px">Caja</small>' + X.progresoCaja(v) + '</div>' : '') + '</div>' +
-    '<div>' + X.tiempo(v) + '</div><div>' + X.chipEstado(v) + '</div>' +
+    '<div class="fcompra">' + fechaCompra(o) + '</div><div>' + X.chipEstado(v) + '</div>' +
     '<div class="acc">' + X.botonAccion(v, true) + '</div></div>';
+}
+function fechaCompra(o){
+  if(o.tipo !== 'venta' || !o.fecha) return '<span style="color:var(--muted)">—</span>';
+  var d = new Date(o.fecha);
+  return esc(d.getDate() + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''));
 }
 function lista(vs){ return vs.length ? '<div class="lista">' + cabLista() + vs.map(filaLista).join('') + '</div>' : '<div class="lista">' + vacio('Nada por aquí', 'Cambia los filtros para ver más vehículos.') + '</div>' }
 
@@ -236,15 +247,16 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   // Ventas = órdenes de cliente; Showroom = showroom y existencia
   var esVenta = function(v){ return B.ordenDe(v).tipo === 'venta' };
   var nVen = base.filter(esVenta).length;
-  var vs = base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : esVenta(v) });
+  // Las pestañas Ventas/Showroom solo aplican en Lista; Flujo y Mapa llevan los dos juntos (pedido del usuario, 11-dic-2026)
+  var vs = vista !== 'lista' ? base : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : esVenta(v) });
   var h = '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' + seg([['lista', 'Lista', 'list'], ['flujo', 'Flujo', 'columns'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
-    seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Showroom', null, base.length - nVen]], para, 'para') + '</div>';
+    (vista === 'lista' ? seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Showroom', null, base.length - nVen]], para, 'para') : '') + '</div>';
   if(vista === 'flujo') h += flujo(vs);
   if(vista === 'lista') h += lista(vs.slice().sort(function(a, b){ return COLS.indexOf(a.fase) - COLS.indexOf(b.fase) || porUrgencia(a, b) }));
   // Mapa: el de la bodega de la app de siempre, sin Recibir, Contenedores, Plan, Órdenes ni Control (mapa-bodega.js)
   if(vista === 'mapa') h += '<div class="mp-bod" id="mpBod"></div>';
   c.innerHTML = h;
-  if(vista === 'mapa') MapaBodega.dibujar($('#mpBod', c), X.U().bodega, para, panelArea);
+  if(vista === 'mapa') MapaBodega.dibujar($('#mpBod', c), X.U().bodega, 'todos', panelArea);
   $$('[data-vista]', c).forEach(function(b){ b.onclick = function(){ recordar('prodVistaBod', b.dataset.vista); X.pintar() } });
   $$('[data-para]', c).forEach(function(b){ b.onclick = function(){ recordar('prodPara', b.dataset.para); X.pintar() } });
   $$('[data-col]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var k = b.dataset.col; plegadas[k] = !plegadas[k]; recordar('plegadas', JSON.stringify(plegadas)); X.pintar() } });
@@ -288,7 +300,7 @@ function panelArea(k){
   if(k === 'recepcion' || k === 'kits'){ recordar('invTab', k === 'kits' ? 'kits' : 'cont'); X.ir('inventario'); return }
   if(k === 'pedidos' || k === 'plan'){ X.ir('armado'); return }
   X.abrirPanel(A.n, function(b){
-    var paraOk = function(v){ return (mem('prodPara', 'ventas') === 'showroom') !== (B.ordenDe(v).tipo === 'venta') };
+    var paraOk = function(v){ return mem('prodVistaBod', 'lista') !== 'lista' || (mem('prodPara', 'ventas') === 'showroom') !== (B.ordenDe(v).tipo === 'venta') };
     var vs = k === 'herreria' ? mios().filter(function(v){ return v.especial && ['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase) >= 0 }) : mios().filter(function(v){ return v.fase === A.f && paraOk(v) });
     vs.sort(porUrgencia);
     b.innerHTML = (vs.length ? '<div class="grupo">' + vs.map(function(v){

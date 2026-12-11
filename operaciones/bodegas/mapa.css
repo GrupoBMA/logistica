@@ -48,3 +48,7 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .mp-tapete{font-size:2.6px;font-weight:700;fill:#8a6414;text-anchor:middle;dominant-baseline:central;letter-spacing:.05em}
 .mp-paso-t{font-size:3.4px;font-weight:700;text-anchor:middle;dominant-baseline:central}
 @media (prefers-reduced-motion:reduce){.mp-salta{animation:none}}
+/* Lista de la página de bodegas (11-dic-2026): la remisión más grande, con la sucursal abajo, y la fecha de compra */
+.lr .rm.grande b{font-size:21px;letter-spacing:-.02em}
+.lr .rm.grande small{font-size:12.5px;font-weight:600}
+.lr .fcompra{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}

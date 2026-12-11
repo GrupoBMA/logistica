@@ -1,7 +1,7 @@
 /* Mapa de la bodega en la página de bodegas (11-dic-2026, pedido del usuario: "traer el antiguo mapa de vuelta").
    Reusa la línea de producción de la app de siempre (../../inventario-linea.js, la misma que dibuja el Mapa de la bodega)
-   con lo de alrededor recortado: sin Recibir (tapete y camión), Contenedores, Plan de armado, Órdenes ni Control.
-   Quedan los muros, Inventario y Herrería. Al picar una estación se abre el panel de esta página (no el de la app vieja),
+   con lo de alrededor recortado: sin Recibir (tapete y camión), Contenedores, Inventario, Plan de armado, Órdenes ni Control.
+   Quedan los muros y Herrería. Al picar una estación se abre el panel de esta página (no el de la app vieja),
    así nada guarda. Este archivo pone lo poco que la línea necesita (window.InventarioApp._h) antes de cargarla. */
 (function(){
   var NS = 'http://www.w3.org/2000/svg';
@@ -40,13 +40,12 @@
     ult = {caja:caja, bodega:bodega, para:para, abrir:abrir};
     var crudo = window.Datos && Datos.crudo; if(!crudo || !window.InventarioApp._h.linea) return;
     var bk = bodega === 'b2' ? 'bodega2' : 'bodega1';
-    var prod = (crudo.prod || []).filter(function(h){ return h.bodega === bk && (para === 'showroom' ? h.para !== 'venta' : h.para === 'venta') });
+    var prod = (crudo.prod || []).filter(function(h){ return h.bodega === bk && (para === 'todos' || (para === 'showroom' ? h.para !== 'venta' : h.para === 'venta')) });
     var taller = (crudo.taller || []).filter(function(t){ return t.bodega === bk });
-    var kits = ((crudo.inv && crudo.inv.kits) || []).reduce(function(s, x){ return s + (+(x[bk] != null ? x[bk] : x.cantidad) || 0) }, 0);
     medir(caja);
     caja.innerHTML = '<div class="mp-linea"></div>';
     var lc = caja.firstChild;
-    H.linea.dibujar(lc, prod, {mapa:function(api){ alrededor(api, prod, taller, kits, abrir) }});
+    H.linea.dibujar(lc, prod, {mapa:function(api){ alrededor(api, prod, taller, abrir) }});
   }
   function medir(caja){
     var top = caja.getBoundingClientRect().top;
@@ -58,7 +57,7 @@
     t = setTimeout(function(){ if(ult && document.body.contains(ult.caja)) dibujar(ult.caja, ult.bodega, ult.para, ult.abrir) }, 200);
   });
 
-  function alrededor(api, prod, taller, kits, abrir){
+  function alrededor(api, prod, taller, abrir){
     var F = api.fondo, T = api.encima, svg = api.svg;
     var DT = -16, B = api.B || 46, arriba = 'translate(0 ' + (-DT) + ')';
     svg.querySelector('defs').insertAdjacentHTML('beforeend', '<filter id="mpSombraC" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy=".25" stdDeviation=".25" flood-color="#000" flood-opacity=".28"/></filter>');
@@ -79,15 +78,6 @@
       el('rect', {x:-81, y:pu[0], width:2, height:pu[1], fill:'var(--raised)'}, muro);
       for(var yy = pu[0] + 1; yy < pu[0] + pu[1]; yy += 1.6) el('line', {x1:-81, x2:-79, y1:yy, y2:yy, stroke:'var(--muted)', 'stroke-width':.2}, muro);
     });
-
-    // Inventario (kits de armado): anaqueles con cajas, arriba a la izquierda
-    var dx = -48, gi = zona('inventario', F, -18 + dx, -52, 36, 25, '#26a889'); gi.setAttribute('transform', arriba);
-    var tonos = ['#c9a36b', '#b98d55', '#d6b47e'];
-    [-49.6, -42.4, -35.2].forEach(function(ry, r){
-      el('rect', {x:-15.5 + dx, y:ry, width:31, height:5.4, rx:.6, class:'mp-anaquel'}, gi);
-      for(var k = 0; k < 7; k++) el('rect', {x:-14.9 + dx + k * 4.3, y:ry + .7, width:3.5, height:4, rx:.3, fill:tonos[(k + r) % 3], filter:'url(#mpSombraC)'}, gi);
-    });
-    api.letrero(el('g', {class:'mp-zona', 'data-zona':'inventario', transform:arriba}, T), -16.8 + dx, -54, 'Inventario', kits);
 
     // Herrería: su mini línea H → F → P → ✓ que baja a Montaje
     var COL_T = {herreria:'#6c7a91', forrado:'#9a6ee0', pintura:'#e7698a', listo:'#3f9f5d'};
