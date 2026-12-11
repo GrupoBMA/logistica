@@ -241,8 +241,10 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
     seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Showroom', null, base.length - nVen]], para, 'para') + '</div>';
   if(vista === 'flujo') h += flujo(vs);
   if(vista === 'lista') h += lista(vs.slice().sort(function(a, b){ return COLS.indexOf(a.fase) - COLS.indexOf(b.fase) || porUrgencia(a, b) }));
-  if(vista === 'mapa') h += mapa(vs);
+  // Mapa: el de la bodega de la app de siempre, sin Recibir, Contenedores, Plan, Órdenes ni Control (mapa-bodega.js)
+  if(vista === 'mapa') h += '<div class="mp-bod" id="mpBod"></div>';
   c.innerHTML = h;
+  if(vista === 'mapa') MapaBodega.dibujar($('#mpBod', c), X.U().bodega, para, panelArea);
   $$('[data-vista]', c).forEach(function(b){ b.onclick = function(){ recordar('prodVistaBod', b.dataset.vista); X.pintar() } });
   $$('[data-para]', c).forEach(function(b){ b.onclick = function(){ recordar('prodPara', b.dataset.para); X.pintar() } });
   $$('[data-col]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var k = b.dataset.col; plegadas[k] = !plegadas[k]; recordar('plegadas', JSON.stringify(plegadas)); X.pintar() } });
@@ -286,7 +288,8 @@ function panelArea(k){
   if(k === 'recepcion' || k === 'kits'){ recordar('invTab', k === 'kits' ? 'kits' : 'cont'); X.ir('inventario'); return }
   if(k === 'pedidos' || k === 'plan'){ X.ir('armado'); return }
   X.abrirPanel(A.n, function(b){
-    var vs = k === 'herreria' ? mios().filter(function(v){ return v.especial && ['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase) >= 0 }) : mios().filter(function(v){ return v.fase === A.f });
+    var paraOk = function(v){ return (mem('prodPara', 'ventas') === 'showroom') !== (B.ordenDe(v).tipo === 'venta') };
+    var vs = k === 'herreria' ? mios().filter(function(v){ return v.especial && ['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase) >= 0 }) : mios().filter(function(v){ return v.fase === A.f && paraOk(v) });
     vs.sort(porUrgencia);
     b.innerHTML = (vs.length ? '<div class="grupo">' + vs.map(function(v){
       return '<div class="fila-h" data-veh="' + v.id + '" style="cursor:pointer">' + X.sil(v) + '<div style="flex:1;min-width:0"><b>' + esc(B.nombreVeh(v)) + '</b><small>' + esc(B.etiqueta(v)) + ' · ' + esc(B.destinoDe(v)) + '</small>' +

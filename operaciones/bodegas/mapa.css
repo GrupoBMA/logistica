@@ -1,0 +1,50 @@
+/* Estilos del Mapa de la bodega, copiados de ../../inventario.css (11-dic-2026). Colores de la app de siempre, solo dentro del mapa. */
+.mp-bod{--surface:#ffffff;--raised:#ebebe6;--active:#e0e0d9;--border:#e0e0da;--control:#cdcdc5;--text:#121310;--muted:#5d5f58;--neg:#b3261e;
+  display:flex;flex-direction:column;border-radius:18px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden;margin-top:4px}
+.mp-bod .mp-linea{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px}
+.mp-bod .mp-linea svg.linea{flex:1;min-height:0;height:100%}
+.mp-bod .ln-panel,.mp-bod .ln-velo{display:none!important}
+svg.linea{display:block;width:100%;height:auto}
+.ln-flujo{stroke:#fff;stroke-opacity:.55;stroke-width:.35;stroke-dasharray:1.4 1.6;fill:none;animation:lnAvanza 1.6s linear infinite}
+@keyframes lnAvanza{to{stroke-dashoffset:-3}}
+@media (prefers-reduced-motion:reduce){.ln-flujo{animation:none}}
+.ln-area,.ln-veh{cursor:pointer}
+.ln-area .fondo{transition:fill-opacity .18s}
+.ln-area:hover .fondo,.ln-area.sel .fondo{fill-opacity:.26}
+.ln-area.sel .orilla{stroke-width:.45;stroke-opacity:1}
+.ln-nombre{font-size:2.3px;font-weight:600;fill:var(--text)}
+.ln-sub{font-size:1.5px;font-weight:500;fill:var(--muted)}
+.ln-pill{fill:var(--text)} .ln-pill.cero{fill:var(--control)}
+.ln-cuenta{font-size:1.9px;font-weight:700;fill:var(--surface);text-anchor:middle;dominant-baseline:central}
+.ln-falta{font-size:1.5px;font-weight:600;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.ln-mas{fill:var(--surface);stroke:var(--control);stroke-width:.2}
+.ln-mas-t{font-size:1.7px;font-weight:700;fill:var(--text);text-anchor:middle;dominant-baseline:central}
+.mp-zona{cursor:pointer;outline:none}
+.mp-zona .fondo{transition:fill-opacity .18s}
+.mp-zona .orilla{stroke-opacity:.45;stroke-width:.3}
+@media (hover:hover){ .mp-zona:hover .fondo{fill-opacity:.24} .mp-zona:hover .orilla{stroke-opacity:.9} }
+.mp-zona:focus-visible .orilla{stroke-width:.6;stroke-opacity:1}
+.mp-nombre{font-size:3px;font-weight:600;fill:var(--text)}
+.mp-chico{font-size:1.8px;font-weight:500;fill:var(--muted)}
+.mp-num{font-size:1.7px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central;letter-spacing:.02em}
+.mp-globo{fill:var(--text)} .mp-globo.cero{fill:var(--muted);fill-opacity:.5}
+.mp-cuenta{font-size:2.2px;font-weight:700;fill:var(--surface);text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums}
+.mp-anaquel{fill:#8a8d93;fill-opacity:.3;stroke:#8a8d93;stroke-opacity:.6;stroke-width:.2}
+.mp-banda{stroke:#2c5f6c} .mp-banda-f{fill:#2c5f6c}
+.mp-flujo{stroke:#fff;stroke-opacity:.55;stroke-width:.3;stroke-dasharray:1.2 1.4;fill:none;animation:mpAvanza 1.6s linear infinite}
+@keyframes mpAvanza{to{stroke-dashoffset:-2.6}}
+.mp-respira{animation:mpRespira 2.4s ease-in-out infinite}
+@keyframes mpRespira{50%{opacity:.45}}
+.mp-excl{font-size:3.6px;font-weight:800;fill:#fff;text-anchor:middle;pointer-events:none}
+.mp-salta{animation:mpSalta 1.6s ease-in-out infinite}
+@keyframes mpSalta{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px)}}
+svg.linea.en-mapa .ln-nombre{font-size:4.1px}
+svg.linea.en-mapa .ln-sub{font-size:2px}
+svg.linea.en-mapa .ln-cuenta{font-size:3.3px}
+svg.linea.en-mapa .ln-falta{font-size:2.6px}
+svg.linea.en-mapa .ln-mas-t{font-size:2.9px}
+svg.linea.en-mapa .mp-chico{font-size:2.4px}
+svg.linea.en-mapa .mp-num{font-size:2.1px}
+.mp-tapete{font-size:2.6px;font-weight:700;fill:#8a6414;text-anchor:middle;dominant-baseline:central;letter-spacing:.05em}
+.mp-paso-t{font-size:3.4px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+@media (prefers-reduced-motion:reduce){.mp-salta{animation:none}}

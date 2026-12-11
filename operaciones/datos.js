@@ -155,6 +155,8 @@ function traducir(r){
 
 /* ---------- Cargar ---------- */
 var hoy = new Date(), hoyISO = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+// Lo que regresa Supabase tal cual (lo usa el Mapa de la bodega de operaciones/bodegas)
+var crudo = {};
 function cargar(){
   return Promise.all([
     rpc('inv_produccion', {p_bodega:null}), rpc('inv_ventas', {p_bodega:null}), rpc('inv_taller', {p_bodega:null}),
@@ -163,6 +165,7 @@ function cargar(){
     rpc('inv_plan', {p_bodega:'bodega2', p_semana:hoyISO}).catch(function(){ return null })
   ]).then(function(x){
     B.VERS.length = 0;
+    crudo.prod = x[0]; crudo.taller = x[2]; crudo.inv = x[3];
     var S = traducir({prod:x[0], ventas:x[1], taller:x[2], inv:x[3], cont:x[4], plan:[x[5], x[6]].filter(Boolean)});
     B.ponerS(S); B.avisar();
     return S;
@@ -226,6 +229,6 @@ function arrancar(){
   });
 }
 
-window.Datos = {cargar:cargar, detalle:detalle, salir:salir, sb:sb};
+window.Datos = {cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo};
 window.addEventListener('DOMContentLoaded', arrancar);
 })();
