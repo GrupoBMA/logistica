@@ -231,20 +231,20 @@ var AREAS = {
 var COLS = ['plan', 'armado', 'revision', 'reparacion', 'pintura', 'montaje', 'final', 'listo'];
 var plegadas = JSON.parse(mem('plegadas', '{}'));
 Vistas.produccion = {titulo:'Producción', dibujar:function(c){
-  var vista = mem('prodVistaBod', 'lista'), f = mem('prodFiltro', 'todos');
+  var vista = mem('prodVistaBod', 'lista'), para = mem('prodPara', 'ventas');
   var base = mios().filter(function(v){ return B.enFlujo(v) && v.fase !== 'orden' });
-  var filtros = [['todos', 'Todos'], ['bloq', 'Bloqueados'], ['tarde', 'Fuera de tiempo'], ['esp', 'Especiales'], ['prio', 'Prioridad'], ['listo', 'Listos']];
-  var pred = {todos:function(){ return true }, bloq:function(v){ return v.estado === 'bloqueado' }, tarde:function(v){ return B.atraso(v) && v.fase !== 'listo' },
-    esp:function(v){ return !!v.especial }, prio:function(v){ return v.prioridad === 'alta' }, listo:function(v){ return v.fase === 'listo' }};
-  var vs = base.filter(pred[f] || pred.todos);
+  // Ventas = órdenes de cliente; Showroom = showroom y existencia
+  var esVenta = function(v){ return B.ordenDe(v).tipo === 'venta' };
+  var nVen = base.filter(esVenta).length;
+  var vs = base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : esVenta(v) });
   var h = '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' + seg([['lista', 'Lista', 'list'], ['flujo', 'Flujo', 'columns'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
-    '<div class="rapidos" style="margin:0">' + filtros.map(function(x){ var n = base.filter(pred[x[0]]).length; return '<button class="rap' + (f === x[0] ? ' on' : '') + '" data-pf="' + x[0] + '">' + x[1] + ' <span class="n">' + n + '</span></button>' }).join('') + '</div></div>';
+    seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Showroom', null, base.length - nVen]], para, 'para') + '</div>';
   if(vista === 'flujo') h += flujo(vs);
   if(vista === 'lista') h += lista(vs.slice().sort(function(a, b){ return COLS.indexOf(a.fase) - COLS.indexOf(b.fase) || porUrgencia(a, b) }));
   if(vista === 'mapa') h += mapa(vs);
   c.innerHTML = h;
   $$('[data-vista]', c).forEach(function(b){ b.onclick = function(){ recordar('prodVistaBod', b.dataset.vista); X.pintar() } });
-  $$('[data-pf]', c).forEach(function(b){ b.onclick = function(){ recordar('prodFiltro', b.dataset.pf); X.pintar() } });
+  $$('[data-para]', c).forEach(function(b){ b.onclick = function(){ recordar('prodPara', b.dataset.para); X.pintar() } });
   $$('[data-col]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var k = b.dataset.col; plegadas[k] = !plegadas[k]; recordar('plegadas', JSON.stringify(plegadas)); X.pintar() } });
   $$('[data-area]', c).forEach(function(b){ b.onclick = function(){ panelArea(b.dataset.area) } });
   $$('.tv', c).forEach(function(t){ t.onkeydown = function(e){ if(e.key === 'Enter') X.abrirVeh(t.dataset.veh) } });
