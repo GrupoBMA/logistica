@@ -21,11 +21,18 @@ function seg(opciones, actual, attr){
 function vacio(t, d){ return '<div class="vacio-g"><b>' + esc(t) + '</b>' + esc(d || '') + '</div>' }
 
 /* ---------- Piezas reutilizables ---------- */
+// La remisión va primero (pedido del usuario, 11-dic-2026): el número en grande y abajo la parte o el vendedor
+function remCelda(v){
+  var o = B.ordenDe(v);
+  if(o.tipo !== 'venta') return '<div class="rm otro"><b>' + (o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</b>' + (v.parte ? '<small>' + esc(v.parte) + '</small>' : '') + '</div>';
+  var sub = [v.parte, !o.sucursal && o.vendedor].filter(Boolean).join(' · ');
+  return '<div class="rm"><b>' + esc(o.num || o.remision) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
+}
 function tarjeta(v){
   var o = B.ordenDe(v), x = B.ver(v.version), s = X.accionPrincipal(v);
-  return '<div class="tv' + (v.estado === 'bloqueado' ? ' bloq' : '') + '" data-veh="' + v.id + '" role="button" tabindex="0">' + X.sil(v) +
+  return '<div class="tv' + (v.estado === 'bloqueado' ? ' bloq' : '') + '" data-veh="' + v.id + '" role="button" tabindex="0">' + remCelda(v) + X.sil(v) +
     '<div class="t1">' + X.pc(v.color) + '<span>' + esc(x.modelo + ' · ' + x.conf) + '</span></div>' +
-    '<div class="t2"><span>' + esc(o.tipo === 'venta' ? 'Rem. ' + o.remision : B.etiqueta(v)) + ' · ' + esc(B.destinoDe(v)) + '</span></div>' +
+    '<div class="t2"><span>' + esc(v.serie || B.destinoDe(v)) + (v.serie ? ' · ' + esc(B.destinoDe(v)) : '') + '</span></div>' +
     '<div class="t3">' + X.tiempo(v) +
       (v.especial ? '<span class="chip navy" title="' + esc(v.especial.caja) + '">' + ico('package') + B.faseCaja(v.especial.fase).corto + '</span>' : '') +
       (v.estado === 'bloqueado' ? '<span class="chip rojo">' + ico('lock') + esc(v.problema.motivo) + '</span>' : v.estado === 'trabajo' ? '<span class="chip azul"><span class="d"></span>En trabajo</span>' : v.estado === 'espera' ? '<span class="chip naranja"><span class="d"></span>En espera</span>' : '') +
@@ -33,13 +40,12 @@ function tarjeta(v){
       (s && s.ok && v.estado !== 'bloqueado' ? '<button class="btn pri chico avz" data-acc="' + v.id + '">' + esc(s.texto) + '</button>' : '') +
     '</div></div>';
 }
-function cabLista(){ return '<div class="lh"><span>Vehículo</span><span>Destino</span><span>Remisión</span><span>Progreso</span><span>Tiempo en fase</span><span>Estado</span><span style="text-align:right">Siguiente acción</span></div>' }
+function cabLista(){ return '<div class="lh"><span>Remisión</span><span>Vehículo</span><span>Destino</span><span>Progreso</span><span>Tiempo en fase</span><span>Estado</span><span style="text-align:right">Siguiente acción</span></div>' }
 function filaLista(v){
   var o = B.ordenDe(v), x = B.ver(v.version);
-  return '<div class="lr" data-veh="' + v.id + '">' +
-    '<div class="veh">' + X.sil(v) + '<div style="min-width:0"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf) + '</span>' + (v.prioridad === 'alta' ? '<span style="color:var(--red)" title="Prioridad">' + ico('star') + '</span>' : '') + '</b><small>' + esc(B.corto(v)) + (v.serie && B.ordenDe(v).tipo === 'venta' ? ' · ' + v.serie : '') + (v.especial ? ' · ' + esc(v.especial.caja) : '') + '</small></div></div>' +
+  return '<div class="lr" data-veh="' + v.id + '">' + remCelda(v) +
+    '<div class="veh">' + X.sil(v) + '<div style="min-width:0"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf) + '</span>' + (v.prioridad === 'alta' ? '<span style="color:var(--red)" title="Prioridad">' + ico('star') + '</span>' : '') + '</b><small>' + esc([B.color(v.color).nombre, v.serie].filter(Boolean).join(' · ')) + (v.especial ? ' · ' + esc(v.especial.caja) : '') + '</small></div></div>' +
     '<div class="dest"><b>' + esc(B.destinoDe(v)) + '</b><small>' + B.bodega(v.bodega).nombre + '</small></div>' +
-    '<div class="rem">' + (o.tipo === 'venta' ? esc(o.remision) : '<span class="chip">' + (o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</span>') + '</div>' +
     '<div>' + X.progreso(v) + (v.especial ? '<div style="margin-top:4px;display:flex;align-items:center;gap:6px"><small style="color:var(--muted);font-size:11px">Caja</small>' + X.progresoCaja(v) + '</div>' : '') + '</div>' +
     '<div>' + X.tiempo(v) + '</div><div>' + X.chipEstado(v) + '</div>' +
     '<div class="acc">' + X.botonAccion(v, true) + '</div></div>';

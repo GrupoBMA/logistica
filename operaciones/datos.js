@@ -87,7 +87,7 @@ function traducir(r){
     var id = 'O-' + venta_id;
     if(ord[id]) return ord[id];
     var tipo = v.tipo === 'showroom' ? 'showroom' : v.tipo === 'existencia' ? 'existencia' : 'venta';
-    return ord[id] = {id:id, real:venta_id, tipo:tipo, remision:tipo === 'venta' ? remSuc(v) : null, sucursal:v.sucursal || null,
+    return ord[id] = {id:id, real:venta_id, tipo:tipo, remision:tipo === 'venta' ? remSuc(v) : null, num:tipo === 'venta' ? (v.sucursal ? v.sucursal + '-' : '') + v.remision : null, sucursal:v.sucursal || null,
       vendedor:v.vendedor || null, destino:v.destino || (tipo === 'existencia' ? 'Existencia en bodega' : tipo === 'showroom' ? 'Showroom' : ''),
       tipoDestino:v.tipo_destino || null, fecha:ms(v.fecha), requerida:null, nota:v.nota || '', bodega:BOD[bodega] || bodega};
   }
