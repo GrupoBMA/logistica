@@ -52,3 +52,12 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .lr .rm.grande b{font-size:21px;letter-spacing:-.02em}
 .lr .rm.grande small{font-size:12.5px;font-weight:600}
 .lr .fcompra{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Buscador de remisión, a la derecha de Lista · Flujo · Mapa (12-dic-2026) */
+.busca.busca-rem{display:block;width:220px}
+.busca-rem input{font-size:16px;padding-right:34px}
+.busca-x{position:absolute;right:6px;top:7px;width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.busca-x:hover{background:rgba(0,0,0,.06)}
+.busca-n{font-size:13px;color:var(--muted)}
+.tv.hallada{box-shadow:0 0 0 2.5px var(--blue),var(--shadow)}
+@media (max-width:700px){.busca.busca-rem{width:100%}}

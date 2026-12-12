@@ -36,12 +36,14 @@
 
   var ult = null;   // lo último dibujado, para volver a dibujar al cambiar el tamaño de la ventana
   // caja: el div donde va; bodega: 'b1' | 'b2'; para: 'ventas' | 'showroom'; abrir(area): abre el panel de esa área
-  function dibujar(caja, bodega, para, abrir){
-    ult = {caja:caja, bodega:bodega, para:para, abrir:abrir};
+  // filtro (opcional, al buscar una remisión): {prod: fn(h), taller: fn(t)}; lo que no pasa no se dibuja
+  function dibujar(caja, bodega, para, abrir, filtro){
+    ult = {caja:caja, bodega:bodega, para:para, abrir:abrir, filtro:filtro};
     var crudo = window.Datos && Datos.crudo; if(!crudo || !window.InventarioApp._h.linea) return;
     var bk = bodega === 'b2' ? 'bodega2' : 'bodega1';
     var prod = (crudo.prod || []).filter(function(h){ return h.bodega === bk && (para === 'todos' || (para === 'showroom' ? h.para !== 'venta' : h.para === 'venta')) });
     var taller = (crudo.taller || []).filter(function(t){ return t.bodega === bk });
+    if(filtro){ prod = prod.filter(filtro.prod); taller = taller.filter(filtro.taller) }
     medir(caja);
     caja.innerHTML = '<div class="mp-linea"></div>';
     var lc = caja.firstChild;
@@ -54,7 +56,7 @@
   var t = null;
   window.addEventListener('resize', function(){
     clearTimeout(t);
-    t = setTimeout(function(){ if(ult && document.body.contains(ult.caja)) dibujar(ult.caja, ult.bodega, ult.para, ult.abrir) }, 200);
+    t = setTimeout(function(){ if(ult && document.body.contains(ult.caja)) dibujar(ult.caja, ult.bodega, ult.para, ult.abrir, ult.filtro) }, 200);
   });
 
   function alrededor(api, prod, taller, abrir){

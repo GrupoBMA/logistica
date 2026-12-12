@@ -241,6 +241,14 @@ var AREAS = {
 };
 var COLS = ['plan', 'armado', 'revision', 'reparacion', 'pintura', 'montaje', 'final', 'listo'];
 var plegadas = JSON.parse(mem('plegadas', '{}'));
+// Buscador de remisión (pedido del usuario, 12-dic-2026): Lista deja solo las buscadas, Flujo lleva a la tarjeta y Mapa esconde lo demás
+var PQ = '';
+function qRem(q){ return String(q || '').toLowerCase().replace(/\s+/g, '') }
+function esRem(v, q){
+  var o = B.ordenDe(v); if(o.tipo !== 'venta' || !q) return false;
+  var num = qRem(o.num), solo = o.sucursal && num.indexOf(qRem(o.sucursal) + '-') === 0 ? num.slice(o.sucursal.length + 1) : num;
+  return solo.indexOf(q) === 0 || num.indexOf(q) === 0;
+}
 Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   var vista = mem('prodVistaBod', 'lista'), para = mem('prodPara', 'ventas');
   var base = mios().filter(function(v){ return B.enFlujo(v) && v.fase !== 'orden' });
@@ -248,29 +256,51 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   var esVenta = function(v){ return B.ordenDe(v).tipo === 'venta' };
   var nVen = base.filter(esVenta).length;
   // Las pestañas Ventas/Showroom solo aplican en Lista; Flujo y Mapa llevan los dos juntos (pedido del usuario, 11-dic-2026)
-  var vs = vista !== 'lista' ? base : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : esVenta(v) });
+  var q = qRem(PQ), hallados = q ? base.filter(function(v){ return esRem(v, q) }) : [];
+  // Al buscar, la Lista deja solo las remisiones buscadas (sin importar la pestaña Ventas/Showroom)
+  var vs = vista !== 'lista' ? base : q ? hallados : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : esVenta(v) });
   var h = '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' + seg([['lista', 'Lista', 'list'], ['flujo', 'Flujo', 'columns'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
-    (vista === 'lista' ? seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Showroom', null, base.length - nVen]], para, 'para') : '') + '</div>';
-  if(vista === 'flujo') h += flujo(vs);
-  if(vista === 'lista') h += lista(vs.slice().sort(function(a, b){ return COLS.indexOf(a.fase) - COLS.indexOf(b.fase) || porUrgencia(a, b) }));
+    '<div class="busca busca-rem">' + ico('search') + '<input id="bRem" inputmode="search" placeholder="Remisión" autocomplete="off" value="' + esc(PQ) + '">' +
+      (PQ ? '<button class="busca-x" id="bRemX" title="Borrar">' + ico('x') + '</button>' : '') + '</div>' +
+    (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Showroom', null, base.length - nVen]], para, 'para') : '') +
+    (q && vista !== 'lista' ? '<span class="busca-n">' + (hallados.length ? hallados.length + (hallados.length === 1 ? ' vehículo' : ' vehículos') : 'No hay esa remisión') + '</span>' : '') + '</div>';
+  if(vista === 'flujo') h += flujo(vs, q && hallados);
+  if(vista === 'lista') h += q && !vs.length ? '<div class="lista">' + vacio('No hay esa remisión', 'Revisa el número.') + '</div>' : lista(vs.slice().sort(function(a, b){ return COLS.indexOf(a.fase) - COLS.indexOf(b.fase) || porUrgencia(a, b) }));
   // Mapa: el de la bodega de la app de siempre, sin Recibir, Contenedores, Plan, Órdenes ni Control (mapa-bodega.js)
   if(vista === 'mapa') h += '<div class="mp-bod" id="mpBod"></div>';
   c.innerHTML = h;
-  if(vista === 'mapa') MapaBodega.dibujar($('#mpBod', c), X.U().bodega, 'todos', panelArea);
+  if(vista === 'mapa'){
+    // Al buscar, en el mapa solo quedan los vehículos y conjuntos de Herrería de esas remisiones
+    var filtro = null;
+    if(q){
+      var reales = {}, unidades = {}, ordenes = {};
+      mios().filter(function(v){ return esRem(v, q) }).forEach(function(v){ if(v.real) reales[v.real] = 1; if(v.unidad) unidades[v.unidad] = 1; ordenes[B.ordenDe(v).real] = 1 });
+      filtro = {prod:function(h){ return reales[h.id] }, taller:function(t){ return t.unidad_id ? unidades[t.unidad_id] : t.venta_id && ordenes[t.venta_id] }};
+    }
+    MapaBodega.dibujar($('#mpBod', c), X.U().bodega, 'todos', panelArea, filtro);
+  }
+  var bq = $('#bRem', c);
+  bq.oninput = function(){ PQ = bq.value; clearTimeout(bq._t); bq._t = setTimeout(function(){ X.pintar(); var n = $('#bRem'); if(n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length) } }, 250) };
+  bq.onkeydown = function(e){ if(e.key === 'Escape' && PQ){ PQ = ''; X.pintar() } };
+  var bx = $('#bRemX', c); if(bx) bx.onclick = function(){ PQ = ''; X.pintar(); var n = $('#bRem'); if(n) n.focus() };
+  // Flujo: lleva a la primera tarjeta buscada
+  if(vista === 'flujo' && q && hallados.length){ var t1 = $('.tv.hallada', c); if(t1) t1.scrollIntoView({block:'center', inline:'center', behavior:'smooth'}) }
   $$('[data-vista]', c).forEach(function(b){ b.onclick = function(){ recordar('prodVistaBod', b.dataset.vista); X.pintar() } });
   $$('[data-para]', c).forEach(function(b){ b.onclick = function(){ recordar('prodPara', b.dataset.para); X.pintar() } });
   $$('[data-col]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var k = b.dataset.col; plegadas[k] = !plegadas[k]; recordar('plegadas', JSON.stringify(plegadas)); X.pintar() } });
   $$('[data-area]', c).forEach(function(b){ b.onclick = function(){ panelArea(b.dataset.area) } });
   $$('.tv', c).forEach(function(t){ t.onkeydown = function(e){ if(e.key === 'Enter') X.abrirVeh(t.dataset.veh) } });
 }};
-function flujo(vs){
+function flujo(vs, hallados){
+  var hall = {}; (hallados || []).forEach(function(v){ hall[v.id] = 1 });
   return '<div class="flujo">' + COLS.map(function(f){
     var en = vs.filter(function(v){ return v.fase === f }).sort(porUrgencia), F = B.fase(f), tarde = en.filter(function(v){ return B.atraso(v) }).length;
-    if(plegadas[f]) return '<div class="col chica" data-col="' + f + '" title="Abrir ' + F.nombre + '"><div class="col-h"><span class="ico">' + ico(F.ico) + '</span><span class="n">' + en.length + '</span><b>' + F.corto + '</b></div></div>';
+    var conHall = en.some(function(v){ return hall[v.id] });
+    if(plegadas[f] && !conHall) return '<div class="col chica" data-col="' + f + '" title="Abrir ' + F.nombre + '"><div class="col-h"><span class="ico">' + ico(F.ico) + '</span><span class="n">' + en.length + '</span><b>' + F.corto + '</b></div></div>';
     return '<div class="col"><div class="col-h"><span class="ico">' + ico(F.ico) + '</span><b>' + F.corto + '</b><span class="n">' + en.length + '</span>' + (tarde && f !== 'listo' ? '<span class="tarde">' + ico('clock') + tarde + '</span>' : '') +
       '<button class="tog" data-col="' + f + '" title="Contraer">' + ico('chevL') + '</button></div>' +
       '<div class="col-meta">Objetivo ' + B.objetivo(f) + ' h' + (F.cond ? ' · solo si aplica' : '') + '</div>' +
-      '<div class="col-b">' + (en.length ? en.map(tarjeta).join('') : '<div style="padding:18px 8px;text-align:center;color:var(--faint);font-size:13px">Sin vehículos</div>') + '</div></div>';
+      '<div class="col-b">' + (en.length ? en.map(function(v){ var t = tarjeta(v); return hall[v.id] ? t.replace('class="tv', 'class="tv hallada') : t }).join('') : '<div style="padding:18px 8px;text-align:center;color:var(--faint);font-size:13px">Sin vehículos</div>') + '</div></div>';
   }).join('') + '</div>';
 }
 function mapa(vs){
