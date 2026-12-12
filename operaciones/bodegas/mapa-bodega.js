@@ -79,15 +79,15 @@
       for(var yy = pu[0] + 1; yy < pu[0] + pu[1]; yy += 1.6) el('line', {x1:-81, x2:-79, y1:yy, y2:yy, stroke:'var(--muted)', 'stroke-width':.2}, muro);
     });
 
-    // Herrería: su mini línea H → F → P → ✓ que baja a Montaje
+    // Herrería: su mini línea de derecha a izquierda, H · P · F · ✓, que baja a Montaje (pedido del usuario, 12-dic-2026)
     var COL_T = {herreria:'#6c7a91', forrado:'#9a6ee0', pintura:'#e7698a', listo:'#3f9f5d'};
     var PASOS_T = [['herreria', 'H', 'Herrería'], ['forrado', 'F', 'Forrado'], ['pintura', 'P', 'Pintura'], ['listo', '✓', 'Para montar']];
     var mo = api.montaje || {x:148, y:70}, mc = mo.caja || {x:mo.x - 20, y:mo.y - 18, w:40, h:18};
-    var hy = 19, xBaja = mc.x + mc.w - 3.5, xs = [128, 143, 158, 173], yVuelta = hy + 13;
+    var hy = 19, xBaja = mc.x + mc.w - 3.5, xs = [173, 143, 158, 128], yVuelta = hy + 13;
     var marco = zona('herreria', F, 100, 5, 79, hy + 13, '#6c7a91');
     marco.querySelector('.fondo').setAttribute('fill-opacity', .05);
-    var VUELTA = ' H 177.5 V ' + yVuelta + ' H ' + xBaja + ' V ';
-    var BANDA_T = 'M ' + (xs[0] - 7) + ' ' + hy + VUELTA + (mc.y - .5);
+    var VUELTA = ' H 121 V ' + yVuelta + ' H ' + xBaja + ' V ';
+    var BANDA_T = 'M 177.5 ' + hy + VUELTA + (mc.y - .5);
     el('path', {d:BANDA_T, fill:'none', stroke:'#1d4049', 'stroke-width':2.6, 'stroke-linejoin':'round', 'stroke-opacity':.85}, F);
     el('path', {d:BANDA_T, class:'ln-flujo'}, F);
     var vivos = taller.filter(function(x){ return x.etapa !== 'montado' });
