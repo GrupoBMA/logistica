@@ -76,3 +76,8 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .fila-rem b,.fila-rem small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fila-rem b .pc{margin-right:6px;vertical-align:1px}
 .fila-rem .rm.otro b{font-size:11px}
+
+/* Lista con todo: En producción, Por armar y Esperan piezas (12-dic-2026) */
+.lgrupo{padding:16px 16px 8px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line-2);background:var(--raised)}
+.lgrupo span{font-weight:600;color:var(--faint);margin-left:4px}
+.chip.morado{background:#F1EAFB;color:#7A4FC2}
