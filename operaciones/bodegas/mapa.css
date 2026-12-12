@@ -61,3 +61,18 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .busca-n{font-size:13px;color:var(--muted)}
 .tv.hallada{box-shadow:0 0 0 2.5px var(--blue),var(--shadow)}
 @media (max-width:700px){.busca.busca-rem{width:100%}}
+
+/* Remisión sola y la sucursal abajo también en Flujo y en el panel del Mapa (12-dic-2026) */
+.rm.grande.l6 b{font-size:17px}
+.rm.grande.l7 b{font-size:14px}
+.tv .rm.grande{flex-direction:column;align-items:flex-start;gap:0}
+.tv .rm.grande b{font-size:19px}
+.tv .rm.grande small{font-size:12px;font-weight:600}
+.fila-rem .rm{width:64px;flex:none;padding-right:10px;border-right:1px solid var(--line);align-self:stretch}
+.fila-rem .rm.grande b{font-size:20px}
+.fila-rem .rm.grande.l6 b{font-size:16px}
+.fila-rem .rm.grande.l7 b{font-size:13px}
+.fila-rem .rm.grande small{font-size:12px;font-weight:600}
+.fila-rem b,.fila-rem small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila-rem b .pc{margin-right:6px;vertical-align:1px}
+.fila-rem .rm.otro b{font-size:11px}

@@ -28,7 +28,9 @@ function remCelda(v, enLista){
     // En Lista (pedido del usuario, 11-dic-2026): el puro número y abajo la sucursal, como los que llevan vendedor
     var abajo = [v.parte, o.sucursal || o.vendedor].filter(Boolean).join(' · ');
     var num = o.num && o.sucursal && o.num.indexOf(o.sucursal + '-') === 0 ? o.num.slice(o.sucursal.length + 1) : o.num;
-    return '<div class="rm grande"><b>' + esc(num) + '</b>' + (abajo ? '<small>' + esc(abajo) + '</small>' : '') + '</div>';
+    // Si la remisión es larga (FACT-13), la letra baja para que se vea completa (pedido del usuario, 12-dic-2026)
+    var largo = String(num || '').length, tam = largo >= 7 ? ' l7' : largo === 6 ? ' l6' : '';
+    return '<div class="rm grande' + tam + '"><b>' + esc(num) + '</b>' + (abajo ? '<small>' + esc(abajo) + '</small>' : '') + '</div>';
   }
   if(o.tipo !== 'venta') return '<div class="rm otro"><b>' + (o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</b>' + (v.parte ? '<small>' + esc(v.parte) + '</small>' : '') + '</div>';
   var sub = [v.parte, !o.sucursal && o.vendedor].filter(Boolean).join(' · ');
@@ -36,9 +38,9 @@ function remCelda(v, enLista){
 }
 function tarjeta(v){
   var o = B.ordenDe(v), x = B.ver(v.version), s = X.accionPrincipal(v);
-  return '<div class="tv' + (v.estado === 'bloqueado' ? ' bloq' : '') + '" data-veh="' + v.id + '" role="button" tabindex="0">' + remCelda(v) + X.sil(v) +
+  return '<div class="tv' + (v.estado === 'bloqueado' ? ' bloq' : '') + '" data-veh="' + v.id + '" role="button" tabindex="0">' + remCelda(v, true) + X.sil(v) +
     '<div class="t1">' + X.pc(v.color) + '<span>' + esc(x.modelo + ' · ' + x.conf) + '</span></div>' +
-    '<div class="t2"><span>' + esc(v.serie || B.destinoDe(v)) + (v.serie ? ' · ' + esc(B.destinoDe(v)) : '') + '</span></div>' +
+    '<div class="t2"><span>' + esc(B.destinoDe(v)) + '</span></div>' +
     '<div class="t3">' + X.tiempo(v) +
       (v.especial ? '<span class="chip navy" title="' + esc(v.especial.caja) + '">' + ico('package') + B.faseCaja(v.especial.fase).corto + '</span>' : '') +
       (v.estado === 'bloqueado' ? '<span class="chip rojo">' + ico('lock') + esc(v.problema.motivo) + '</span>' : v.estado === 'trabajo' ? '<span class="chip azul"><span class="d"></span>En trabajo</span>' : v.estado === 'espera' ? '<span class="chip naranja"><span class="d"></span>En espera</span>' : '') +
@@ -50,7 +52,7 @@ function cabLista(){ return '<div class="lh"><span>Remisión</span><span>Vehícu
 function filaLista(v){
   var o = B.ordenDe(v), x = B.ver(v.version);
   return '<div class="lr" data-veh="' + v.id + '">' + remCelda(v, true) +
-    '<div class="veh">' + X.sil(v) + '<div style="min-width:0"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf) + '</span>' + (v.prioridad === 'alta' ? '<span style="color:var(--red)" title="Prioridad">' + ico('star') + '</span>' : '') + '</b><small>' + esc([B.color(v.color).nombre, v.serie].filter(Boolean).join(' · ')) + (v.especial ? ' · ' + esc(v.especial.caja) : '') + '</small></div></div>' +
+    '<div class="veh">' + X.sil(v) + '<div style="min-width:0"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf) + '</span>' + (v.prioridad === 'alta' ? '<span style="color:var(--red)" title="Prioridad">' + ico('star') + '</span>' : '') + '</b><small>' + esc(B.color(v.color).nombre) + (v.especial ? ' · ' + esc(v.especial.caja) : '') + '</small></div></div>' +
     '<div class="dest"><b>' + esc(B.destinoDe(v)) + '</b><small>' + B.bodega(v.bodega).nombre + '</small></div>' +
     '<div>' + X.progreso(v) + (v.especial ? '<div style="margin-top:4px;display:flex;align-items:center;gap:6px"><small style="color:var(--muted);font-size:11px">Caja</small>' + X.progresoCaja(v) + '</div>' : '') + '</div>' +
     '<div class="fcompra">' + fechaCompra(o) + '</div><div>' + X.chipEstado(v) + '</div>' +
@@ -334,7 +336,7 @@ function panelArea(k){
     var vs = k === 'herreria' ? mios().filter(function(v){ return v.especial && ['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase) >= 0 }) : mios().filter(function(v){ return v.fase === A.f && paraOk(v) });
     vs.sort(porUrgencia);
     b.innerHTML = (vs.length ? '<div class="grupo">' + vs.map(function(v){
-      return '<div class="fila-h" data-veh="' + v.id + '" style="cursor:pointer">' + X.sil(v) + '<div style="flex:1;min-width:0"><b>' + esc(B.nombreVeh(v)) + '</b><small>' + esc(B.etiqueta(v)) + ' · ' + esc(B.destinoDe(v)) + '</small>' +
+      return '<div class="fila-h fila-rem" data-veh="' + v.id + '" style="cursor:pointer">' + remCelda(v, true) + X.sil(v) + '<div style="flex:1;min-width:0"><b>' + X.pc(v.color) + esc(B.nombreVeh(v)) + '</b><small>' + esc([B.color(v.color).nombre, B.destinoDe(v)].filter(Boolean).join(' · ')) + '</small>' +
         (k === 'herreria' ? '<div style="margin-top:6px;display:flex;gap:8px;align-items:center">' + X.progresoCaja(v) + '<small>' + esc(v.especial.caja) + ' · vehículo en ' + B.fase(v.fase).corto + '</small></div>' : '') + '</div>' +
         '<div class="der">' + (k === 'herreria' ? (X.U().rol !== 'logistica' && B.puede(X.U(), v) ? '<button class="btn pri chico" data-caja="' + v.id + '">Avanzar caja</button>' : '') : X.tiempo(v) + X.botonAccion(v, true)) + '</div></div>';
     }).join('') + '</div>' : vacio('Sin vehículos en esta área', ''));
