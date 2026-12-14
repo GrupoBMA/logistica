@@ -448,6 +448,18 @@ function menuFiltro(b, k, vs){
 }
 
 /* ---------- Nueva orden en 3 pasos ---------- */
+/* Aviso encima de la ventana del pedido, sin cerrarla (el de siempre reemplazaba la ventana y se perdía lo capturado; pedido del usuario, 14-dic-2026) */
+function avisoEncima(t){
+  var v = document.createElement('div'); v.className = 'np-velo';
+  var w = document.createElement('div'); w.className = 'np-ven';
+  w.innerHTML = '<div class="np-vh"><b>Falta algo</b></div><div class="np-vb"><div class="aviso-b rojo" style="margin:0">' + ico('alert') + '<span>' + esc(t) + '</span></div>' +
+    '<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn pri" data-ok>Entendido</button></div></div>';
+  document.body.appendChild(v); document.body.appendChild(w);
+  function cerrar(){ v.remove(); w.remove(); document.removeEventListener('keydown', tecla, true) }
+  function tecla(e){ if(e.key === 'Escape' || e.key === 'Enter'){ e.preventDefault(); e.stopImmediatePropagation(); cerrar() } }
+  document.addEventListener('keydown', tecla, true);
+  v.onclick = cerrar; $('[data-ok]', w).onclick = cerrar; $('[data-ok]', w).focus();
+}
 function nuevaOrden(tipo){
   var u = X.U(), N = {paso:tipo ? 2 : 1, tipo:tipo || null, lineas:[], cur:{n:1, acc:[]}, bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:null, destino:null, requerida:null, nota:''};
   var m = X.abrirModal(tipo ? 'Nuevo pedido · Vehículo para ' + (tipo === 'venta' ? 'venta' : 'showroom') : 'Nueva orden', '', '<span class="izq" id="noInfo"></span><button class="btn sec" id="noAtras">Cancelar</button><button class="btn pri" id="noSig">Siguiente</button>', {sinFoco:true, pasos:' '});
@@ -582,8 +594,8 @@ function nuevaOrden(tipo){
   function SUCS(){ return B.SUCURSALES.map(function(s){ return [s.id, s.nombre] }) }
   function agregar(cv){
     var notaI = $('#npNota', m); if(notaI) cv.nota = notaI.value.trim();
-    if(!cv.col){ X.toastError('Escoge el color.'); return false }
-    if(cv.esp && !cv.caja && !cv.toldo && !cv.nota && cv.trasera !== 'En chasis'){ X.toastError('Es especial: escoge caja, toldo, en chasis o escribe una nota.'); return false }
+    if(!cv.col){ avisoEncima('Escoge el color.'); return false }
+    if(cv.esp && !cv.caja && !cv.toldo && !cv.nota && cv.trasera !== 'En chasis'){ avisoEncima('Es especial: escoge caja, toldo, en chasis o escribe una nota.'); return false }
     var nI = $('#noN', m), n = Math.max(1, parseInt(nI ? nI.value : cv.n, 10) || 1);
     var acc = cv.esp ? [cv.trasera, cv.toldo, cv.nota].filter(Boolean) : [], caja = cv.esp ? cv.caja || null : null;
     var igual = N.lineas.filter(function(l){ return l.ver === cv.ver && l.col === cv.col && l.caja === caja && l.acc.join() === acc.join() })[0];
@@ -607,7 +619,7 @@ function nuevaOrden(tipo){
     if(t.id === 'noSig'){
       // Lo que está escogido se agrega solo al dar Siguiente (pedido del usuario, 14-dic-2026: no dejaba seguir)
       if(N.paso === 2 && cv.ver && !agregar(cv)) return;
-      if(N.paso === 2 && !N.lineas.length){ X.toastError('Escoge el modelo.'); return }
+      if(N.paso === 2 && !N.lineas.length){ avisoEncima('Escoge el modelo.'); return }
       if(N.paso < 3){ N.paso++; m._err = false; dib(); return }
       var falta = N.tipo === 'venta' && (!N.remision.trim() || !N.sucursal || !N.vendedor || !N.destino) || N.tipo === 'showroom' && !N.sucursal;
       if(falta){ m._err = true; dib(); X.toast('Faltan datos obligatorios'); return }
@@ -1267,7 +1279,7 @@ function hacerAditamento(para){
     var rem = $('#hrRem', m); if(rem) sel.rem = rem.value.trim();
     var falta = !Object.keys(sel.adit).some(function(k){ return sel.adit[k] }) && !sel.nota ? 'Escoge un aditamento o escribe una nota.'
       : !sel.para ? 'Escoge para qué es.' : sel.para === 'venta' && !sel.rem ? 'Escribe la remisión.' : (sel.para === 'showroom' || sel.para === 'venta') && !sel.suc ? 'Escoge la sucursal.' : '';
-    if(falta){ X.toastError(falta); return }
+    if(falta){ avisoEncima(falta); return }
     X.cerrarModal(); noGuarda();
   };
 }
