@@ -164,6 +164,8 @@ function cargar(){
     rpc('inv_plan', {p_bodega:'bodega1', p_semana:hoyISO}).catch(function(){ return null }),
     rpc('inv_plan', {p_bodega:'bodega2', p_semana:hoyISO}).catch(function(){ return null })
   ]).then(function(x){
+    // Página de pruebas (operaciones/pruebas): igual a bodegas pero sin vehículos, órdenes ni aditamentos
+    if(window.SIN_VEHICULOS){ x[0] = []; x[1] = []; x[2] = []; x[5] = null; x[6] = null }
     B.VERS.length = 0;
     crudo.prod = x[0]; crudo.taller = x[2]; crudo.inv = x[3];
     var S = traducir({prod:x[0], ventas:x[1], taller:x[2], inv:x[3], cont:x[4], plan:[x[5], x[6]].filter(Boolean)});
