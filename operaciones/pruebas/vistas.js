@@ -568,7 +568,7 @@ function nuevaOrden(tipo){
     $('#noAtras', m).textContent = N.paso === 1 ? 'Cancelar' : 'Atrás';
     if(tipo) $('.pasos', m).innerHTML = ['Vehículos', 'Datos del pedido'].map(function(t, i){ var n = i + 2; return (i ? '<span class="sep"></span>' : '') + '<span class="ps' + (N.paso === n ? ' on' : N.paso > n ? ' ok' : '') + '"><i>' + (N.paso > n ? '✓' : n - 1) + '</i>' + t + '</span>' }).join('');
     $('#noSig', m).textContent = N.paso === 3 ? 'Guardar orden' : 'Siguiente';
-    $('#noSig', m).disabled = N.paso === 1 && !N.tipo || N.paso === 2 && !N.lineas.length;
+    $('#noSig', m).disabled = N.paso === 1 && !N.tipo || N.paso === 2 && !N.lineas.length && !N.cur.ver;
     // campos con autocompletado (solo valores del catálogo)
     if(N.paso === 3){
       enlazarAC($('#noSuc', m), SUCS(), function(v){ N.sucursal = v; var s = B.suc(v); if(N.tipo !== 'venta' || !N.destino) N.destino = s.nombre; if(s.vend.length === 1) N.vendedor = s.vend[0]; dib() });
@@ -580,6 +580,17 @@ function nuevaOrden(tipo){
     }
   }
   function SUCS(){ return B.SUCURSALES.map(function(s){ return [s.id, s.nombre] }) }
+  function agregar(cv){
+    var notaI = $('#npNota', m); if(notaI) cv.nota = notaI.value.trim();
+    if(!cv.col){ X.toastError('Escoge el color.'); return false }
+    if(cv.esp && !cv.caja && !cv.toldo && !cv.nota && cv.trasera !== 'En chasis'){ X.toastError('Es especial: escoge caja, toldo, en chasis o escribe una nota.'); return false }
+    var nI = $('#noN', m), n = Math.max(1, parseInt(nI ? nI.value : cv.n, 10) || 1);
+    var acc = cv.esp ? [cv.trasera, cv.toldo, cv.nota].filter(Boolean) : [], caja = cv.esp ? cv.caja || null : null;
+    var igual = N.lineas.filter(function(l){ return l.ver === cv.ver && l.col === cv.col && l.caja === caja && l.acc.join() === acc.join() })[0];
+    if(igual) igual.n += n; else N.lineas.push({ver:cv.ver, col:cv.col, n:n, caja:caja, acc:acc});
+    N.cur = {n:1, acc:[]};
+    return true;
+  }
   m.onclick = function(e){
     var t = e.target.closest('button'); if(!t || !m.contains(t)) return;
     var d = t.dataset, cv = N.cur;
@@ -591,16 +602,12 @@ function nuevaOrden(tipo){
     if(d.n){ cv.n = Math.max(1, cv.n + +d.n); dib() }
     if(d.quitar){ N.lineas.splice(+d.quitar, 1); dib() }
     if(d.req !== undefined){ N.requerida = d.req ? +d.req : null; dib() }
-    if(t.id === 'noAdd'){
-      if(!cv.col){ X.toastError('Escoge el color.'); return }
-      if(cv.esp && !cv.caja && !cv.toldo && !cv.nota && cv.trasera !== 'En chasis'){ X.toastError('Es especial: escoge caja, toldo, en chasis o escribe una nota.'); return }
-      var n = Math.max(1, parseInt($('#noN', m).value, 10) || 1);
-      var acc = cv.esp ? [cv.trasera, cv.toldo, cv.nota].filter(Boolean) : [], caja = cv.esp ? cv.caja || null : null;
-      var igual = N.lineas.filter(function(l){ return l.ver === cv.ver && l.col === cv.col && l.caja === caja && l.acc.join() === acc.join() })[0];
-      if(igual) igual.n += n; else N.lineas.push({ver:cv.ver, col:cv.col, n:n, caja:caja, acc:acc});
-      N.cur = {n:1, acc:[]}; dib() }
+    if(t.id === 'noAdd'){ if(agregar(cv)) dib() }
     if(t.id === 'noAtras'){ if(N.paso === 1) X.cerrarModal(); else if(tipo && N.paso === 2) nuevoPedido({que:'vehiculo', para:tipo}); else { N.paso--; dib() } }
     if(t.id === 'noSig'){
+      // Lo que está escogido se agrega solo al dar Siguiente (pedido del usuario, 14-dic-2026: no dejaba seguir)
+      if(N.paso === 2 && cv.ver && !agregar(cv)) return;
+      if(N.paso === 2 && !N.lineas.length){ X.toastError('Escoge el modelo.'); return }
       if(N.paso < 3){ N.paso++; m._err = false; dib(); return }
       var falta = N.tipo === 'venta' && (!N.remision.trim() || !N.sucursal || !N.vendedor || !N.destino) || N.tipo === 'showroom' && !N.sucursal;
       if(falta){ m._err = true; dib(); X.toast('Faltan datos obligatorios'); return }
