@@ -83,8 +83,10 @@ P.cajaDe = function(v){ var t = (Datos.crudo.taller || []).filter(function(x){ r
 /* Cada acción del sistema se guarda después de hacerse bien */
 B.hacer = function(nombre){
   var args = [].slice.call(arguments, 1), guardados = args.map(ser);
-  var r = hacerOriginal.apply(null, arguments);
-  if(nombre === 'montar' && args[0]){ var t = (Datos.crudo.taller || []).filter(function(x){ return x.unidad_id === args[0].unidad })[0]; if(t) t.etapa = 'montado' }
+  // Al montar, el aditamento queda montado antes de volver a pintar (así se ve viajar a Montaje antes que el vehículo)
+  var t = nombre === 'montar' && args[0] ? (Datos.crudo.taller || []).filter(function(x){ return x.unidad_id === args[0].unidad })[0] : null, antes = t && t.etapa;
+  if(t) t.etapa = 'montado';
+  try{ var r = hacerOriginal.apply(null, arguments) }catch(e){ if(t) t.etapa = antes; throw e }
   grabar(nombre, guardados);
   return r;
 };

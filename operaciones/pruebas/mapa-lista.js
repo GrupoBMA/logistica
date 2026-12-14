@@ -48,6 +48,8 @@ var SEL = {area:'armado', veh:null};
 /* El vehículo se ve moverse por la banda cuando cambia de estación (pedido del usuario, 14-dic-2026, como en la app de antes).
    CUR = dónde se dibujó cada uno ahora; PREV = dónde estaba la vez anterior. */
 var CUR = {}, PREV = {}, G = {};
+// Lo mismo para los aditamentos de Herrería (CURA/PREVA) y el camino de su banda a Montaje (GH)
+var CURA = {}, PREVA = {}, GH = null;
 var IZQ = {orden:1, armado:1, revision:1, reparacion:1};
 // Los puntos de la banda por donde entra o sale cada estación (de la estación hacia la línea)
 var REP_IN = 610, REP_OUT = 500;
@@ -65,8 +67,33 @@ function ruta(a, b){
   }
   return r.concat(pb);
 }
+function largoDe(pts){ var l = 0; for(var i = 1; i < pts.length; i++) l += Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y); return l }
+function cuadros(pts, f){ var l = largoDe(pts), h = 0; return pts.map(function(p, i){ if(i) h += Math.abs(p.x - pts[i - 1].x) + Math.abs(p.y - pts[i - 1].y); return {transform:'translate(' + p.x + 'px,' + p.y + 'px)', offset:l ? h / l : i / (pts.length - 1), opacity:f ? f(i, pts.length) : 1} }) }
+/* Al montar (pedido del usuario, 14-dic-2026): el aditamento que estaba en "Para montar" baja por su banda hasta Montaje
+   y desaparece; cuando llega, su vehículo pasa de Montaje a Revisión final. Regresa cuánto espera el vehículo. */
+function viajeAditamentos(svg){
+  var espera = {};
+  if(!GH) return espera;
+  Object.keys(PREVA).forEach(function(id){
+    var a = PREVA[id]; if(CURA[id] || a.etapa !== 'listo') return;
+    var cx = a.x + a.w / 2, cy = a.y + a.h / 2;
+    var pts = [{x:cx, y:cy}, {x:a.xc, y:cy}, {x:a.xc, y:GH.ly}, {x:GH.c4, y:GH.ly}, {x:GH.c4, y:GH.by}, {x:GH.mx, y:GH.by}, {x:GH.mx, y:GH.my + 30}]
+      .map(function(p){ return {x:p.x - a.w / 2, y:p.y - a.h / 2} });
+    var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'mv-adv');
+    g.innerHTML = '<rect x="3" y="0" width="' + (a.w - 6) + '" height="' + (a.h - 4) + '" rx="7" fill="var(--surface)" stroke="#7C5CC4" stroke-width="3"/>' + window.Vistas.svgAdit(a.nombre, 6, 3, a.w - 12, a.h - 10);
+    svg.appendChild(g);
+    var d = Math.min(6000, 1400 + largoDe(pts) * 2.6);
+    var an = g.animate(cuadros(pts, function(i, n){ return i === n - 1 ? 0 : 1 }), {duration:d, easing:'ease-in-out', fill:'forwards'});
+    an.onfinish = an.oncancel = function(){ g.remove() };
+    if(a.veh) espera[a.veh] = d;
+  });
+  return espera;
+}
 function animar(svg){
-  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ PREV = CUR; return }
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ PREV = CUR; PREVA = CURA; return }
+  var espera = viajeAditamentos(svg);
+  PREVA = CURA;
   Object.keys(CUR).forEach(function(id){
     var a = PREV[id], b = CUR[id]; if(!a || a.k === b.k || !EST[a.k] || !EST[b.k]) return;
     var g = svg.querySelector('.mv-v[data-mv="' + id + '"]'); if(!g) return;
@@ -75,7 +102,7 @@ function animar(svg){
     var largo = 0; for(var i = 1; i < pts.length; i++) largo += Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y);
     var hecho = 0, frames = pts.map(function(p, i){ if(i) hecho += Math.abs(p.x - pts[i - 1].x) + Math.abs(p.y - pts[i - 1].y); return {transform:'translate(' + p.x + 'px,' + p.y + 'px)', offset:largo ? hecho / largo : i / (pts.length - 1)} });
     g.classList.add('viaja'); svg.appendChild(g);   // encima de todo mientras viaja
-    var an = g.animate(frames, {duration:Math.min(7000, 1600 + largo * 2.6), easing:'ease-in-out'});
+    var an = g.animate(frames, {duration:Math.min(7000, 1600 + largo * 2.6), easing:'ease-in-out', delay:espera[id] || 0, fill:'backwards'});
     an.onfinish = an.oncancel = function(){ g.classList.remove('viaja') };
   });
   PREV = CUR;
@@ -125,6 +152,7 @@ function herreria(vs, W){
   var c4 = zx + 20 + (np - 1) * (sw + gap) + sw / 2, mx = EST.montaje.x + SW / 2, ly = zy + zh - 16;
   var camino = 'M ' + (zx + 20) + ' ' + ly + ' H ' + c4 + ' V ' + (BANDA_Y - 28) + ' H ' + mx + ' V ' + EST.montaje.y;
   s += '<path class="mv-banda del esp" d="' + camino + '"/><path class="mv-flujo" d="' + camino + '"/>';
+  GH = {ly:ly, c4:c4, by:BANDA_Y - 28, mx:mx, my:EST.montaje.y};
   PASOS_T.forEach(function(p, k){
     var id = 'h-' + p[0], en = vs.filter(function(t){ return t.etapa === p[0] }), x = zx + 20 + k * (sw + gap), on = SEL.area === id;
     var cw = 64, ch = 44, cols = Math.max(1, Math.floor((sw - 20) / cw)), filas = Math.floor((bh - 60) / ch), cupo = cols * filas;
@@ -135,6 +163,7 @@ function herreria(vs, W){
       '<text class="mv-t" x="' + (x + 48) + '" y="' + (by + 34) + '">' + esc(p[2]) + '</text>' + conteo(x + sw - 24, by + 26, en.length);
     ver.forEach(function(t, i){
       var ax = x0 + (i % cols) * cw, ay = by + 54 + Math.floor(i / cols) * ch;
+      CURA[t.id] = {x:ax, y:ay, w:cw, h:ch, xc:x + sw / 2, etapa:t.etapa, nombre:t.nombre, veh:t.veh ? t.veh.id : null};
       s += '<g><title>' + esc(t.nombre) + '</title><rect x="' + (ax + 3) + '" y="' + ay + '" width="' + (cw - 6) + '" height="' + (ch - 4) + '" rx="7" fill="var(--surface)"/>' + window.Vistas.svgAdit(t.nombre, ax + 6, ay + 3, cw - 12, ch - 10) + '</g>';
     });
     if(en.length > cupo){ var i = cupo - 1; s += '<text class="mv-mas" x="' + (x0 + (i % cols) * cw + cw / 2) + '" y="' + (by + 54 + Math.floor(i / cols) * ch + ch / 2 + 4) + '">+' + (en.length - ver.length) + '</text>' }
@@ -171,7 +200,7 @@ function dibujar(cajaL, vs, o){
   // Al buscar, si la estación de la lista no tiene lo buscado, se va a la del primero que salió
   if(o.q && !deArea(SEL.area).length){ if(vs.length && porFase[estDe(vs[0])]) SEL.area = estDe(vs[0]); else if(taller.length) SEL.area = 'h-' + taller[0].etapa }
 
-  CUR = {};
+  CUR = {}; CURA = {};
   var cy = function(k){ return EST[k].y + EST[k].h / 2 };
   var PRIN = 'M ' + (20 + SW) + ' ' + cy('orden') + ' H ' + BL + ' V ' + BANDA_Y + ' H ' + BR + ' V ' + cy('listo');
   // La salida: abajo de la tarjeta de Listo (pedido del usuario, 14-dic-2026)
