@@ -185,7 +185,7 @@ function hoyBodega(c){
   h += '<div class="sec-t"><h2>Atender primero</h2><small>Bloqueados, prioridades y fuera de tiempo</small></div>' + lista(urg);
   c.innerHTML = h;
   $$('[data-ir]', c).forEach(function(b){ b.onclick = function(){ X.ir(b.dataset.ir) } });
-  $('#nuevaOrden', c).onclick = nuevaOrden;
+  $('#nuevaOrden', c).onclick = function(){ nuevaOrden() };
 }
 function DIASEM(){ var d = new Date(); return ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()] + ' ' + d.getDate() }
 
@@ -276,7 +276,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
     '<div class="busca busca-rem">' + ico('search') + '<input id="bRem" inputmode="search" placeholder="Remisión" autocomplete="off" value="' + esc(PQ) + '">' +
       (PQ ? '<button class="busca-x" id="bRemX" title="Borrar">' + ico('x') + '</button>' : '') + '</div>' +
     (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, esH ? nVenH : nVen], ['showroom', 'Showroom', null, esH ? nSrH : base.length - nVen]], para, 'para') : '') +
-    (vista === 'lista' && !q && esH ? '<button class="btn pri" data-hnuevo style="margin-left:auto">' + ico('plus') + 'Hacer aditamento</button>' : '') +
+    '<button class="btn pri" data-hnuevo style="margin-left:auto">' + ico('plus') + 'Nuevo pedido</button>' +
     (q && vista !== 'lista' ? '<span class="busca-n">' + (hallados.length ? hallados.length + (hallados.length === 1 ? ' vehículo' : ' vehículos') : 'No hay esa remisión') + '</span>' : '') + '</div>';
   if(vista === 'lista') h += '<div class="lst' + (q ? ' sin-menu' : '') + '">' + (q ? '' : menuProdHerr(est, cuentaEst, cuentaHerreria(ts))) + '<div class="lst-d">' +
     (q && !vs.length ? '<div class="lista">' + vacio('No hay esa remisión', 'Revisa el número.') + '</div>' : esH && !q ? listaHerreria(ts, est) : listaGrupos(vs)) + '</div></div>';
@@ -300,7 +300,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   $$('[data-para]', c).forEach(function(b){ b.onclick = function(){ recordar('prodPara', b.dataset.para); X.pintar() } });
   $$('[data-est]', c).forEach(function(b){ b.onclick = function(){ recordar('prodEstado', b.dataset.est); X.pintar() } });
   $$('[data-hacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); noGuarda() } });
-  var hn = $('[data-hnuevo]', c); if(hn) hn.onclick = hacerAditamento;
+  var hn = $('[data-hnuevo]', c); if(hn) hn.onclick = function(){ nuevoPedido() };
   $$('[data-col]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var k = b.dataset.col; plegadas[k] = !plegadas[k]; recordar('plegadas', JSON.stringify(plegadas)); X.pintar() } });
   $$('[data-area]', c).forEach(function(b){ b.onclick = function(){ panelArea(b.dataset.area) } });
   $$('.tv', c).forEach(function(t){ t.onkeydown = function(e){ if(e.key === 'Enter') X.abrirVeh(t.dataset.veh) } });
@@ -434,7 +434,7 @@ Vistas.pedidos = {titulo:'Pedidos', dibujar:function(c){
   c.innerHTML = h;
   $$('[data-tipo]', c).forEach(function(b){ b.onclick = function(){ PF.tipo = b.dataset.tipo; X.pintar() } });
   $$('[data-rap]', c).forEach(function(b){ b.onclick = function(){ PF.rap = b.dataset.rap; X.pintar() } });
-  var nq = $('#nuevaOrden', c); if(nq) nq.onclick = nuevaOrden;
+  var nq = $('#nuevaOrden', c); if(nq) nq.onclick = function(){ nuevaOrden() };
   var q = $('#pq', c); q.oninput = function(){ PF.q = q.value; clearTimeout(q._t); q._t = setTimeout(function(){ X.pintar(); var n = $('#pq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }, 250) };
   var lim = $('#limpiar', c); if(lim) lim.onclick = function(){ PF.vend = PF.suc = PF.modelo = PF.dest = PF.fecha = null; PF.q = ''; X.pintar() };
   $$('[data-fil]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); menuFiltro(b, b.dataset.fil, porTipo) } });
@@ -448,9 +448,9 @@ function menuFiltro(b, k, vs){
 }
 
 /* ---------- Nueva orden en 3 pasos ---------- */
-function nuevaOrden(){
-  var u = X.U(), N = {paso:1, tipo:null, lineas:[], cur:{n:1, acc:[]}, bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:null, destino:null, requerida:null, nota:''};
-  var m = X.abrirModal('Nueva orden', '', '<span class="izq" id="noInfo"></span><button class="btn sec" id="noAtras">Cancelar</button><button class="btn pri" id="noSig">Siguiente</button>', {sinFoco:true, pasos:' '});
+function nuevaOrden(tipo){
+  var u = X.U(), N = {paso:tipo ? 2 : 1, tipo:tipo || null, lineas:[], cur:{n:1, acc:[]}, bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:null, destino:null, requerida:null, nota:''};
+  var m = X.abrirModal(tipo ? 'Nuevo pedido · Vehículo para ' + (tipo === 'venta' ? 'venta' : 'showroom') : 'Nueva orden', '', '<span class="izq" id="noInfo"></span><button class="btn sec" id="noAtras">Cancelar</button><button class="btn pri" id="noSig">Siguiente</button>', {sinFoco:true, pasos:' '});
   function pasos(){ return ['Tipo de orden', 'Vehículos', 'Datos de la orden'].map(function(t, i){ var n = i + 1; return (i ? '<span class="sep"></span>' : '') + '<span class="ps' + (N.paso === n ? ' on' : N.paso > n ? ' ok' : '') + '"><i>' + (N.paso > n ? '✓' : n) + '</i>' + t + '</span>' }).join('') }
   function disp(l, sinEsta){
     var usados = N.lineas.filter(function(x){ return x !== sinEsta && x.ver === l.ver }).reduce(function(s, x){ return s + x.n }, 0);
@@ -503,6 +503,7 @@ function nuevaOrden(){
     var total = N.lineas.reduce(function(s, l){ return s + l.n }, 0);
     $('#noInfo', m).textContent = N.paso === 2 && total ? total + ' vehículo(s) en la orden' : '';
     $('#noAtras', m).textContent = N.paso === 1 ? 'Cancelar' : 'Atrás';
+    if(tipo) $('.pasos', m).innerHTML = ['Vehículos', 'Datos del pedido'].map(function(t, i){ var n = i + 2; return (i ? '<span class="sep"></span>' : '') + '<span class="ps' + (N.paso === n ? ' on' : N.paso > n ? ' ok' : '') + '"><i>' + (N.paso > n ? '✓' : n - 1) + '</i>' + t + '</span>' }).join('');
     $('#noSig', m).textContent = N.paso === 3 ? 'Guardar orden' : 'Siguiente';
     $('#noSig', m).disabled = N.paso === 1 && !N.tipo || N.paso === 2 && !N.lineas.length;
     // campos con autocompletado (solo valores del catálogo)
@@ -532,7 +533,7 @@ function nuevaOrden(){
       var igual = N.lineas.filter(function(l){ return l.ver === cv.ver && l.col === cv.col && l.caja === cv.caja && l.acc.join() === cv.acc.join() })[0];
       if(igual) igual.n += n; else N.lineas.push({ver:cv.ver, col:cv.col, n:n, caja:cv.caja || null, acc:cv.acc.slice()});
       N.cur = {n:1, acc:[]}; dib() }
-    if(t.id === 'noAtras'){ if(N.paso === 1) X.cerrarModal(); else { N.paso--; dib() } }
+    if(t.id === 'noAtras'){ if(N.paso === 1) X.cerrarModal(); else if(tipo && N.paso === 2) nuevoPedido({que:'vehiculo', para:tipo}); else { N.paso--; dib() } }
     if(t.id === 'noSig'){
       if(N.paso < 3){ N.paso++; m._err = false; dib(); return }
       var falta = N.tipo === 'venta' && (!N.remision.trim() || !N.sucursal || !N.vendedor || !N.destino) || N.tipo === 'showroom' && !N.sucursal;
@@ -1133,22 +1134,52 @@ Vistas.filaAditMapa = function(t){
 Vistas.noGuarda = function(){ noGuarda() };
 function noGuarda(){ var u = X.U(); X.toastError('Estás viendo como ' + (u ? u.nombre : 'la bodega') + ': aquí todavía no se guarda nada.') }
 // Hacer aditamento: qué aditamento, para qué (Showroom con su sucursal o Existencia) y cuántos
-function hacerAditamento(){
-  var ops = Datos.opcionesAdit(), cars = [], sel = {adit:{}, para:null, suc:null, n:1, nota:''};
+/* Nuevo pedido (pedido del usuario, 14-dic-2026): primero vehículo o aditamento y para quién; luego el catálogo de siempre */
+function nuevoPedido(antes){
+  var sel = antes || {que:null, para:null};
+  var QUE = [['vehiculo', 'Vehículo', 'Motocarro o mototaxi', 'truck'], ['aditamento', 'Aditamento', 'Caja, toldo o lo que haga Herrería', 'package']];
+  var PARA = {vehiculo:[['venta', 'Venta', 'Para un cliente', 'file'], ['showroom', 'Showroom', 'Exhibición en una sucursal', 'store']],
+    aditamento:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Existencia', 'Se queda en bodega', 'layers']]};
+  function cartas(ops, actual, attr){
+    return '<div class="esc" style="grid-template-columns:repeat(2,1fr)">' + ops.map(function(o){
+      return '<button class="esc-o' + (actual === o[0] ? ' on' : '') + '" data-' + attr + '="' + o[0] + '" style="padding:18px"><span class="ico-g">' + ico(o[3]) + '</span><b style="font-size:16px">' + o[1] + '</b><small>' + o[2] + '</small></button>';
+    }).join('') + '</div>';
+  }
+  function cuerpo(){
+    return '<div class="lbl">1. ¿Qué vas a pedir?</div>' + cartas(QUE, sel.que, 'npq') +
+      (sel.que ? '<div class="lbl">2. ¿Para quién?</div>' + cartas(PARA[sel.que], sel.para, 'npp') : '');
+  }
+  var m = X.abrirModal('Nuevo pedido', cuerpo(), '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Siguiente</button>', {sinFoco:true});
+  function pintarM(){ $('.modal-b', m).innerHTML = cuerpo(); $('[data-ok]', m).disabled = !(sel.que && sel.para) }
+  m.addEventListener('click', function(e){
+    var b = e.target.closest('[data-npq],[data-npp]'); if(!b) return;
+    if(b.dataset.npq){ if(sel.que !== b.dataset.npq) sel.para = null; sel.que = b.dataset.npq }
+    if(b.dataset.npp) sel.para = b.dataset.npp;
+    pintarM();
+  });
+  pintarM();
+  $('[data-x]', m).onclick = X.cerrarModal;
+  $('[data-ok]', m).onclick = function(){ if(sel.que === 'vehiculo') nuevaOrden(sel.para); else hacerAditamento(sel.para) };
+}
+function hacerAditamento(para){
+  var ops = Datos.opcionesAdit(), cars = [], sel = {adit:{}, para:para || null, suc:null, n:1, nota:'', rem:''};
   ops.forEach(function(o){ if(cars.indexOf(o.car) < 0) cars.push(o.car) });
   function pild(attr, val, txt, on){ return '<button class="pild' + (on ? ' on' : '') + '" data-' + attr + '="' + esc(val) + '">' + esc(txt) + '</button>' }
   function cuerpo(){
     var h = '<div class="hr-sec"><b>1. ¿Qué aditamento?</b>' + cars.map(function(c){
       return '<div class="hr-car"><small>' + esc(c) + '</small><div class="pilds">' + ops.filter(function(o){ return o.car === c }).map(function(o){ return pild('ad', o.id, o.nombre, sel.adit[c] === o.id) }).join('') + '</div></div>';
     }).join('') + '<div class="hr-car"><small>Nota</small><input class="hr-in" id="hrNota" value="' + esc(sel.nota) + '"></div></div>';
-    h += '<div class="hr-sec"><b>2. ¿Para qué?</b><div class="pilds">' + pild('pa', 'showroom', 'Showroom', sel.para === 'showroom') + pild('pa', 'existencia', 'Existencia', sel.para === 'existencia') + '</div></div>';
-    if(sel.para === 'showroom') h += '<div class="hr-sec"><b>3. ¿A qué sucursal?</b><div class="pilds">' + B.SUCURSALES.map(function(s){ return pild('su', s.id, s.nombre, sel.suc === s.id) }).join('') + '</div></div>';
-    h += '<div class="hr-sec"><b>' + (sel.para === 'showroom' ? '4' : '3') + '. ¿Cuántos?</b><div class="hr-cuantos"><button class="btn sec" data-n="-1">−</button><b>' + sel.n + '</b><button class="btn sec" data-n="1">+</button></div></div>';
+    var k = 2;
+    if(!para) h += '<div class="hr-sec"><b>' + (k++) + '. ¿Para qué?</b><div class="pilds">' + pild('pa', 'showroom', 'Showroom', sel.para === 'showroom') + pild('pa', 'existencia', 'Existencia', sel.para === 'existencia') + '</div></div>';
+    if(sel.para === 'venta') h += '<div class="hr-sec"><b>' + (k++) + '. Remisión</b><input class="hr-in" id="hrRem" inputmode="numeric" value="' + esc(sel.rem) + '"></div>';
+    if(sel.para === 'showroom' || sel.para === 'venta') h += '<div class="hr-sec"><b>' + (k++) + '. ' + (sel.para === 'venta' ? 'Sucursal de venta' : '¿A qué sucursal?') + '</b><div class="pilds">' + B.SUCURSALES.map(function(s){ return pild('su', s.id, s.nombre, sel.suc === s.id) }).join('') + '</div></div>';
+    h += '<div class="hr-sec"><b>' + k + '. ¿Cuántos?</b><div class="hr-cuantos"><button class="btn sec" data-n="-1">−</button><b>' + sel.n + '</b><button class="btn sec" data-n="1">+</button></div></div>';
     return h;
   }
-  var m = X.abrirModal('Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
+  var m = X.abrirModal(para ? 'Nuevo pedido · Aditamento para ' + (para === 'venta' ? 'venta' : 'existencia') : 'Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>' + (para ? 'Atrás' : 'Cancelar') + '</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
   function pintarM(){
     var nota = $('#hrNota', m); if(nota) sel.nota = nota.value;
+    var rem = $('#hrRem', m); if(rem) sel.rem = rem.value;
     $('.modal-b', m).innerHTML = cuerpo();
     $$('[data-ad]', m).forEach(function(b){ b.onclick = function(){ var o = ops.filter(function(x){ return String(x.id) === b.dataset.ad })[0]; sel.adit[o.car] = sel.adit[o.car] === o.id ? null : o.id; pintarM() } });
     $$('[data-pa]', m).forEach(function(b){ b.onclick = function(){ sel.para = b.dataset.pa; pintarM() } });
@@ -1156,11 +1187,12 @@ function hacerAditamento(){
     $$('[data-n]', m).forEach(function(b){ b.onclick = function(){ sel.n = Math.max(1, sel.n + +b.dataset.n); pintarM() } });
   }
   pintarM();
-  $('[data-x]', m).onclick = X.cerrarModal;
+  $('[data-x]', m).onclick = para ? function(){ nuevoPedido({que:'aditamento', para:para}) } : X.cerrarModal;
   $('[data-ok]', m).onclick = function(){
     var nota = $('#hrNota', m); if(nota) sel.nota = nota.value.trim();
+    var rem = $('#hrRem', m); if(rem) sel.rem = rem.value.trim();
     var falta = !Object.keys(sel.adit).some(function(k){ return sel.adit[k] }) && !sel.nota ? 'Escoge un aditamento o escribe una nota.'
-      : !sel.para ? 'Escoge para qué es.' : sel.para === 'showroom' && !sel.suc ? 'Escoge la sucursal.' : '';
+      : !sel.para ? 'Escoge para qué es.' : sel.para === 'venta' && !sel.rem ? 'Escribe la remisión.' : (sel.para === 'showroom' || sel.para === 'venta') && !sel.suc ? 'Escoge la sucursal.' : '';
     if(falta){ X.toastError(falta); return }
     X.cerrarModal(); noGuarda();
   };
