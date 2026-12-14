@@ -117,7 +117,7 @@ function progreso(v){
 }
 function progresoCaja(v){
   if(!v.especial) return '';
-  var c = ['herreria', 'forrado', 'pintura', 'lista'], e = v.especial.fase, i = e === 'montada' ? 4 : c.indexOf(e), h = '';
+  var c = ['herreria', 'pintura', 'forrado', 'lista'], e = v.especial.fase, i = e === 'montada' ? 4 : c.indexOf(e), h = '';
   c.forEach(function(f, k){
     var F = B.faseCaja(f), cl = k < i ? 'ok' : k === i ? 'act' : '';
     if(k) h += '<span class="l' + (k <= i ? ' ok' : '') + '"></span>';
@@ -451,7 +451,7 @@ function menuVeh(v, ancla){
   var u = U(), items = [], s = B.siguiente(v);
   if(B.puede(u, v) && u.rol !== 'logistica'){
     if(v.fase !== 'orden' && B.enFlujo(v) && v.fase !== 'listo' && !v.problema) items.push({t:'Registrar problema', fn:function(){ modalProblema(v) }});
-    if(v.especial && ['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase) >= 0) items.push({t:'Avanzar caja a ' + B.faseCaja(['herreria', 'forrado', 'pintura', 'lista'][['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase)]).nombre, fn:function(){ if(hacer('caja', v)) toast('Caja de ' + v.id + ' avanzó') }});
+    if(v.especial && ['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase) >= 0) items.push({t:'Avanzar caja a ' + B.faseCaja(['herreria', 'pintura', 'forrado', 'lista'][['pendiente', 'herreria', 'pintura', 'forrado'].indexOf(v.especial.fase)]).nombre, fn:function(){ if(hacer('caja', v)) toast('Caja de ' + v.id + ' avanzó') }});
     if(v.fase === 'plan') items.push({t:'Quitar del plan', fn:function(){ if(hacer('desprogramar', v)) toast(B.corto(v) + ' regresó a pedidos') }});
     if(['armado', 'revision', 'pintura', 'montaje', 'final', 'listo'].indexOf(v.fase) >= 0 && !v.embarque) items.push({t:'Regresar a la fase anterior', fn:function(){ confirmar('¿Regresar ' + B.corto(v) + '?', 'Úsalo solo para corregir un error. Queda anotado en la bitácora y el historial no se borra.', 'Regresar', function(){ if(hacer('regresar', v)) toast(B.corto(v) + ' regresó') }) }});
   }
@@ -536,7 +536,7 @@ function lineaTiempo(v){
   return '<div class="tl">' + h + '</div>';
 }
 function lineaCaja(v){
-  var c = ['pendiente', 'herreria', 'forrado', 'pintura', 'lista', 'montada'], i = c.indexOf(v.especial.fase);
+  var c = ['pendiente', 'herreria', 'pintura', 'forrado', 'lista', 'montada'], i = c.indexOf(v.especial.fase);
   return '<div class="tl">' + c.map(function(f, k){
     var F = B.faseCaja(f), cl = k < i ? 'ok' : k === i ? 'act' : '';
     var t = (v.especial.historial.filter(function(x){ return x.fase === f })[0] || {}).ts;

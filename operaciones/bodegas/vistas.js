@@ -359,7 +359,7 @@ function mapa(vs){
     if(k === 'recepcion'){ var cs = S().contenedores.filter(function(c){ return c.estado === 'por revisar' && (X.alcance({bodega:c.bodega})) }); n = cs.length; sub = n ? cs.map(function(c){ return c.id }).join(', ') + ' por revisar' : 'Sin contenedores pendientes' }
     if(k === 'kits'){ var ks = S().kits.filter(function(x){ return x.estado === 'disponible' && X.alcance({bodega:x.bodega}) }); n = ks.length; sub = 'Kits disponibles' }
     if(k === 'herreria'){ en = todos.filter(function(v){ return v.especial && ['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase) >= 0 }); n = en.length;
-      extra = '<div style="display:flex;gap:6px;flex-wrap:wrap">' + ['pendiente', 'herreria', 'forrado', 'pintura'].map(function(f){ return '<span class="chip">' + B.faseCaja(f).corto + ' <b>' + en.filter(function(v){ return v.especial.fase === f }).length + '</b></span>' }).join('') + '</div>' }
+      extra = '<div style="display:flex;gap:6px;flex-wrap:wrap">' + ['pendiente', 'herreria', 'pintura', 'forrado'].map(function(f){ return '<span class="chip">' + B.faseCaja(f).corto + ' <b>' + en.filter(function(v){ return v.especial.fase === f }).length + '</b></span>' }).join('') + '</div>' }
     var acum = A.f && (n >= 8 || tarde >= 3) && k !== 'listo' && k !== 'pedidos';
     var mostrar = en.slice(0, p[2] * p[3] * 6);
     h += '<button class="area' + (acum ? ' acum' : '') + '" data-area="' + k + '" style="grid-column:' + p[0] + ' / span ' + p[2] + ';grid-row:' + p[1] + ' / span ' + p[3] + '">' +
