@@ -472,7 +472,11 @@ function nuevaOrden(tipo){
       h += '<div class="lbl">Modelo</div>' + famsC.map(function(f){
         return '<div class="esc-fila">' + B.VERS.filter(function(v){ return v.fam === f }).map(function(v){
           var k = B.kitsLibres(N.bodega, v.id).length;
-          return '<button class="esc-o' + (cv.ver === v.id ? ' on' : '') + '" data-ver="' + v.id + '" style="padding:10px">' + X.silVer(v.id, cv.ver === v.id ? cv.col : null) + '<b>' + v.modelo + '</b><small>' + v.conf + ' · ' + (k ? k + ' kits' : '<span style="color:var(--red-t)">sin kits</span>') + '</small></button>';
+          // Una característica por renglón y los kits siempre abajo: verde si hay, gris si no (pedido del usuario, 14-dic-2026)
+          var carsV = v.conf && v.conf !== 'Normal' ? v.conf.split(' · ') : [];
+          return '<button class="esc-o vcard' + (cv.ver === v.id ? ' on' : '') + '" data-ver="' + v.id + '">' + X.silVer(v.id, cv.ver === v.id ? cv.col : null) + '<b>' + v.modelo + '</b>' +
+            '<span class="vc-cars">' + carsV.map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span>' +
+            '<span class="vc-kits' + (k ? ' hay' : '') + '">' + (k ? k + (k === 1 ? ' kit' : ' kits') : 'Sin kits') + '</span></button>';
         }).join('') + '</div>';
       }).join('');
       if(x){
