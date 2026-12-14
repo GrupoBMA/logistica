@@ -112,7 +112,7 @@ function plano(cajaL){
   if(window.innerWidth >= 900){ var mw = cajaL.clientWidth - anchoLista() - 14; W = Math.max(WMIN, Math.round(ALTO * mw / altoDe(cajaL))) }
   var BR = W - 20 - SW - 30;
   ['armado', 'revision'].forEach(function(k){ EST[k].x = 20 });
-  EST.reparacion.x = 20 + SW - anchoEst('reparacion');
+  EST.reparacion.x = 20;   // pegada a la izquierda (pedido del usuario, 14-dic-2026)
   ['pintura', 'final', 'listo'].forEach(function(k){ EST[k].x = BR + 30 });
   EST.montaje.x = BR - 40 - SW;
   return {W:W, BR:BR};
