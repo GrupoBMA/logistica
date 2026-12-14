@@ -26,22 +26,28 @@ function des(a){
 }
 function grabar(accion, args){
   if(P.repitiendo) return;
-  Datos.guardarAccion({tipo:'accion', accion:accion, args:args, ts:Date.now()}).catch(function(){
+  var u = window.UIx && UIx.U ? UIx.U() : null;
+  Datos.guardarAccion({tipo:'accion', accion:accion, args:args, ts:Date.now(), quien:u ? u.nombre : ''}).catch(function(){
     UIx.toastError('No se guardó. Revisa tu conexión: al volver a abrir la página no va a estar.');
   });
 }
 
 /* Herrería: los conjuntos vienen de Datos.crudo.taller. Orden real: Herrería → Pintura → Forrado → Listo */
 var SIG = {porhacer:'herreria', herreria:'pintura', pintura:'forrado', forrado:'listo'};
+var ANT = {herreria:'porhacer', pintura:'herreria', forrado:'pintura', listo:'forrado', montado:'listo'};
 var FASE_VEH = {porhacer:'pendiente', herreria:'herreria', pintura:'pintura', forrado:'forrado', listo:'lista', montado:'montada'};
 function fila(id){ id = String(id).replace(/^T-/, ''); return (Datos.crudo.taller || []).filter(function(t){ return String(t.id) === id })[0] }
 function vehDe(unidad){ return unidad ? B.S.vehiculos.filter(function(v){ return v.unidad === unidad })[0] : null }
-function moverTaller(t, etapa){
+function moverTaller(t, etapa, regresa){
+  // Historial de pasos (pedido del usuario, 14-dic-2026)
+  var u = window.UIx && UIx.U ? UIx.U() : null;
+  (t.hist = t.hist || []).push({etapa:etapa, de:t.etapa, regresa:!!regresa, ts:Date.now(), quien:P.repitiendo ? P.quienRep || '' : u ? u.nombre : ''});
   t.etapa = etapa; t.etapa_desde = new Date(Date.now()).toISOString();
   var v = vehDe(t.unidad_id);
   if(v && v.especial){
     v.especial.fase = FASE_VEH[etapa] || etapa; v.especial.desde = Date.now();
     if(etapa === 'listo' && v.fase === 'montaje' && v.estado === 'espera') v.estado = 'pendiente';
+    if(regresa && etapa !== 'listo' && v.fase === 'montaje' && v.estado === 'pendiente') v.estado = 'espera';
   }
 }
 function avanzarTaller(id){
@@ -51,6 +57,20 @@ function avanzarTaller(id){
   moverTaller(t, n);
   return n;
 }
+// Regresar al paso anterior (para corregir un error)
+function regresarTaller(id){
+  var t = fila(id); if(!t) throw 'No se encontró ese aditamento';
+  if(t.etapa === 'montado' && !t.sola) throw 'Ya se montó: se regresa desde el vehículo';
+  var n = ANT[t.etapa]; if(!n) throw 'Ya está en el primer paso';
+  moverTaller(t, n, true);
+  return n;
+}
+P.tallerAtras = function(id){
+  try{ var r = regresarTaller(id) }catch(e){ UIx.toastError(typeof e === 'string' ? e : e.message); return false }
+  grabar('_tallerAtras', [id]); B.avisar();
+  return r;
+};
+P.anteriorTaller = function(t){ return t.etapa === 'montado' && !t.sola ? null : ANT[t.etapa] || null };
 // Desde la pantalla: avanza, guarda y vuelve a pintar
 P.taller = function(id){
   try{ var r = avanzarTaller(id) }catch(e){ UIx.toastError(typeof e === 'string' ? e : e.message); return false }
@@ -74,9 +94,10 @@ P.repetir = function(renglones){
   var ahora = Date.now, fallaron = 0;
   P.repitiendo = true; B.bloquear(null);
   (renglones || []).filter(function(p){ return p.tipo === 'accion' }).forEach(function(p){
-    Date.now = function(){ return p.ts || ahora() };
+    Date.now = function(){ return p.ts || ahora() }; P.quienRep = p.quien;
     try{
       if(p.accion === '_taller') avanzarTaller(p.args[0]);
+      else if(p.accion === '_tallerAtras') regresarTaller(p.args[0]);
       else B.hacer.apply(null, [p.accion].concat((p.args || []).map(des)));
     }catch(e){ fallaron++; console.warn('No se pudo repetir', p.accion, e) }
   });

@@ -1244,7 +1244,7 @@ function conjuntos(){
     return {id:'T-' + t.id, real:t.id, etapa:t.etapa === 'montado' ? 'montado' : t.etapa, para:para, veh:veh,
       nombre:Datos.aditamentos(t.aditamentos, t.sola ? null : t.nota) || (t.sola ? t.nota : '') || 'Aditamento',
       nota:t.sola ? '' : (t.nota || ''), modelo:t.modelo_id, venta:vt,
-      llegada:Date.parse(vt.fecha || t.creado) || 0, desde:Date.parse(t.etapa_desde || t.creado) || Date.now()};
+      llegada:Date.parse(vt.fecha || t.creado) || 0, desde:Date.parse(t.etapa_desde || t.creado) || Date.now(), creado:Date.parse(t.creado) || null, hist:t.hist || []};
   });
 }
 // Lo hecho para existencia, ya listo, es inventario: sale de Herrería y va a Inventario › Aditamentos (pedido del usuario, 14-dic-2026)
@@ -1385,6 +1385,8 @@ Vistas.fichaAdit = function(id){
     var fin = t.para === 'sola' ? 'Entregado' : 'Montado';
     var i = t.etapa === 'montado' ? PASOS_FA.length : PASOS_FA.map(function(q){ return q[0] }).indexOf(t.etapa);
     var dato = function(a, v){ return '<div><small>' + a + '</small><b>' + v + '</b></div>' };
+    var entro = function(et){ var hs = t.hist.filter(function(x){ return x.etapa === et }); return hs.length ? hs[hs.length - 1].ts : et === 'porhacer' ? t.creado : null };
+    var nomEt = function(et){ var q = PASOS_FA.concat([['montado', fin]]).filter(function(z){ return z[0] === et })[0]; return q ? q[1] : et };
     var h = '<div class="exp-top"><div class="fa-dib">' + icoAdit(t.nombre) + '</div>' +
       '<h2>' + esc(t.nombre) + '</h2>' + (t.nota ? '<div class="sub">' + esc(t.nota) + '</div>' : '') +
       '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="chip ' + e[0] + '">' + e[1] + '</span>' +
@@ -1404,8 +1406,13 @@ Vistas.fichaAdit = function(id){
     h += '<div class="linea-t"><h4>' + ico('anvil') + 'Pasos en Herrería</h4><div class="tl">' + PASOS_FA.concat([['montado', fin, 'check']]).map(function(q, k){
       var cl = k < i ? 'ok' : k === i ? 'act' : '';
       return '<div class="tl-p ' + cl + '"><span class="p">' + ico(k < i ? 'check' : q[2]) + '</span><div><b>' + esc(q[1]) + '</b><small>' +
-        (k === i ? 'Desde ' + X.fecha(t.desde, true) : k < i ? 'Hecho' : 'Pendiente') + '</small></div></div>';
+        (k === i ? 'Desde ' + X.fecha(t.desde, true) : k < i ? (entro(q[0]) ? X.fecha(entro(q[0]), true) : 'Hecho') : 'Pendiente') + '</small></div></div>';
     }).join('') + '</div></div>';
+    // Historial: cada vez que avanzó o regresó, con la hora y quién (lo más reciente arriba)
+    var hs = t.hist.slice().reverse().map(function(x){ return '<div><small>' + X.fecha(x.ts, true) + '</small><span><b style="font-weight:600">' +
+      esc((x.regresa ? 'Regresó a ' : x.etapa === 'montado' ? '' : 'Pasó a ') + (x.etapa === 'montado' ? fin : nomEt(x.etapa))) + '</b>' + (x.regresa ? ' · desde ' + esc(nomEt(x.de)) : '') + (x.quien ? '<br><small>' + esc(x.quien) + '</small>' : '') + '</span></div>' });
+    if(t.creado) hs.push('<div><small>' + X.fecha(t.creado, true) + '</small><span><b style="font-weight:600">Entró a Por hacer</b><br><small>Al guardar el pedido</small></span></div>');
+    h += '<div class="linea-t"><h4>' + ico('history') + 'Historial</h4><div class="hist">' + hs.join('') + '</div></div>';
     b.innerHTML = h;
     var fv = $('[data-faveh]', b); if(fv) fv.onclick = function(){ X.abrirVeh(fv.dataset.faveh) };
     // Pie: el botón de su paso
@@ -1413,9 +1420,22 @@ Vistas.fichaAdit = function(id){
     pie.classList.remove('hidden');
     pie.innerHTML = txt ? '<button class="btn grande pri" style="flex:1" data-faacc>' + esc(txt) + '</button>'
       : '<span style="flex:1;color:var(--muted);align-self:center">' + (t.etapa === 'listo' ? 'Lista para montar: se monta desde Montaje' : fin) + '</span>';
+    var ant = Pruebas.anteriorTaller ? Pruebas.anteriorTaller(t) : null;
+    if(ant) pie.innerHTML += '<button class="btn grande sec" data-famenu title="Más acciones">' + ico('more') + '</button>';
     var ba = $('[data-faacc]', pie); if(ba) ba.onclick = function(){ Vistas.confirmarTaller(t.id) };
+    var bm = $('[data-famenu]', pie); if(bm) bm.onclick = function(ev){ ev.stopPropagation(); X.pop(bm, [{t:'↩ Regresar a ' + nomEt(ant), fn:function(){ regresarAdit(t, nomEt(ant)) }}], 'arriba') };
   }, {id:id});
 };
+// Regresar un aditamento al paso anterior, con confirmación (por si se le dio clic sin querer a un paso)
+function regresarAdit(t, a){
+  var e = ETQ_H[t.para], vt = t.venta || {};
+  var ficha = '<div class="cf-veh">' + icoAdit(t.nombre) + '<div class="cf-d"><b>' + esc(vt.remision ? 'Rem. ' + vt.remision + (vt.sucursal ? ' - ' + vt.sucursal : '') : e[1]) + '</b><span>' + esc(t.nombre) + '</span>' +
+    '<small><span class="chip ' + e[0] + '">' + e[1] + '</span></small></div></div>';
+  var m = X.abrirModal('¿Regresar a ' + a + '?', ficha + '<p class="cf-p">Úsalo para corregir un error. Queda anotado en el historial.</p>',
+    '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Sí, regresar a ' + esc(a) + '</button>', {chico:true});
+  $('[data-x]', m).onclick = X.cerrarModal;
+  $('[data-ok]', m).onclick = function(){ X.cerrarModal(); if(Pruebas.tallerAtras(t.id)){ X.toast('Regresó a ' + a); if(X.UI.panel && X.UI.panel.id === t.id) X.UI.panel.refrescar() } };
+}
 document.addEventListener('click', function(e){
   var r = e.target.closest('[data-adit]');
   if(r && !e.target.closest('[data-hacc]') && !e.target.closest('button')) Vistas.fichaAdit(r.dataset.adit);
