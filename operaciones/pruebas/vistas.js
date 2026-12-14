@@ -277,7 +277,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   // Herrería: los conjuntos de la pestaña Ventas (lo que lleva remisión) o Showroom (showroom y existencia)
   var tsTodos = deTaller(), nVenH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && esVentaH(t) }).length, nSrH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && !esVentaH(t) }).length;
   var ts = tsTodos.filter(function(t){ return para === 'showroom' ? !esVentaH(t) : esVentaH(t) });
-  var h = '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' + seg([['lista', 'Lista', 'list'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
+  var h = '<div class="pbar">' + seg([['lista', 'Lista', 'list'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
     '<div class="busca busca-rem">' + ico('search') + '<input id="bRem" inputmode="search" placeholder="Remisión" autocomplete="off" value="' + esc(PQ) + '">' +
       (PQ ? '<button class="busca-x" id="bRemX" title="Borrar">' + ico('x') + '</button>' : '') + '</div>' +
     (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, esH ? nVenH : nVen], ['showroom', 'Showroom', null, esH ? nSrH : base.length - nVen]], para, 'para') : '') +

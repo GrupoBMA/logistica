@@ -286,3 +286,21 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .cf-adit{background:#F1ECFB}
 .cf-adit .cf-d small{margin:0 0 2px}
 .lr .dest small{display:block}
+/* Barra de Producción más grande, como app (pedido del usuario, 14-dic-2026) */
+.pbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.pbar .seg{padding:4px;border-radius:14px;gap:3px;background:rgba(118,118,128,.12)}
+.pbar .seg button{height:40px;padding:0 18px;border-radius:10px;font-size:15.5px;font-weight:600;letter-spacing:-.01em;transition:background .18s ease,box-shadow .18s ease,color .18s ease}
+.pbar .seg button.on{box-shadow:0 1px 2px rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.06)}
+.pbar .seg button svg.i{width:18px;height:18px}
+.pbar .seg button .n{font-variant-numeric:tabular-nums;font-size:14px}
+.pbar .seg button:active{transform:scale(.97)}
+.pbar .busca.busca-rem{width:280px}
+.pbar .busca input{height:48px;border-radius:14px;padding-left:44px;font-size:16.5px;background:rgba(118,118,128,.12)}
+.pbar .busca > svg.i{left:15px;top:15px;width:18px;height:18px}
+.pbar .busca-x{top:11px;right:9px;width:26px;height:26px}
+.pbar .btn.pri{height:48px;padding:0 22px;border-radius:14px;font-size:15.5px;font-weight:600;gap:8px;box-shadow:0 1px 2px rgba(0,113,227,.25),0 4px 12px rgba(0,113,227,.18);transition:transform .15s ease,background .15s ease}
+.pbar .btn.pri svg.i{width:19px;height:19px}
+.pbar .btn.pri:active{transform:scale(.97)}
+.pbar .busca-n{font-size:14px}
+/* Herrería separada de Vehículos en el menú */
+.lmenu>.lm-tit:not(:first-child){margin-top:28px}
