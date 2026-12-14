@@ -462,6 +462,7 @@ function nuevaOrden(tipo){
   function noVa(nombre, v){
     var cab = /con cabina|cabina cerrada/i.test(v.conf), cerr = /cerrada/i.test(v.conf), hid = /hidr/i.test(v.conf);
     if(/cachucha/i.test(nombre) && cab) return 'No va con cabina';
+    if(hid && Datos.opcionesAdit().some(function(o){ return o.car === 'Caja' && o.nombre === nombre })) return 'No va con hidráulico';
     if(/en chasis/i.test(nombre) && (hid || cerr)) return 'No va con ' + (hid ? 'hidráulico' : 'cabina cerrada');
     if(/pipa/i.test(nombre)) return v.modelo !== 'MC 300' ? 'Solo MC 300' : cerr ? 'No va con cabina cerrada' : '';
     if(/food truck/i.test(nombre) && v.modelo !== 'MC 200' && v.modelo !== 'MC 300') return 'Solo MC 200 y MC 300';
@@ -506,7 +507,7 @@ function nuevaOrden(tipo){
     if(id === 'caja' || id === 'toldo'){
       var car = id === 'caja' ? 'Caja' : 'Toldo';
       ventana(car, lista([['', id === 'caja' ? 'Ninguna' : 'Ninguno', '']].concat(opsA.filter(function(o){ return o.car === car }).map(function(o){ return [o.nombre, o.nombre, noVa(o.nombre, v)] })), cv[id] || ''), false,
-        function(d){ cv[id] = d.val || null; cerrarV(); dib() });
+        function(d){ cv[id] = d.val || null; if(id === 'caja' && cv.caja) cv.trasera = null; cerrarV(); dib() });
     }
   }
   function dib(){
@@ -530,7 +531,12 @@ function nuevaOrden(tipo){
         var colr = cv.col && B.color(cv.col);
         h += '<div class="np-g">' + campoNP('color', 'Color', colr ? '<i class="np-sw" style="background:' + (colr.hex || '#ccc') + '"></i>' + esc(colr.nombre) : '') + '</div>' +
           '<div class="lbl">¿Es especial?</div><div class="seg">' + [['no', 'No'], ['si', 'Sí']].map(function(o){ return '<button data-esp="' + o[0] + '" class="' + ((cv.esp ? 'si' : 'no') === o[0] ? 'on' : '') + '">' + o[1] + '</button>' }).join('') + '</div>';
-        if(cv.esp) h += '<div class="np-g tres">' + campoNP('trasera', 'Parte trasera', cv.trasera || 'Pick up', true) + campoNP('caja', 'Caja', cv.caja || 'Ninguna', true) + campoNP('toldo', 'Toldo', cv.toldo || 'Ninguno', true) + '</div>' +
+        // Caja primero; el hidráulico no lleva caja; con caja ya no se pregunta la parte trasera (pedido del usuario, 14-dic-2026)
+        var hidV = /hidr/i.test(x.conf), camposE = [];
+        if(!hidV) camposE.push(campoNP('caja', 'Caja', cv.caja || 'Ninguna', true));
+        if(!cv.caja) camposE.push(campoNP('trasera', 'Parte trasera', cv.trasera || 'Pick up', true));
+        camposE.push(campoNP('toldo', 'Toldo', cv.toldo || 'Ninguno', true));
+        if(cv.esp) h += '<div class="np-g' + (camposE.length === 3 ? ' tres' : ' dos') + '">' + camposE.join('') + '</div>' +
           '<div class="grupo" style="margin-top:10px"><div class="campo"><label>Nota</label><input id="npNota" value="' + esc(cv.nota || '') + '"></div></div>';
         h += '<div class="lbl">Cantidad</div><div style="display:flex;align-items:center;gap:14px"><span class="stepper"><button data-n="-1">−</button><input id="noN" value="' + cv.n + '" inputmode="numeric"><button data-n="1">+</button></span>' +
           '<button class="btn pri" id="noAdd">' + ico('plus') + 'Agregar a la orden</button></div>';
