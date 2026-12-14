@@ -264,3 +264,9 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .np-op:disabled{opacity:.45;cursor:default}
 .np-op .i{width:16px;height:16px;color:var(--blue,#2563eb)}
 .np-g.dos{grid-template-columns:repeat(2,1fr)}
+/* Pedido de vehículos: el formulario va en su tarjeta y "Agregar vehículo" como renglón (como agregar otra parada en Uber) */
+.np-form{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:14px;display:flex;flex-direction:column}
+.np-form .np-c,.np-form .np-mod{box-shadow:none;background:var(--bg)}
+.np-form-p{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.np-add{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);font-size:15px;font-weight:600;color:var(--blue,#2563eb);cursor:pointer}
+.np-add .i{width:18px;height:18px;padding:4px;border-radius:50%;background:#E8EEFB;box-sizing:content-box}

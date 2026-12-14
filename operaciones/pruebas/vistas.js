@@ -460,6 +460,146 @@ function avisoEncima(t){
   document.addEventListener('keydown', tecla, true);
   v.onclick = cerrar; $('[data-ok]', w).onclick = cerrar; $('[data-ok]', w).focus();
 }
+/* Pedido de vehículos en una sola pantalla (pedido del usuario, 14-dic-2026): arriba los datos del pedido y abajo los vehículos.
+   "Agregar vehículo" abre el formulario; ya agregado uno, sale "Agregar otro vehículo" (como agregar otra parada en Uber). */
+function pedidoVehiculo(tipo){
+  var u = X.U(), P = {bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:'', destino:'', lineas:[], form:null, err:false};
+  var m = X.abrirModal('Nuevo pedido · Vehículo para ' + (tipo === 'venta' ? 'venta' : 'showroom'), '',
+    '<button class="btn sec" id="pvAtras">Atrás</button><button class="btn pri" id="pvGuardar">Guardar pedido</button>', {sinFoco:true});
+  function carsDe(v){ return v.conf && v.conf !== 'Normal' ? v.conf.split(' · ') : [] }
+  function kitsTxt(k){ return k ? k + (k === 1 ? ' kit' : ' kits') : 'Sin kits' }
+  function disp(l, sinEsta){
+    var usados = P.lineas.filter(function(x){ return x !== sinEsta && x.ver === l.ver }).reduce(function(s, x){ return s + x.n }, 0);
+    return B.kitsLibres(P.bodega, l.ver).length - usados;
+  }
+  function campoNP(id, lab, val, gris){ return '<button class="np-c' + (val && !gris ? ' lleno' : '') + '" data-np="' + id + '"><small>' + lab + '</small><span class="np-v">' + (val || 'Escoge') + '</span>' + ico('chevD') + '</button>' }
+  function noVa(nombre, v){
+    var cab = /con cabina|cabina cerrada/i.test(v.conf), cerr = /cerrada/i.test(v.conf), hid = /hidr/i.test(v.conf);
+    if(/cachucha/i.test(nombre) && cab) return 'No va con cabina';
+    if(hid && Datos.opcionesAdit().some(function(o){ return o.car === 'Caja' && o.nombre === nombre })) return 'No va con hidráulico';
+    if(/en chasis/i.test(nombre) && (hid || cerr)) return 'No va con ' + (hid ? 'hidráulico' : 'cabina cerrada');
+    if(/pipa/i.test(nombre)) return v.modelo !== 'MC 300' ? 'Solo MC 300' : cerr ? 'No va con cabina cerrada' : '';
+    if(/food truck/i.test(nombre) && v.modelo !== 'MC 200' && v.modelo !== 'MC 300') return 'Solo MC 200 y MC 300';
+    return '';
+  }
+  function limpiar(f){ var v = B.ver(f.ver); ['trasera', 'caja', 'toldo'].forEach(function(k){ if(f[k] && noVa(f[k], v)) f[k] = null }) }
+  var VA = null;
+  function cerrarV(){ if(VA){ VA.v.remove(); VA.w.remove(); VA = null } }
+  function ventana(tit, cuerpo, ancha, alPicar){
+    cerrarV();
+    var v = document.createElement('div'); v.className = 'np-velo';
+    var w = document.createElement('div'); w.className = 'np-ven' + (ancha ? ' ancha' : '');
+    w.innerHTML = '<div class="np-vh"><b>' + tit + '</b><button class="icb" data-vx>' + ico('x') + '</button></div><div class="np-vb">' + cuerpo + '</div>';
+    document.body.appendChild(v); document.body.appendChild(w); VA = {v:v, w:w};
+    v.onclick = cerrarV;
+    w.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; if(b.dataset.vx != null){ cerrarV(); return } if(b.disabled) return; alPicar(b.dataset) };
+  }
+  document.addEventListener('keydown', function(e){ if(VA && e.key === 'Escape'){ e.stopImmediatePropagation(); cerrarV() } }, true);
+  function lista(ops, actual){
+    return '<div class="np-ops">' + ops.map(function(o){
+      return '<button class="np-op' + (o[0] === actual ? ' on' : '') + '" data-val="' + esc(o[0]) + '"' + (o[2] ? ' disabled' : '') + '>' + (o[3] || '') + '<span>' + esc(o[1]) + (o[2] ? '<small>' + esc(o[2]) + '</small>' : '') + '</span>' + (o[0] === actual ? ico('check') : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function leer(){
+    var r = $('#pvRem', m); if(r) P.remision = r.value.trim();
+    var vd = $('#pvVen', m); if(vd) P.vendedor = vd.value.trim();
+    var ds = $('#pvDes', m); if(ds) P.destino = ds.value.trim();
+    var nt = $('#npNota', m); if(nt && P.form) P.form.nota = nt.value.trim();
+    var nn = $('#pvN', m); if(nn && P.form) P.form.n = Math.max(1, parseInt(nn.value, 10) || 1);
+  }
+  function abrirCampo(id){
+    var f = P.form, v = f && f.ver && B.ver(f.ver), opsA = Datos.opcionesAdit();
+    if(id === 'sucursal') ventana('Sucursal', lista(B.SUCURSALES.map(function(x){ return [x.id, x.id + ' · ' + x.nombre, ''] }), P.sucursal), false, function(d){ P.sucursal = d.val; cerrarV(); dib() });
+    if(id === 'modelo'){
+      var fams = []; B.VERS.forEach(function(z){ if(fams.indexOf(z.fam) < 0) fams.push(z.fam) });
+      ventana('Modelo', fams.map(function(fa){
+        return '<div class="esc-fila">' + B.VERS.filter(function(z){ return z.fam === fa }).map(function(z){
+          var k = B.kitsLibres(P.bodega, z.id).length;
+          return '<button class="esc-o vcard' + (f.ver === z.id ? ' on' : '') + '" data-ver="' + z.id + '">' + X.silVer(z.id, f.ver === z.id ? f.col : null) + '<b>' + z.modelo + '</b>' +
+            '<span class="vc-cars">' + carsDe(z).map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span><span class="vc-kits' + (k ? ' hay' : '') + '">' + kitsTxt(k) + '</span></button>';
+        }).join('') + '</div>';
+      }).join(''), true, function(d){ if(!d.ver) return; f.ver = d.ver; limpiar(f); cerrarV(); dib(); if(!f.col) abrirCampo('color') });
+    }
+    if(id === 'color') ventana('Color', lista(B.COLORES.map(function(c){ return [c.id, c.nombre, '', '<i class="np-sw" style="background:' + (c.hex || '#ccc') + '"></i>'] }), f.col), false, function(d){ f.col = d.val; cerrarV(); dib() });
+    if(id === 'trasera') ventana('Parte trasera', lista([['', 'Pick up', ''], ['En chasis', 'En chasis', noVa('En chasis', v)]], f.trasera || ''), false, function(d){ f.trasera = d.val || null; cerrarV(); dib() });
+    if(id === 'caja' || id === 'toldo'){
+      var car = id === 'caja' ? 'Caja' : 'Toldo';
+      ventana(car, lista([['', id === 'caja' ? 'Ninguna' : 'Ninguno', '']].concat(opsA.filter(function(o){ return o.car === car }).map(function(o){ return [o.nombre, o.nombre, noVa(o.nombre, v)] })), f[id] || ''), false,
+        function(d){ f[id] = d.val || null; if(id === 'caja' && f.caja) f.trasera = null; cerrarV(); dib() });
+    }
+  }
+  function formHTML(){
+    var f = P.form, x = f.ver && B.ver(f.ver), k0 = x ? B.kitsLibres(P.bodega, x.id).length : 0, h = '<div class="np-form">';
+    h += x ? '<button class="np-mod" data-np="modelo">' + X.silVer(x.id, f.col) + '<span class="np-mt"><b>' + x.modelo + '</b><span class="vc-cars">' + carsDe(x).map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span></span>' +
+      '<span class="vc-kits' + (k0 ? ' hay' : '') + '">' + kitsTxt(k0) + '</span><span class="np-cambiar">Cambiar</span></button>'
+      : '<button class="np-c" data-np="modelo"><span class="np-v">Escoge el modelo</span>' + ico('chevR') + '</button>';
+    if(x){
+      var colr = f.col && B.color(f.col);
+      h += '<div class="np-g">' + campoNP('color', 'Color', colr ? '<i class="np-sw" style="background:' + (colr.hex || '#ccc') + '"></i>' + esc(colr.nombre) : '') + '</div>' +
+        '<div class="lbl">¿Es especial?</div><div class="seg">' + [['no', 'No'], ['si', 'Sí']].map(function(o){ return '<button data-esp="' + o[0] + '" class="' + ((f.esp ? 'si' : 'no') === o[0] ? 'on' : '') + '">' + o[1] + '</button>' }).join('') + '</div>';
+      if(f.esp){
+        var hid = /hidr/i.test(x.conf), cs = [];
+        if(!hid) cs.push(campoNP('caja', 'Caja', f.caja || 'Ninguna', true));
+        if(!f.caja) cs.push(campoNP('trasera', 'Parte trasera', f.trasera || 'Pick up', true));
+        cs.push(campoNP('toldo', 'Toldo', f.toldo || 'Ninguno', true));
+        h += '<div class="np-g' + (cs.length === 3 ? ' tres' : ' dos') + '">' + cs.join('') + '</div><div class="grupo" style="margin-top:10px"><div class="campo"><label>Nota</label><input id="npNota" value="' + esc(f.nota || '') + '"></div></div>';
+      }
+      h += '<div class="lbl">Cantidad</div><span class="stepper"><button data-n="-1">−</button><input id="pvN" value="' + f.n + '" inputmode="numeric"><button data-n="1">+</button></span>';
+    }
+    return h + '<div class="np-form-p">' + (P.lineas.length ? '<button class="btn sec" data-fcancel>Cancelar</button>' : '') + '<button class="btn pri" data-fadd>' + ico('check') + 'Agregar este vehículo</button></div></div>';
+  }
+  function dib(){
+    leer();
+    var b = $('.modal-b', m), h = '', e = P.err, venta = tipo === 'venta';
+    if(!u.bodega) h += '<div class="lbl">Bodega que lo arma</div><div class="seg" style="margin-bottom:6px">' + B.BODEGAS.map(function(bb){ return '<button data-bod="' + bb.id + '" class="' + (P.bodega === bb.id ? 'on' : '') + '">' + bb.nombre + '</button>' }).join('') + '</div>';
+    var suc = P.sucursal && B.suc(P.sucursal);
+    h += '<div class="lbl">Datos del pedido</div><div class="grupo">' +
+      (venta ? '<div class="campo' + (e && !P.remision ? ' err' : '') + '"><label>Remisión</label><input id="pvRem" inputmode="numeric" value="' + esc(P.remision) + '"></div>' : '') +
+      '<div class="campo' + (e && !P.sucursal ? ' err' : '') + '"><label>Sucursal</label><button class="val" data-np="sucursal">' + (suc ? esc(suc.id + ' · ' + suc.nombre) : '<span class="ph">Escoge</span>') + ico('chevD') + '</button></div>' +
+      (venta ? '<div class="campo' + (e && !P.vendedor ? ' err' : '') + '"><label>Vendedor</label><input id="pvVen" value="' + esc(P.vendedor) + '"></div>' +
+        '<div class="campo' + (e && !P.destino ? ' err' : '') + '"><label>Destino</label><input id="pvDes" value="' + esc(P.destino) + '"></div>' : '') + '</div>';
+    h += '<div class="lbl">Vehículos</div>';
+    if(P.lineas.length) h += '<div class="grupo">' + P.lineas.map(function(l, i){
+      var d = disp(l, l), xx = B.ver(l.ver), extra = [l.caja].concat(l.acc).filter(Boolean);
+      return '<div class="fila-h">' + X.silVer(l.ver, l.col) + '<div><b>' + l.n + ' × ' + xx.modelo + ' · ' + xx.conf + '</b><small>' + B.color(l.col).nombre + (extra.length ? ' · Especial: ' + esc(extra.join(', ')) : '') + '</small></div><div class="der">' +
+        '<span class="chip ' + (d >= 0 ? 'verde' : 'naranja') + '">' + (d >= 0 ? 'Hay kits' : 'Faltan kits') + '</span><button class="icb" data-quitar="' + i + '" title="Quitar">' + ico('x') + '</button></div></div>';
+    }).join('') + '</div>';
+    h += P.form ? formHTML() : '<button class="np-add" data-fnew>' + ico('plus') + (P.lineas.length ? 'Agregar otro vehículo' : 'Agregar vehículo') + '</button>';
+    b.innerHTML = h;
+  }
+  function agregar(){
+    var f = P.form;
+    if(!f.ver){ avisoEncima('Escoge el modelo.'); return false }
+    if(!f.col){ avisoEncima('Escoge el color.'); return false }
+    if(f.esp && !f.caja && !f.toldo && !f.nota && f.trasera !== 'En chasis'){ avisoEncima('Es especial: escoge caja, toldo, en chasis o escribe una nota.'); return false }
+    var acc = f.esp ? [f.trasera, f.toldo, f.nota].filter(Boolean) : [], caja = f.esp ? f.caja || null : null;
+    var igual = P.lineas.filter(function(l){ return l.ver === f.ver && l.col === f.col && l.caja === caja && l.acc.join() === acc.join() })[0];
+    if(igual) igual.n += f.n; else P.lineas.push({ver:f.ver, col:f.col, n:f.n, caja:caja, acc:acc});
+    P.form = null;
+    return true;
+  }
+  m.onclick = function(e){
+    var t = e.target.closest('button'); if(!t || !m.contains(t)) return;
+    var d = t.dataset; leer();
+    if(d.np){ abrirCampo(d.np); return }
+    if(d.bod){ P.bodega = d.bod; dib() }
+    if(d.fnew != null){ P.form = {n:1}; dib(); abrirCampo('modelo') }
+    if(d.fcancel != null){ P.form = null; dib() }
+    if(d.fadd != null){ if(agregar()) dib() }
+    if(d.esp){ P.form.esp = d.esp === 'si'; dib() }
+    if(d.n){ P.form.n = Math.max(1, P.form.n + +d.n); dib() }
+    if(d.quitar){ P.lineas.splice(+d.quitar, 1); dib() }
+    if(t.id === 'pvAtras') nuevoPedido({que:'vehiculo', para:tipo});
+    if(t.id === 'pvGuardar'){
+      if(P.form && P.form.ver && !agregar()) return;
+      var falta = tipo === 'venta' && (!P.remision || !P.sucursal || !P.vendedor || !P.destino) || tipo === 'showroom' && !P.sucursal;
+      if(falta){ P.err = true; dib(); avisoEncima('Faltan datos del pedido.'); return }
+      if(!P.lineas.length){ dib(); avisoEncima('Agrega al menos un vehículo.'); return }
+      X.cerrarModal(); noGuarda();
+    }
+  };
+  dib();
+}
 function nuevaOrden(tipo){
   var u = X.U(), N = {paso:tipo ? 2 : 1, tipo:tipo || null, lineas:[], cur:{n:1, acc:[]}, bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:null, destino:null, requerida:null, nota:''};
   var m = X.abrirModal(tipo ? 'Nuevo pedido · Vehículo para ' + (tipo === 'venta' ? 'venta' : 'showroom') : 'Nueva orden', '', '<span class="izq" id="noInfo"></span><button class="btn sec" id="noAtras">Cancelar</button><button class="btn pri" id="noSig">Siguiente</button>', {sinFoco:true, pasos:' '});
@@ -1245,7 +1385,7 @@ function nuevoPedido(antes){
   });
   pintarM();
   $('[data-x]', m).onclick = X.cerrarModal;
-  $('[data-ok]', m).onclick = function(){ if(sel.que === 'vehiculo') nuevaOrden(sel.para); else hacerAditamento(sel.para) };
+  $('[data-ok]', m).onclick = function(){ if(sel.que === 'vehiculo') pedidoVehiculo(sel.para); else hacerAditamento(sel.para) };
 }
 function hacerAditamento(para){
   var ops = Datos.opcionesAdit(), cars = [], sel = {adit:{}, para:para || null, suc:null, n:1, nota:'', rem:''};
