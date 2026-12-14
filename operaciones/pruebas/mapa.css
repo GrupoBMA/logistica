@@ -274,3 +274,4 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .np-linea{cursor:pointer}
 .np-linea:hover{background:var(--bg)}
 .np-cant{flex:0 0 auto;min-width:38px;padding-right:12px;border-right:1px solid var(--line-2);font-size:22px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.mv-banda.esp{stroke:#7C5CC4}

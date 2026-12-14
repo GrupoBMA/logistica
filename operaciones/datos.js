@@ -220,6 +220,7 @@ function vendedores(suc){ return Object.keys(VEND[suc] || {}).sort(function(a, b
 function dePedidos(ps){
   var ventas = [], taller = [];
   ps.forEach(function(p){
+    if(p.tipo === 'accion') return;
     var tipo = p.para === 'venta' ? 'cliente' : p.para, suc = p.sucursal === 'IND' ? null : p.sucursal || null, dia = String(p.creado || '').slice(0, 10);
     var base = {tipo:tipo, remision:p.remision || null, sucursal:suc, vendedor:p.vendedor || null, destino:p.destino || null, cp:p.cp || null, fecha:dia, creado:p.creado};
     var total = (p.lineas || []).reduce(function(s, l){ return s + (+l.n || 1) }, 0), parte = 0;
@@ -241,6 +242,7 @@ function dePedidos(ps){
   });
   return {ventas:ventas, taller:taller};
 }
+function guardarAccion(d){ return rpc('prueba_pedido_guardar', {p_datos:d}) }
 function guardarPedido(d){ return rpc('prueba_pedido_guardar', {p_datos:d}).then(function(){ return cargar() }) }
 // Id de una opción del catálogo por su nombre (En chasis, Caja venta…)
 function opId(nombre){ var r = null; (CAT ? CAT.caracteristicas : []).forEach(function(c){ (c.opciones || []).forEach(function(o){ if(!r && sinAcentos(o.nombre) === sinAcentos(nombre)) r = o.id }) }); return r }
@@ -264,7 +266,9 @@ function cargar(){
     crudo.prod = x[0]; crudo.taller = x[2]; crudo.inv = x[3];
     var S = traducir({prod:x[0], ventas:x[1], taller:x[2], inv:x[3], cont:x[4], plan:[x[5], x[6]].filter(Boolean)});
     todasVersiones(); ordenarVersiones();
-    B.ponerS(S); B.avisar();
+    B.ponerS(S);
+    if(window.SIN_VEHICULOS && window.Pruebas) Pruebas.repetir(x[7] || []);
+    B.avisar();
     return S;
   });
 }
@@ -336,6 +340,6 @@ function opcionesAdit(){
   return res;
 }
 window.Datos = {cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo, aditamentos:aditamentos, opcionesAdit:opcionesAdit,
-  vendedores:vendedores, guardarPedido:guardarPedido, opId:opId};
+  vendedores:vendedores, guardarPedido:guardarPedido, guardarAccion:guardarAccion, opId:opId};
 window.addEventListener('DOMContentLoaded', arrancar);
 })();

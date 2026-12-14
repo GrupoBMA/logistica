@@ -26,7 +26,11 @@ begin
   if not exists (select 1 from logistica.usuarios where user_id = auth.uid()) then
     raise exception 'Esta cuenta no tiene acceso';
   end if;
-  if jsonb_typeof(p_datos) <> 'object' or jsonb_array_length(coalesce(p_datos->'lineas', '[]'::jsonb)) = 0 then
+  if jsonb_typeof(p_datos) <> 'object' then raise exception 'Datos no válidos'; end if;
+  -- Las acciones (pasar a armado, terminar, Herrería…) también van aquí, con tipo 'accion' (14-dic-2026)
+  if p_datos->>'tipo' = 'accion' then
+    if coalesce(p_datos->>'accion', '') = '' then raise exception 'Falta la acción'; end if;
+  elsif jsonb_array_length(coalesce(p_datos->'lineas', '[]'::jsonb)) = 0 then
     raise exception 'El pedido no trae vehículos ni aditamentos';
   end if;
   insert into logistica.prueba_pedidos(datos) values (p_datos - 'id' - 'creado') returning id into v_id;

@@ -299,7 +299,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   $$('[data-vista]', c).forEach(function(b){ b.onclick = function(){ recordar('prodVistaBod', b.dataset.vista); X.pintar() } });
   $$('[data-para]', c).forEach(function(b){ b.onclick = function(){ recordar('prodPara', b.dataset.para); X.pintar() } });
   $$('[data-est]', c).forEach(function(b){ b.onclick = function(){ recordar('prodEstado', b.dataset.est); X.pintar() } });
-  $$('[data-hacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); noGuarda() } });
+  $$('[data-hacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var r = Pruebas.taller(b.dataset.hacc); if(r) X.toast(r === 'Entregado' ? 'Entregado' : 'Pasa a ' + (r === 'listo' ? 'Listo para montar' : PASOS_H.filter(function(p){ return p[0] === r })[0][1])) } });
   var hn = $('[data-hnuevo]', c); if(hn) hn.onclick = function(){ nuevoPedido() };
   $$('[data-col]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var k = b.dataset.col; plegadas[k] = !plegadas[k]; recordar('plegadas', JSON.stringify(plegadas)); X.pintar() } });
   $$('[data-area]', c).forEach(function(b){ b.onclick = function(){ panelArea(b.dataset.area) } });
@@ -401,7 +401,7 @@ function panelArea(k){
         (k === 'herreria' ? '<div style="margin-top:6px;display:flex;gap:8px;align-items:center">' + X.progresoCaja(v) + '<small>' + esc(v.especial.caja) + ' · vehículo en ' + B.fase(v.fase).corto + '</small></div>' : '') + '</div>' +
         '<div class="der">' + (k === 'herreria' ? (X.U().rol !== 'logistica' && B.puede(X.U(), v) ? '<button class="btn pri chico" data-caja="' + v.id + '">Avanzar caja</button>' : '') : X.tiempo(v) + X.botonAccion(v, true)) + '</div></div>';
     }).join('') + '</div>' : vacio('Sin vehículos en esta área', ''));
-    $$('[data-caja]', b).forEach(function(x){ x.onclick = function(e){ e.stopPropagation(); if(X.hacer('caja', B.V(x.dataset.caja))) X.toast('La caja avanzó') } });
+    $$('[data-caja]', b).forEach(function(x){ x.onclick = function(e){ e.stopPropagation(); if(Pruebas.cajaDe(B.V(x.dataset.caja))) X.toast('La caja avanzó') } });
   });
 }
 

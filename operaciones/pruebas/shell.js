@@ -176,6 +176,7 @@ function montar(){
   window.onscroll = function(){ $('#top') && $('#top').classList.toggle('sombra', scrollY > 4) };
 }
 function pintar(){
+  if(window.Pruebas && Pruebas.repitiendo) return;
   var u = U(); if(!u) return;
   if(u.rol === 'tablet'){ Tablet.pintar(); return }
   var h = (location.hash || '').replace(/^#\/?/, '').split('/'), id = h[0] || NAV[u.rol][0][0];
@@ -194,7 +195,8 @@ var USU = B.USUARIOS.filter(function(x){ return x.rol === 'bodega' });
 function entrar(uid, mantener){
   var u = USU.filter(function(x){ return x.id === uid })[0] || USU[0];
   UI.usuario = u; UI.persona = null; localStorage.setItem('bma-bodegas-usuario', u.id);
-  B.bloquear('Estás viendo como ' + u.nombre + ': aquí todavía no se guarda nada.');
+  // Página de pruebas: aquí sí se guarda todo (eventos.js)
+  B.bloquear(null);
   cerrarPanel(); cerrarModal();
   montar();
   if(u.rol !== 'tablet'){ if(!mantener) location.hash = '#/' + NAV[u.rol][0][0]; pintar() }
