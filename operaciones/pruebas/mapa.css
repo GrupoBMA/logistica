@@ -304,3 +304,22 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .pbar .busca-n{font-size:14px}
 /* Herrería separada de Vehículos en el menú */
 .lmenu>.lm-tit:not(:first-child){margin-top:28px}
+
+/* Lista en laptop (14-dic-2026): la tabla se acomoda al ancho que le queda (sin cortar la acción)
+   y el submenú se queda abajo de la barra de arriba al bajar la página */
+@media (min-width:900px){.lmenu{top:76px;max-height:calc(100vh - 92px);overflow-y:auto}}
+.lst-d{container-type:inline-size;min-width:0}
+.lst-d .lr .acc .btn{white-space:normal;text-align:center;line-height:1.2}
+@container (max-width:1069px){
+  .lst-d .lh,.lst-d .lr{grid-template-columns:92px minmax(150px,1.4fr) minmax(100px,1fr) 180px 140px}
+  .lst-d .lh>:nth-child(3),.lst-d .lr>:nth-child(3){display:block}
+  .lst-d .lh>:nth-child(5),.lst-d .lr>:nth-child(5),.lst-d .lh>:nth-child(6),.lst-d .lr>:nth-child(6){display:none}
+}
+@container (max-width:760px){
+  .lst-d .lh,.lst-d .lr{grid-template-columns:92px minmax(150px,1fr) 180px 140px}
+  .lst-d .lh>:nth-child(3),.lst-d .lr>:nth-child(3){display:none}
+}
+@container (max-width:620px){
+  .lst-d .lh,.lst-d .lr{grid-template-columns:84px minmax(0,1fr) 130px}
+  .lst-d .lh>:nth-child(4),.lst-d .lr>:nth-child(4){display:none}
+}
