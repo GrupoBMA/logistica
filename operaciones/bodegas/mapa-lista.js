@@ -7,7 +7,7 @@
 'use strict';
 var B = BMA, X = UIx, ico = X.ico, esc = X.esc;
 
-// Estaciones en el plano (viewBox 0 0 1400 1400)
+// Estaciones en el plano (viewBox 0 0 1400 1400; con más ancho, las estaciones de los lados se ensanchan y lo de en medio se recorre, ver plano())
 var EST = {
   armado:    {x:20,   y:1010, w:380, h:300, color:'#E8834A', nombre:'Armado'},
   revision:  {x:20,   y:560,  w:380, h:420, color:'#3AA17E', nombre:'Revisión', sub:'mecánica y activación', largo:'Revisión, mecánica y activación'},
@@ -84,7 +84,21 @@ function herreria(vs){
   return s + '</g>';
 }
 
+// El plano toma la forma del espacio que hay: alto fijo de 1400 y el ancho que toque (mínimo 1100)
+var LISTA = 600;
+function anchoLista(){ return window.innerWidth < 1250 ? 440 : window.innerWidth < 1600 ? 520 : LISTA }
+function altoDe(el){ return Math.max(520, window.innerHeight - (el.getBoundingClientRect().top + (document.scrollingElement || document.documentElement).scrollTop) - 16) }
+function plano(cajaL){
+  var W = 1400;
+  if(window.innerWidth >= 900){ var mw = cajaL.clientWidth - anchoLista() - 14; W = Math.max(1100, Math.round(1400 * mw / altoDe(cajaL))) }
+  var dx = (W - 1400) / 2;
+  ['armado', 'revision', 'reparacion'].forEach(function(k){ EST[k].w = 380 + dx });
+  ['pintura', 'final', 'listo'].forEach(function(k){ EST[k].x = 1000 + dx; EST[k].w = 380 + dx });
+  return {W:W, dx:dx};
+}
 function dibujar(cajaL, vs, o){
+  var P = plano(cajaL);
+  ULT = [cajaL, vs, o];
   var porFase = {}; ORDEN.forEach(function(k){ porFase[k] = [] });
   vs.forEach(function(v){ if(porFase[v.fase]) porFase[v.fase].push(v) });
   ORDEN.forEach(function(k){ porFase[k].sort(o.orden) });
@@ -94,15 +108,17 @@ function dibujar(cajaL, vs, o){
   // Al buscar, si la estación de la lista no tiene lo buscado, se va a la del primero que salió
   if(o.q && vs.length && !(SEL.area === 'herreria' ? taller.length : porFase[SEL.area].length)) SEL.area = vs[0].fase;
 
-  var svg = '<svg class="mv-svg" viewBox="0 0 1400 1400" preserveAspectRatio="xMidYMid meet">' +
-    '<rect x="6" y="6" width="1388" height="1388" rx="26" fill="var(--surface)" stroke="#C7C7CC" stroke-width="6"/>' +
+  var svg = '<svg class="mv-svg" viewBox="0 0 ' + P.W + ' 1400" preserveAspectRatio="xMidYMid meet">' +
+    '<rect x="6" y="6" width="' + (P.W - 12) + '" height="1388" rx="26" fill="var(--surface)" stroke="#C7C7CC" stroke-width="6"/>' +
+    ORDEN.filter(function(k){ return k !== 'montaje' }).map(function(k){ return estacion(k, porFase[k]) }).join('') +
+    '<g transform="translate(' + P.dx + ' 0)">' +
     // La banda: entra abajo a la izquierda, sube, cruza y baja hasta la salida
     '<path class="mv-banda" d="M 432 1394 V 80 H 968 V 1360"/><path class="mv-flujo" d="M 432 1394 V 80 H 968 V 1360"/>' +
     '<path d="M 968 1330 l -16 -6 l 16 40 l 16 -40 z" fill="#1D4049"/>' +
     // Desvíos: Reparación (después de Revisión) y Montaje (entre Detallado y Revisión final)
     '<path class="mv-banda del" d="M 432 500 H 412 V 150 H 432"/><path class="mv-flujo" d="M 432 500 H 412 V 150 H 432"/>' +
     '<path class="mv-banda del" d="M 968 560 H 930 V 790 H 968"/><path class="mv-flujo" d="M 968 560 H 930 V 790 H 968"/>' +
-    herreria(taller) + ORDEN.map(function(k){ return estacion(k, porFase[k]) }).join('') + '</svg>';
+    herreria(taller) + estacion('montaje', porFase.montaje) + '</g></svg>';
 
   // La lista: una estación a la vez, con su título al centro y flechas a los lados
   var k = SEL.area, en = k === 'herreria' ? taller : porFase[k], E = EST[k], n = CICLO.indexOf(k);
@@ -132,6 +148,9 @@ function dibujar(cajaL, vs, o){
   nuevo.addEventListener('mouseleave', function(){ marcar(cajaL, null) });
 }
 var REPINTAR = null;
+// Al cambiar el tamaño de la ventana se vuelve a dibujar el plano con su nueva forma
+var ULT = null, tRes = 0;
+window.addEventListener('resize', function(){ clearTimeout(tRes); tRes = setTimeout(function(){ if(ULT && document.body.contains(ULT[0])) dibujar(ULT[0], ULT[1], ULT[2]) }, 120) });
 function mover(d){
   var n = CICLO.indexOf(SEL.area) + d; if(n < 0 || n >= CICLO.length) return;
   SEL.area = CICLO[n]; SEL.veh = null; if(REPINTAR) REPINTAR(true);
@@ -151,16 +170,15 @@ function fila(v, o, conCaja){
   return '<div class="mv-f' + (SEL.veh === v.id ? ' sel' : '') + '" data-veh="' + v.id + '">' + o.rem(v) + X.sil(v) +
     '<div class="mv-q"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span>' + esc(x.conf) + '</span></b>' +
     '<small>' + esc([B.color(v.color).nombre, B.destinoDe(v)].filter(Boolean).join(' · ')) + '</small>' +
-    (conCaja || v.especial ? '<div class="mv-caja"><small>' + esc(v.especial.caja) + '</small>' + X.progresoCaja(v) + '</div>' : '') +
-    '<div class="mv-a">' + X.botonAccion(v, true) + '</div></div></div>';
+    (conCaja || v.especial ? '<div class="mv-caja"><small>' + esc(v.especial.caja) + '</small>' + X.progresoCaja(v) + '</div>' : '') + '</div>' +
+    '<div class="mv-a">' + X.botonAccion(v, true) + '</div></div>';
 }
 // En computadora mide lo que queda de la ventana; el mapa toma el ancho que le toca por su forma
 function medir(caja){
   var m = caja.querySelector('.mv'); if(!m) return;
-  if(window.innerWidth < 900){ m.style.height = ''; m.firstChild.style.width = ''; return }
-  var alto = Math.max(520, window.innerHeight - (m.getBoundingClientRect().top + (document.scrollingElement || document.documentElement).scrollTop) - 16);
-  m.style.height = alto + 'px';
-  m.firstChild.style.width = Math.min(alto, m.clientWidth * .64) + 'px';
+  if(window.innerWidth < 900){ m.style.height = ''; m.style.gridTemplateColumns = ''; return }
+  m.style.height = altoDe(m) + 'px';
+  m.style.gridTemplateColumns = 'minmax(0,1fr) ' + anchoLista() + 'px';
 }
 window.MapaLista = {dibujar:dibujar, medir:medir, sel:SEL};
 })();
