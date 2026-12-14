@@ -274,7 +274,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
     (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Showroom', null, base.length - nVen]], para, 'para') : '') +
     (q && vista !== 'lista' ? '<span class="busca-n">' + (hallados.length ? hallados.length + (hallados.length === 1 ? ' vehículo' : ' vehículos') : 'No hay esa remisión') + '</span>' : '') + '</div>';
   if(vista === 'lista') h += '<div class="lst' + (q ? ' sin-menu' : '') + '">' + (q ? '' : menuEst(est, cuentaEst)) + '<div class="lst-d">' +
-    (q && !vs.length ? '<div class="lista">' + vacio('No hay esa remisión', 'Revisa el número.') + '</div>' : listaGrupos(vs, !q && est === 'todos')) + '</div></div>';
+    (q && !vs.length ? '<div class="lista">' + vacio('No hay esa remisión', 'Revisa el número.') + '</div>' : listaGrupos(vs)) + '</div></div>';
   // Mapa: el de la bodega de la app de siempre, sin Recibir, Contenedores, Plan, Órdenes ni Control (mapa-bodega.js)
   // Mapa = la bodega de pie a la izquierda y la lista a la derecha (mapa-lista.js, 14-dic-2026)
   if(vista === 'mapa') h += '<div id="mpBod"></div>';
@@ -305,9 +305,11 @@ var GRUPO = {};
 var EST = [['todos','Todos','list'],['listo','Listos para enviar','flag'],['prod','En producción','wrench'],['armar','Por armar','package'],['espera','Esperando piezas','lock'],['entregado','Entregados','check']];
 function grupoDe(v){ return !B.enFlujo(v) ? 'entregado' : v.fase === 'listo' ? 'listo' : GRUPO[v.id] || 'prod' }
 // Menú de la izquierda de la Lista, como el de la app de Logística (pedido del usuario, 14-dic-2026)
-function menuEst(est, n){
-  return '<nav class="lmenu">' + EST.map(function(e){
-    return '<button class="lm-op' + (e[0] === est ? ' on' : '') + '" data-est="' + e[0] + '"><span class="lm-ic">' + ico(e[2]) + '</span><span class="lm-n">' + e[1] + '</span><span class="lm-c">' + (n[e[0]] || 0) + '</span></button>';
+function menuEst(est, n){ return menuLado(EST, est, n, 'est') }
+// Menú a la izquierda: [id, nombre, ícono], lo elegido, conteos y el atributo que lo identifica
+function menuLado(ops, actual, n, attr){
+  return '<nav class="lmenu">' + ops.map(function(e){
+    return '<button class="lm-op' + (e[0] === actual ? ' on' : '') + '" data-' + attr + '="' + e[0] + '"><span class="lm-ic">' + ico(e[2]) + '</span><span class="lm-n">' + e[1] + '</span>' + (n[e[0]] == null ? '' : '<span class="lm-c">' + n[e[0]] + '</span>') + '</button>';
   }).join('') + '</nav>';
 }
 function repartirKits(vs){
@@ -326,16 +328,15 @@ function repartirKits(vs){
   return g;
 }
 // En Todos van primero los de producción, luego Por armar y al final Esperan piezas, cada grupo con su título
-function listaGrupos(vs, conTitulos){
-  var grupos = EST.slice(1), h = '';
-  grupos.forEach(function(gr){
-    var en = vs.filter(function(v){ return grupoDe(v) === gr[0] });
-    en.sort(gr[0] === 'prod' || gr[0] === 'listo' ? function(a, b){ return COLS.indexOf(a.fase) - COLS.indexOf(b.fase) || porUrgencia(a, b) } : function(a, b){ return (b.fase === 'plan') - (a.fase === 'plan') || (B.ordenDe(a).fecha || 0) - (B.ordenDe(b).fecha || 0) });
-    if(!en.length) return;
-    if(conTitulos) h += '<div class="lgrupo">' + gr[1] + ' <span>' + en.length + '</span></div>';
-    h += en.map(function(v){ return filaLista(v) }).join('');
-  });
-  return h ? '<div class="lista">' + cabLista() + h + '</div>' : '<div class="lista">' + vacio('Nada por aquí', '') + '</div>';
+// Sin separar por grupo: el menú de la izquierda filtra. Van como en el Drive, en el orden en que se subieron
+// (fecha de compra, luego el número de orden y la parte; pedido del usuario, 14-dic-2026)
+function porLlegada(a, b){
+  var oa = B.ordenDe(a), ob = B.ordenDe(b);
+  return (oa.fecha || 0) - (ob.fecha || 0) || (oa.real || 0) - (ob.real || 0) || String(a.parte || '').localeCompare(String(b.parte || ''), 'es', {numeric:true});
+}
+function listaGrupos(vs){
+  if(!vs.length) return '<div class="lista">' + vacio('Nada por aquí', '') + '</div>';
+  return '<div class="lista">' + cabLista() + vs.slice().sort(porLlegada).map(function(v){ return filaLista(v) }).join('') + '</div>';
 }
 function flujo(vs, hallados){
   var hall = {}; (hallados || []).forEach(function(v){ hall[v.id] = 1 });
@@ -780,7 +781,7 @@ Vistas.entregas = {titulo:'Entregas', dibujar:function(c){
    ====================================================================== */
 Vistas.inventario = {titulo:'Inventario', dibujar:function(c){
   // En la página de bodegas solo van Kits y Piezas (pedido del usuario, 14-dic-2026)
-  var tab = mem('invTabBod', 'kits'), kt = mem('kitTab', 'disponible');
+  var tab = mem('invTabBod', 'kits'), kt = mem('kitTab', 'disponible'), pt = mem('pzTab', 'disponible');
   if(tab !== 'kits' && tab !== 'piezas') tab = 'kits';
   var ks = S().kits.filter(function(k){ return X.alcance({bodega:k.bodega}) });
   var conts = S().contenedores.filter(function(x){ return X.alcance({bodega:x.bodega}) });
@@ -797,31 +798,38 @@ Vistas.inventario = {titulo:'Inventario', dibujar:function(c){
     }).join('') + '</div>';
   }
   if(tab === 'kits'){
-    var sub = ks.filter(function(k){ return k.estado === kt });
-    h += '<div style="margin-bottom:6px">' + seg([['disponible', 'Disponibles', null, ks.filter(function(k){ return k.estado === 'disponible' }).length], ['reservado', 'Reservados', null, ks.filter(function(k){ return k.estado === 'reservado' }).length], ['usado', 'Utilizados', null, ks.filter(function(k){ return k.estado === 'usado' }).length]], kt, 'kt') + '</div>';
+    var sub = ks.filter(function(k){ return k.estado === kt }), nk = {};
+    ['disponible', 'reservado', 'usado'].forEach(function(e){ nk[e] = ks.filter(function(k){ return k.estado === e }).length });
+    h += '<div class="lst">' + menuLado([['disponible', 'Disponibles', 'box'], ['reservado', 'Reservados', 'lock'], ['usado', 'Utilizados', 'check']], kt, nk, 'kt') + '<div class="lst-d">';
     var fams = []; B.VERS.forEach(function(v){ if(fams.indexOf(v.fam) < 0) fams.push(v.fam) });
+    // Tarjetas chicas (dibujo a la izquierda) para que quepan todas en una pantalla
     fams.forEach(function(f){
       var vers = B.VERS.filter(function(v){ return v.fam === f }), tot = sub.filter(function(k){ return B.ver(k.version).fam === f }).length;
-      h += '<div class="fam">' + f + ' <small>' + tot + ' kits</small></div><div class="kits">' + vers.map(function(v){
+      h += '<div class="fam">' + f + ' <small>' + tot + '</small></div><div class="kits ch">' + vers.map(function(v){
         var de = sub.filter(function(k){ return k.version === v.id }), porC = {};
         de.forEach(function(k){ porC[k.color] = (porC[k.color] || 0) + 1 });
-        var porB = B.BODEGAS.map(function(b){ return b.nombre + ': ' + de.filter(function(k){ return k.bodega === b.id }).length }).join(' · ');
-        return '<div class="kit"' + (de.length ? '' : ' style="opacity:.55"') + '>' + X.silVer(v.id) + '<b>' + v.modelo + ' · ' + v.conf + '</b><div class="nums"><span><b>' + de.length + '</b>kits</span></div>' +
-          (X.UI.bodega === 'todas' && !X.U().bodega ? '<small style="color:var(--muted);font-size:12px">' + porB + '</small>' : '') +
-          '<div class="cols">' + Object.keys(porC).map(function(cc){ return '<span>' + X.pc(cc) + porC[cc] + '</span>' }).join('') + '</div></div>';
+        return '<div class="kit"' + (de.length ? '' : ' style="opacity:.5"') + '>' + X.silVer(v.id) + '<div class="kit-t"><b>' + v.conf + '</b>' +
+          '<div class="cols">' + Object.keys(porC).map(function(cc){ return '<span>' + X.pc(cc) + porC[cc] + '</span>' }).join('') + '</div></div><span class="kit-n">' + de.length + '</span></div>';
       }).join('') + '</div>';
     });
+    h += '</div></div>';
   }
   if(tab === 'piezas'){
     var dan = [], fal = [];
     conts.forEach(function(ct){ (ct.danos || []).forEach(function(d){ dan.push({ct:ct, d:d}) }); (ct.faltan || []).forEach(function(d){ fal.push({ct:ct, d:d}) }) });
-    h += '<div class="sec-t" style="margin-top:0"><h2>Piezas dañadas</h2><small>' + dan.reduce(function(s, x){ return s + x.d.n }, 0) + '</small></div><div class="grupo">' + (dan.length ? dan.map(function(x){ return '<div class="fila-h"><div><b>' + x.d.n + ' × ' + esc(x.d.pieza) + '</b><small>Contenedor ' + x.ct.id + ' · ' + B.bodega(x.ct.bodega).nombre + '</small></div><div class="der"><span class="chip ' + (x.d.reparable ? 'azul' : 'rojo') + '">' + (x.d.reparable ? 'Reparable' : 'Irreparable') + '</span></div></div>' }).join('') : vacio('Sin piezas dañadas', '')) + '</div>' +
-      '<div class="sec-t"><h2>Faltantes</h2><small>' + fal.reduce(function(s, x){ return s + x.d.n }, 0) + '</small></div><div class="grupo">' + (fal.length ? fal.map(function(x){ return '<div class="fila-h"><div><b>' + x.d.n + ' × ' + esc(x.d.pieza) + '</b><small>No llegó en el contenedor ' + x.ct.id + '</small></div></div>' }).join('') : vacio('Sin faltantes', '')) + '</div>';
+    var suma = function(xs){ return xs.reduce(function(s, x){ return s + x.d.n }, 0) };
+    h += '<div class="lst">' + menuLado([['disponible', 'Disponibles', 'box'], ['danada', 'Dañadas', 'alert'], ['faltante', 'Faltantes', 'search'], ['prestamo', 'En préstamo', 'refresh']], pt, {disponible:0, danada:suma(dan), faltante:suma(fal), prestamo:0}, 'pt') + '<div class="lst-d">';
+    if(pt === 'danada') h += '<div class="grupo">' + (dan.length ? dan.map(function(x){ return '<div class="fila-h"><div><b>' + x.d.n + ' × ' + esc(x.d.pieza) + '</b><small>Contenedor ' + x.ct.id + ' · ' + B.bodega(x.ct.bodega).nombre + '</small></div><div class="der"><span class="chip ' + (x.d.reparable ? 'azul' : 'rojo') + '">' + (x.d.reparable ? 'Reparable' : 'Irreparable') + '</span></div></div>' }).join('') : vacio('Sin piezas dañadas', '')) + '</div>';
+    else if(pt === 'faltante') h += '<div class="grupo">' + (fal.length ? fal.map(function(x){ return '<div class="fila-h"><div><b>' + x.d.n + ' × ' + esc(x.d.pieza) + '</b><small>No llegó en el contenedor ' + x.ct.id + '</small></div></div>' }).join('') : vacio('Sin faltantes', '')) + '</div>';
+    // Disponibles y En préstamo todavía no tienen datos: falta el despiece de cada modelo
+    else h += '<div class="grupo">' + vacio(pt === 'prestamo' ? 'Sin piezas en préstamo' : 'Sin piezas disponibles', '') + '</div>';
+    h += '</div></div>';
   }
   if(tab === 'term') h += lista(term);
   c.innerHTML = h;
   $$('[data-it]', c).forEach(function(b){ b.onclick = function(){ recordar('invTabBod', b.dataset.it); X.pintar() } });
   $$('[data-kt]', c).forEach(function(b){ b.onclick = function(){ recordar('kitTab', b.dataset.kt); X.pintar() } });
+  $$('[data-pt]', c).forEach(function(b){ b.onclick = function(){ recordar('pzTab', b.dataset.pt); X.pintar() } });
   $$('[data-rev]', c).forEach(function(b){ b.onclick = function(){ revisarCont(S().contenedores.filter(function(x){ return x.id === b.dataset.rev })[0]) } });
 }};
 function revisarCont(ct){
