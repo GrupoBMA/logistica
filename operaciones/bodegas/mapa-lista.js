@@ -21,8 +21,8 @@ var EST = {
 var ORDEN = ['armado', 'revision', 'reparacion', 'pintura', 'montaje', 'final', 'listo'];
 // Orden de las flechas de la lista
 var CICLO = ['armado', 'revision', 'reparacion', 'pintura', 'herreria', 'montaje', 'final', 'listo'];
-// Herrería de derecha a izquierda: Herrería, Pintura, Forrado y Listo para montar (pedido del usuario, 12-dic-2026)
-var PASOS_T = [['herreria', 'H', 'Herrería', 860, '#6C7A91'], ['pintura', 'P', 'Pintura', 760, '#E7698A'], ['forrado', 'F', 'Forrado', 660, '#9A6EE0'], ['lista', '✓', 'Para montar', 560, '#3F9F5D']];
+// Herrería de izquierda a derecha: Herrería, Pintura, Forrado y Listo para montar (pedido del usuario, 14-dic-2026; antes al revés)
+var PASOS_T = [['herreria', 'H', 'Herrería', 560, '#6C7A91'], ['pintura', 'P', 'Pintura', 660, '#E7698A'], ['forrado', 'F', 'Forrado', 760, '#9A6EE0'], ['lista', '✓', 'Para montar', 860, '#3F9F5D']];
 var ICO_T = {
   herreria:'<path d="M7 10H6a4 4 0 0 1-4-4 1 1 0 0 1 1-1h4"/><path d="M7 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1 7 7 0 0 1-7 7H8a1 1 0 0 1-1-1z"/><path d="M9 12v5M15 12v5"/><path d="M5 20a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3 1 1 0 0 1-1 1H6a1 1 0 0 1-1-1"/>',
   forrado:'<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
@@ -55,7 +55,7 @@ function rejilla(vs, x, y, w, h){
 function caja(k, x, y, w, h, color, base){
   var on = SEL.area === k;
   return (on ? '<rect class="mv-halo" x="' + (x - 9) + '" y="' + (y - 9) + '" width="' + (w + 18) + '" height="' + (h + 18) + '" rx="26" stroke="' + color + '"/>' : '') +
-    '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="18" fill="' + color + '" fill-opacity="' + (on ? .24 : base) + '" stroke="' + color + '" stroke-opacity="' + (on ? 1 : .45) + '" stroke-width="' + (on ? 6 : 2) + '"/>';
+    '<rect class="mv-fondo" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="18" fill="' + color + '" fill-opacity="' + (on ? .24 : base) + '" stroke="' + color + '" stroke-opacity="' + (on ? 1 : .45) + '" stroke-width="' + (on ? 6 : 2) + '"/>';
 }
 function estacion(k, vs){
   var e = EST[k], on = SEL.area === k;
@@ -70,8 +70,8 @@ function estacion(k, vs){
 function herreria(vs){
   var on = SEL.area === 'herreria';
   var s = '<g class="mv-z' + (on ? ' on' : '') + '" data-mvz="herreria">' + caja('herreria', 470, 130, 450, 220, '#6C7A91', .06) +
-    // Su banda: corre debajo de los pasos, de derecha a izquierda, y baja a Montaje
-    '<path class="mv-banda del" d="M 900 305 H 520 V 470 H 765 V 600"/><path class="mv-flujo" d="M 900 305 H 520 V 470 H 765 V 600"/>' +
+    // Su banda: corre debajo de los pasos, de izquierda a derecha, y baja a Montaje
+    '<path class="mv-banda del" d="M 520 305 H 900 V 470 H 765 V 600"/><path class="mv-flujo" d="M 520 305 H 900 V 470 H 765 V 600"/>' +
     '<text class="mv-t" x="490" y="172">Herrería</text>' +
     '<g transform="translate(892 160)"><circle r="16" fill="' + (vs.length ? '#1D1D1F' : '#C7C7CC') + '"/><text class="mv-n" y="7">' + vs.length + '</text></g>';
   PASOS_T.forEach(function(p){

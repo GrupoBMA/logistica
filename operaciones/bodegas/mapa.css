@@ -93,7 +93,6 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 @media (prefers-reduced-motion:reduce){.mv-flujo{animation:none}}
 .mv-z{cursor:pointer}
 .mv-halo{fill:none;stroke-width:5;stroke-opacity:.35}
-.mv-z:hover rect:first-child{fill-opacity:.18}
 .mv-ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mv-t{font:700 21px var(--font);fill:var(--text)}
 .mv-st{font:500 18px var(--font);fill:var(--muted)}
@@ -147,3 +146,22 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .content:has(#mpBod){max-width:none}
 @media (max-width:899px){.mv-f{grid-template-columns:56px 48px minmax(0,1fr)}.mv-a{grid-column:3}}
 .mv-caja{min-width:0;overflow:hidden}
+
+/* Lista con su menú a la izquierda (14-dic-2026), a todo lo ancho */
+.content:has(.lst){max-width:none}
+.lst{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.lst.sin-menu{grid-template-columns:minmax(0,1fr)}
+.lmenu{display:flex;flex-direction:column;gap:2px;position:sticky;top:16px}
+.lm-op{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:12px;background:none;font:inherit;font-size:15px;color:var(--text);text-align:left;cursor:pointer}
+.lm-op:hover{background:rgba(0,0,0,.04)}
+.lm-op:active{transform:scale(.98)}
+.lm-op.on{background:rgba(0,0,0,.07);font-weight:600}
+.lm-ic{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.lm-ic svg.i{width:18px;height:18px}
+.lm-n{flex:1;min-width:0}
+.lm-c{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (max-width:899px){
+  .lst{grid-template-columns:minmax(0,1fr)}
+  .lmenu{flex-direction:row;overflow-x:auto;position:static}
+  .lm-op{width:auto;flex:none}
+}
