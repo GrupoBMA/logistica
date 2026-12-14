@@ -158,7 +158,7 @@ function dibujar(cajaL, vs, o){
 
   REPINTAR = o.repintar;
   cajaL.querySelector('.mv').addEventListener('click', function(e){
-    if(e.target.closest('[data-mvir]')){ X.ir('herreria'); return }
+    if(e.target.closest('[data-mvir]')){ localStorage.setItem('bma-ui-prodVistaBod', 'lista'); localStorage.setItem('bma-ui-prodEstado', SEL.area === 'h-listo' || SEL.area === 'h-herreria' || SEL.area === 'h-pintura' || SEL.area === 'h-forrado' ? SEL.area : 'h-todos'); X.pintar(); return }
     if(e.target.closest('[data-hacc]')){ e.stopPropagation(); window.Vistas.noGuarda(); return }
     var v = e.target.closest('[data-mv]');
     if(v){ e.stopPropagation(); var id = v.dataset.mv; SEL.veh = SEL.veh === id ? null : id; if(SEL.veh) SEL.area = B.V(id).fase; o.repintar(); return }

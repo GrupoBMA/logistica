@@ -265,16 +265,20 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   // Al buscar, la Lista deja solo las remisiones buscadas (sin importar la pestaña Ventas/Showroom)
   var vs = vista !== 'lista' ? base : q ? hallados : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : esVenta(v) });
   // Todos · En producción · Por armar · Esperan piezas (abre en Todos para que nada se esconda)
-  var est = mem('prodEstado', 'todos'), cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0};
+  var est = mem('prodEstado', 'todos'), esH = est.indexOf('h-') === 0, cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0};
   vs.forEach(function(v){ var g = grupoDe(v); cuentaEst[g]++; if(g !== 'entregado') cuentaEst.todos++ });
   if(vista === 'lista' && !q) vs = vs.filter(function(v){ var g = grupoDe(v); return est === 'todos' ? g !== 'entregado' : g === est });
+  // Herrería: los conjuntos de la pestaña Ventas (lo que lleva remisión) o Showroom (showroom y existencia)
+  var tsTodos = conjuntos(), nVenH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && esVentaH(t) }).length, nSrH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && !esVentaH(t) }).length;
+  var ts = tsTodos.filter(function(t){ return para === 'showroom' ? !esVentaH(t) : esVentaH(t) });
   var h = '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' + seg([['lista', 'Lista', 'list'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
     '<div class="busca busca-rem">' + ico('search') + '<input id="bRem" inputmode="search" placeholder="Remisión" autocomplete="off" value="' + esc(PQ) + '">' +
       (PQ ? '<button class="busca-x" id="bRemX" title="Borrar">' + ico('x') + '</button>' : '') + '</div>' +
-    (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Showroom', null, base.length - nVen]], para, 'para') : '') +
+    (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, esH ? nVenH : nVen], ['showroom', 'Showroom', null, esH ? nSrH : base.length - nVen]], para, 'para') : '') +
+    (vista === 'lista' && !q && esH ? '<button class="btn pri" data-hnuevo style="margin-left:auto">' + ico('plus') + 'Hacer aditamento</button>' : '') +
     (q && vista !== 'lista' ? '<span class="busca-n">' + (hallados.length ? hallados.length + (hallados.length === 1 ? ' vehículo' : ' vehículos') : 'No hay esa remisión') + '</span>' : '') + '</div>';
-  if(vista === 'lista') h += '<div class="lst' + (q ? ' sin-menu' : '') + '">' + (q ? '' : menuEst(est, cuentaEst)) + '<div class="lst-d">' +
-    (q && !vs.length ? '<div class="lista">' + vacio('No hay esa remisión', 'Revisa el número.') + '</div>' : listaGrupos(vs)) + '</div></div>';
+  if(vista === 'lista') h += '<div class="lst' + (q ? ' sin-menu' : '') + '">' + (q ? '' : menuProdHerr(est, cuentaEst, cuentaHerreria(ts))) + '<div class="lst-d">' +
+    (q && !vs.length ? '<div class="lista">' + vacio('No hay esa remisión', 'Revisa el número.') + '</div>' : esH && !q ? listaHerreria(ts, est) : listaGrupos(vs)) + '</div></div>';
   // Mapa: el de la bodega de la app de siempre, sin Recibir, Contenedores, Plan, Órdenes ni Control (mapa-bodega.js)
   // Mapa = la bodega de pie a la izquierda y la lista a la derecha (mapa-lista.js, 14-dic-2026)
   if(vista === 'mapa') h += '<div id="mpBod"></div>';
@@ -294,6 +298,8 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   $$('[data-vista]', c).forEach(function(b){ b.onclick = function(){ recordar('prodVistaBod', b.dataset.vista); X.pintar() } });
   $$('[data-para]', c).forEach(function(b){ b.onclick = function(){ recordar('prodPara', b.dataset.para); X.pintar() } });
   $$('[data-est]', c).forEach(function(b){ b.onclick = function(){ recordar('prodEstado', b.dataset.est); X.pintar() } });
+  $$('[data-hacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); noGuarda() } });
+  var hn = $('[data-hnuevo]', c); if(hn) hn.onclick = hacerAditamento;
   $$('[data-col]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var k = b.dataset.col; plegadas[k] = !plegadas[k]; recordar('plegadas', JSON.stringify(plegadas)); X.pintar() } });
   $$('[data-area]', c).forEach(function(b){ b.onclick = function(){ panelArea(b.dataset.area) } });
   $$('.tv', c).forEach(function(t){ t.onkeydown = function(e){ if(e.key === 'Enter') X.abrirVeh(t.dataset.veh) } });
@@ -306,6 +312,15 @@ var EST = [['todos','Todos','list'],['listo','Listos para enviar','flag'],['prod
 function grupoDe(v){ return !B.enFlujo(v) ? 'entregado' : v.fase === 'listo' ? 'listo' : GRUPO[v.id] || 'prod' }
 // Menú de la izquierda de la Lista, como el de la app de Logística (pedido del usuario, 14-dic-2026)
 function menuEst(est, n){ return menuLado(EST, est, n, 'est') }
+function botonesLado(ops, actual, n, attr){
+  return ops.map(function(e){
+    return '<button class="lm-op' + (e[0] === actual ? ' on' : '') + '" data-' + attr + '="' + e[0] + '"><span class="lm-ic">' + ico(e[2]) + '</span><span class="lm-n">' + e[1] + '</span>' + (n[e[0]] == null ? '' : '<span class="lm-c">' + n[e[0]] + '</span>') + '</button>';
+  }).join('');
+}
+// Producción arriba y Herrería abajo, con su título (pedido del usuario, 14-dic-2026)
+function menuProdHerr(est, n, nh){
+  return '<nav class="lmenu">' + botonesLado(EST, est, n, 'est') + '<div class="lm-tit">Herrería</div>' + botonesLado(MENU_H, est, nh, 'est') + '</nav>';
+}
 // Menú a la izquierda: [id, nombre, ícono], lo elegido, conteos y el atributo que lo identifica
 function menuLado(ops, actual, n, attr){
   return '<nav class="lmenu">' + ops.map(function(e){
@@ -1132,113 +1147,18 @@ function hacerAditamento(){
     X.cerrarModal(); noGuarda();
   };
 }
-/* Herrería con Lista y Mapa, como Producción (pedido del usuario, 14-dic-2026).
-   Lista: Ventas (lo que lleva remisión: venta y lo que se vende solo) o Showroom (showroom y existencia), con el menú por paso.
-   Mapa: el taller con sus cuatro pasos y los dibujos de los aditamentos, y a la derecha la lista de un paso a la vez. */
-var COL_H = {herreria:'#6C7A91', pintura:'#E7698A', forrado:'#9A6EE0', listo:'#3F9F5D'};
-var HSEL = {paso:'herreria', id:null};
+/* Herrería ya no es un módulo aparte (pedido del usuario, 14-dic-2026): su submenú va abajo del de Producción, en la Lista,
+   y su mapa es la franja de arriba del Mapa de Producción. Quien llegue a #/herreria va a Producción › Lista › Herrería. */
 function esVentaH(t){ return t.para === 'venta' || t.para === 'sola' }
-function listaH(c, ts){
-  var est = mem('herrEst', 'todos'), para = mem('herrPara', 'ventas'), n = {todos:0, montado:0};
-  var nVen = ts.filter(function(t){ return t.etapa !== 'montado' && esVentaH(t) }).length, nSr = ts.filter(function(t){ return t.etapa !== 'montado' && !esVentaH(t) }).length;
-  var del = ts.filter(function(t){ return para === 'ventas' ? esVentaH(t) : !esVentaH(t) });
-  PASOS_H.forEach(function(p){ n[p[0]] = 0 });
-  del.forEach(function(t){ n[t.etapa] = (n[t.etapa] || 0) + 1; if(t.etapa !== 'montado') n.todos++ });
-  var vs = del.filter(function(t){ return est === 'todos' ? t.etapa !== 'montado' : t.etapa === est }).sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
-  var menu = [['todos', 'Todos', 'list']].concat(PASOS_H, [['montado', 'Montados o entregados', 'check']]);
-  return seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Showroom', null, nSr]], para, 'hpara') +
-    '<div class="lst" style="margin-top:14px">' + menuLado(menu, est, n, 'hest') + '<div class="lst-d"><div class="lista">' +
-    (vs.length ? '<div class="hr-f hr-h"><span>Remisión</span><span>Aditamento</span><span>Para</span><span>Su vehículo</span><span>Pasos</span><span style="text-align:right">Siguiente</span></div>' + vs.map(filaH).join('') : vacio('Nada por aquí', '')) +
-    '</div></div></div>';
+var MENU_H = [['h-todos', 'Todos', 'list'], ['h-herreria', 'Herrería', 'anvil'], ['h-pintura', 'Pintura', 'brush'], ['h-forrado', 'Forrado', 'scissors'], ['h-listo', 'Listos para montar', 'package'], ['h-montado', 'Montados o entregados', 'check']];
+function listaHerreria(ts, est){
+  var e = est.slice(2), vs = ts.filter(function(t){ return e === 'todos' ? t.etapa !== 'montado' : t.etapa === e }).sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
+  return '<div class="lista">' + (vs.length ? '<div class="hr-f hr-h"><span>Remisión</span><span>Aditamento</span><span>Para</span><span>Su vehículo</span><span>Pasos</span><span style="text-align:right">Siguiente</span></div>' + vs.map(filaH).join('') : vacio('Nada por aquí', '')) + '</div>';
 }
-function svgIco(nombre, x, y, t, color){ return ico(nombre).replace('<svg class="i"', '<svg class="i" x="' + x + '" y="' + y + '" width="' + t + '" height="' + t + '" style="color:' + color + ';width:' + t + 'px;height:' + t + 'px"') }
-function mapaH(caja, ts){
-  var vivos = ts.filter(function(t){ return t.etapa !== 'montado' }).sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
-  var por = {}; PASOS_H.forEach(function(p){ por[p[0]] = vivos.filter(function(t){ return t.etapa === p[0] }) });
-  if(HSEL.id && !vivos.some(function(t){ return t.id === HSEL.id })) HSEL.id = null;
-  // Columnas bajitas (pedido del usuario, 14-dic-2026): miden lo que ocupan sus aditamentos (mínimo 3 renglones)
-  // y solo crecen hasta lo que cabe en la pantalla; el ancho es fijo y los dibujos van dos por renglón
-  var W = 900, x0 = 30, gap = 24, w = (W - 2 * x0 - 3 * gap) / 4, y0 = 40, s = '';
-  var cols = 2, cw = (w - 16) / cols, ch = cw * .7, mas = 0;
-  PASOS_H.forEach(function(p){ mas = Math.max(mas, por[p[0]].length) });
-  var renglones = Math.max(3, Math.ceil(mas / cols)), maxH = mapaH.maxH || 1e9;
-  while(renglones > 3 && y0 + 104 + renglones * (ch + 8) + 8 + 120 > maxH) renglones--;
-  var h = 104 + renglones * (ch + 8) + 8, H = y0 + h + 130;
-  s += '<rect x="6" y="6" width="' + (W - 12) + '" height="' + (H - 12) + '" rx="26" fill="var(--surface)" stroke="#C7C7CC" stroke-width="6"/>';
-  // La banda corre abajo de los pasos, de izquierda a derecha, y sale a Montaje
-  var by = y0 + h + 50;
-  s += '<path class="mv-banda" d="M 20 ' + by + ' H ' + (W - 70) + '"/><path class="mv-flujo" d="M 20 ' + by + ' H ' + (W - 70) + '"/>' +
-    '<path d="M ' + (W - 72) + ' ' + (by - 22) + ' l 44 22 l -44 22 z" fill="#1D4049"/>' +
-    '<text class="mv-t" x="' + (W - 60) + '" y="' + (by + 52) + '" style="text-anchor:end">A Montaje</text>';
-  PASOS_H.forEach(function(p, k){
-    var x = x0 + k * (w + gap), col = COL_H[p[0]], on = HSEL.paso === p[0], en = por[p[0]];
-    s += '<line x1="' + (x + w / 2) + '" y1="' + (y0 + h) + '" x2="' + (x + w / 2) + '" y2="' + by + '" stroke="#1D4049" stroke-opacity=".85" stroke-width="10"/>';
-    s += '<g class="mv-z" data-hmz="' + p[0] + '">' + (on ? '<rect class="mv-halo" x="' + (x - 9) + '" y="' + (y0 - 9) + '" width="' + (w + 18) + '" height="' + (h + 18) + '" rx="26" stroke="' + col + '"/>' : '') +
-      '<rect x="' + x + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="18" fill="' + col + '" fill-opacity="' + (on ? .2 : .08) + '" stroke="' + col + '" stroke-opacity="' + (on ? 1 : .45) + '" stroke-width="' + (on ? 6 : 2) + '"/>' +
-      // Arriba al centro: el ícono con su conteo a un lado y abajo el nombre del paso
-      svgIco(p[2], x + w / 2 - 34, y0 + 14, 34, col) +
-      '<g transform="translate(' + (x + w / 2 + 20) + ' ' + (y0 + 31) + ')"><circle r="17" fill="' + (en.length ? '#1D1D1F' : '#C7C7CC') + '"/><text class="mv-n" y="6">' + en.length + '</text></g>' +
-      '<text class="mv-t" x="' + (x + w / 2) + '" y="' + (y0 + 78) + '" style="text-anchor:middle">' + (p[0] === 'listo' ? 'Para montar' : esc(p[1])) + '</text>';
-    var cupo = cols * renglones, ver = en.length > cupo ? en.slice(0, cupo - 1) : en;
-    ver.forEach(function(t, i){
-      var ax = x + 8 + (i % cols) * cw, ay = y0 + 100 + Math.floor(i / cols) * (ch + 8);
-      s += '<g class="mv-v hm-a' + (HSEL.id === t.id ? ' sel' : '') + '" data-ha="' + t.id + '"><rect class="aro" x="' + (ax + 2) + '" y="' + ay + '" width="' + (cw - 4) + '" height="' + ch + '" rx="10"/>' +
-        '<rect x="' + (ax + 5) + '" y="' + (ay + 3) + '" width="' + (cw - 10) + '" height="' + (ch - 6) + '" rx="8" fill="var(--surface)"/>' +
-        Vistas.svgAdit(t.nombre + (t.venta.remision ? ' · ' + t.venta.remision : ''), ax + 8, ay + 5, cw - 16, ch - 10) + '</g>';
-    });
-    if(en.length > cupo){ var i2 = cupo - 1; s += '<text class="mv-mas" x="' + (x + 8 + (i2 % cols) * cw + cw / 2) + '" y="' + (y0 + 100 + Math.floor(i2 / cols) * (ch + 8) + ch / 2 + 7) + '">+' + (en.length - ver.length) + '</text>' }
-    s += '</g>';
-  });
-  var k = PASOS_H.map(function(p){ return p[0] }).indexOf(HSEL.paso), P = PASOS_H[k], en = por[HSEL.paso];
-  var cab = '<div class="mv-cab"><button class="mv-fl" data-hmp="-1"' + (k ? '' : ' disabled') + '>' + ico('chevL') + '</button>' +
-    '<div class="mv-tit">' + ico(P[2]).replace('<svg class="i"', '<svg class="i" style="color:' + COL_H[P[0]] + '"') + '<b>' + esc(P[1]) + '</b><span class="n">' + en.length + '</span></div>' +
-    '<button class="mv-fl" data-hmp="1"' + (k < PASOS_H.length - 1 ? '' : ' disabled') + '>' + ico('chevR') + '</button></div>';
-  var viejo = caja.querySelector('.mv-filas'), arriba = viejo ? viejo.scrollTop : 0;
-  caja.innerHTML = '<div class="mv"><div class="mv-mapa"><svg class="mv-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + s + '</svg></div>' +
-    '<div class="mv-lado">' + cab + '<div class="mv-filas">' + (en.map(function(t){ return Vistas.filaAditMapa(t).replace('class="mv-f mv-h', 'data-hid="' + t.id + '" class="mv-f mv-h' + (HSEL.id === t.id ? ' sel' : '')) }).join('') ||
-      '<div class="vacio-g"><b>Sin aditamentos aquí</b></div>') + '</div></div></div>';
-  if(window.MapaLista) MapaLista.medir(caja);
-  // La lista más angosta que en Producción, para que el mapa y sus dibujos salgan más grandes
-  var mv = caja.querySelector('.mv'); if(window.innerWidth >= 900) mv.style.gridTemplateColumns = 'minmax(0,1fr) ' + (window.innerWidth < 1250 ? 440 : 520) + 'px';
-  // Lo más alto que puede ser el plano sin salirse de la pantalla; si cambió, se vuelve a dibujar
-  var m = caja.querySelector('.mv-mapa'), mx = m.clientWidth && mv.clientHeight ? Math.round(mv.clientHeight * W / m.clientWidth) : 0;
-  if(window.innerWidth >= 900 && mx && Math.abs(mx - (mapaH.maxH || 0)) > 20){ mapaH.maxH = mx; return mapaH(caja, ts) }
-  var filasEl = caja.querySelector('.mv-filas'); filasEl.scrollTop = arriba;
-  if(HSEL.id){ var r = filasEl.querySelector('[data-hid="' + HSEL.id + '"]'); if(r) r.scrollIntoView({block:'nearest'}) }
-  caja.querySelector('.mv').onclick = function(e){
-    if(e.target.closest('[data-hacc]')){ e.stopPropagation(); noGuarda(); return }
-    var a = e.target.closest('[data-ha]');
-    if(a){ var t = vivos.filter(function(x){ return x.id === a.dataset.ha })[0]; HSEL.id = HSEL.id === t.id ? null : t.id; HSEL.paso = t.etapa; mapaH(caja, ts); return }
-    var fl = e.target.closest('[data-hmp]');
-    if(fl){ var n2 = k + +fl.dataset.hmp; if(n2 >= 0 && n2 < PASOS_H.length){ HSEL.paso = PASOS_H[n2][0]; HSEL.id = null; mapaH(caja, ts) } return }
-    var z = e.target.closest('[data-hmz]');
-    if(z && HSEL.paso !== z.dataset.hmz){ HSEL.paso = z.dataset.hmz; HSEL.id = null; mapaH(caja, ts) }
-  };
-  filasEl.onmouseover = function(e){ var r = e.target.closest('[data-hid]'); marcarH(caja, r && r.dataset.hid) };
-  filasEl.onmouseleave = function(){ marcarH(caja, null) };
+function cuentaHerreria(ts){
+  var n = {'h-todos':0}; MENU_H.forEach(function(m){ if(m[0] !== 'h-todos') n[m[0]] = 0 });
+  ts.forEach(function(t){ n['h-' + t.etapa] = (n['h-' + t.etapa] || 0) + 1; if(t.etapa !== 'montado') n['h-todos']++ });
+  return n;
 }
-function marcarH(caja, id){
-  [].forEach.call(caja.querySelectorAll('.hm-a.hi'), function(g){ g.classList.remove('hi') });
-  if(id){ var g = caja.querySelector('.hm-a[data-ha="' + id + '"]'); if(g) g.classList.add('hi') }
-}
-// ← → cambian de paso en el mapa de Herrería
-document.addEventListener('keydown', function(e){
-  var caja = document.getElementById('hmBod'); if(!caja || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
-  var k = PASOS_H.map(function(p){ return p[0] }).indexOf(HSEL.paso) + (e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0);
-  if(k >= 0 && k < PASOS_H.length && PASOS_H[k][0] !== HSEL.paso){ HSEL.paso = PASOS_H[k][0]; HSEL.id = null; mapaH(caja, conjuntos()) }
-});
-var tResH = 0;
-window.addEventListener('resize', function(){ clearTimeout(tResH); tResH = setTimeout(function(){ var c = document.getElementById('hmBod'); if(c) mapaH(c, conjuntos()) }, 120) });
-Vistas.herreria = {titulo:'Herrería', dibujar:function(c){
-  var vista = mem('herrVista', 'lista'), ts = conjuntos();
-  c.innerHTML = '<div class="hr-top">' + seg([['lista', 'Lista', 'list'], ['mapa', 'Mapa', 'map']], vista, 'hvista') +
-    '<button class="btn pri" data-hnuevo>' + ico('plus') + 'Hacer aditamento</button></div>' +
-    (vista === 'mapa' ? '<div id="hmBod"></div>' : listaH(c, ts));
-  $$('[data-hvista]', c).forEach(function(b){ b.onclick = function(){ recordar('herrVista', b.dataset.hvista); X.pintar() } });
-  $$('[data-hpara]', c).forEach(function(b){ b.onclick = function(){ recordar('herrPara', b.dataset.hpara); X.pintar() } });
-  $$('[data-hest]', c).forEach(function(b){ b.onclick = function(){ recordar('herrEst', b.dataset.hest); X.pintar() } });
-  $$('[data-hacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); noGuarda() } });
-  $('[data-hnuevo]', c).onclick = hacerAditamento;
-  if(vista === 'mapa') mapaH($('#hmBod', c), ts);
-}};
+Vistas.herreria = {titulo:'Herrería', dibujar:function(c){ recordar('prodVistaBod', 'lista'); recordar('prodEstado', 'h-todos'); X.ir('produccion') }};
 })();
