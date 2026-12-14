@@ -963,10 +963,85 @@ function remH(t){
   }
   return '<div class="rm otro"><b>' + (t.para === 'showroom' ? 'Showroom' : 'Existencia') + '</b></div>';
 }
-function dibH(t){
-  if(t.veh) return X.sil(t.veh);
-  return '<span class="sil-c hr-caja">' + ico('box') + '</span>';
+/* Íconos de los aditamentos (14-dic-2026, pedido del usuario: en Herrería no va el dibujo del vehículo).
+   Todos con la misma perspectiva: el frente de lado y la profundidad hacia arriba a la derecha (DX, DY),
+   contorno negro y caras claras, sin detalles de más. */
+// Se ve el costado derecho de frente y un poco de la parte de atrás, a la izquierda (pedido del usuario, 14-dic-2026)
+var DX = -13, DY = -7, LIN = '#1E1F24', FR = '#FFFFFF', LADO = '#E4E8EF', TECHO = '#F3F5F8', HUECO = '#C3CAD6', AGUA = '#CFE3F5';
+var NS = ' vector-effect="non-scaling-stroke"';
+function pol(pts, fill){ return '<polygon points="' + pts.map(function(q){ return q.join(',') }).join(' ') + '" fill="' + fill + '"/>' }
+function lin(a, b){ return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>' }
+function rect(x, y, w, h, fill, extra){ return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (fill || 'none') + '"' + (extra || '') + '/>' }
+// Dibujar sobre la parte de atrás: u va de 0 (orilla de enfrente) a 10 (orilla del fondo), v hacia abajo
+function atras(x, y, cont){ return '<g transform="matrix(' + (DX / 10) + ' ' + (DY / 10) + ' 0 1 ' + x + ' ' + y + ')">' + cont.replace(/\/>/g, NS + '/>') + '</g>' }
+function cajaAd(x, y, w, h){
+  return pol([[x, y], [x + DX, y + DY], [x + w + DX, y + DY], [x + w, y]], TECHO) +
+    pol([[x, y], [x + DX, y + DY], [x + DX, y + h + DY], [x, y + h]], LADO) + rect(x, y, w, h, FR);
 }
+// Defensa con sus dos calaveras atrás
+function defensa(x, y, w, h){
+  return lin([x, y + h - 4], [x + w, y + h - 4]) + atras(x, y, lin([0, h - 4], [10, h - 4]) + rect(1.5, h - 3, 2.5, 1.6, FR) + rect(6, h - 3, 2.5, 1.6, FR));
+}
+var DIB_ADIT = {
+  // Caja seca: lisa, con sus calaveras y una raya a la mitad de atrás (dos puertas) (14-dic-2026)
+  seca: function(){ var x = 26, y = 17, w = 44, h = 25;
+    return cajaAd(x, y, w, h) + defensa(x, y, w, h) + atras(x, y, lin([5, 1.5], [5, h - 6])) },
+  // Caja venta: el costado derecho abierto, se ve lo de adentro, y la tapa levantada (14-dic-2026)
+  venta: function(){ var x = 26, y = 14, w = 44, h = 28, s = '';
+    s += rect(x + DX, y + DY, w, h, '#C9D0DB');
+    s += pol([[x, y + h], [x + DX, y + h + DY], [x + w + DX, y + h + DY], [x + w, y + h]], '#B4BCC9');
+    s += pol([[x, y], [x + DX, y + DY], [x + DX, y + h + DY], [x, y + h]], LADO);
+    s += pol([[x + w, y], [x + w + DX, y + DY], [x + w + DX, y + h + DY], [x + w, y + h]], '#DDE3EC');
+    s += pol([[x, y], [x + DX, y + DY], [x + w + DX, y + DY], [x + w, y]], TECHO);
+    s += rect(x, y + h - 4, w, 4, FR) + rect(x - .8, y, 2.2, h, FR) + rect(x + w - 1.4, y, 2.2, h, FR);
+    s += atras(x, y, rect(1.5, h - 3, 2.5, 1.6, FR) + rect(6, h - 3, 2.5, 1.6, FR));
+    s += lin([x + 3, y + 9], [x + 8, y - 6]) + lin([x + w - 3, y + 9], [x + w + 2, y - 6]);
+    s += pol([[x, y], [x + w, y], [x + w + 6, y - 9], [x + 6, y - 9]], FR);
+    return s },
+  foodtruck: function(){ var x = 22, y = 14, w = 44, h = 28, c = y + h - 11;
+    return cajaAd(x, y, w, h) + rect(x + 3, y + 3, w - 6, c - y - 3, HUECO) + defensa(x, y, w, h) +
+      atras(x, y, [3, 8, 13, 18].map(function(v){ return '<circle cx="8" cy="' + v + '" r=".7" fill="' + LIN + '" stroke="none"/>' }).join('')) +
+      lin([x + 3, y + 7], [x + 10, y - 3.5]) + lin([x + w - 3, y + 7], [x + w + 4, y - 3.5]) +
+      pol([[x - 2, y], [x + w + 2, y], [x + w + 10, y - 5], [x + 6, y - 5]], FR) },
+  // Garrafonero: una jaula alta sobre la caja; atrás lisa y adelante con barrotes, un hueco por garrafón (14-dic-2026)
+  // Garrafonero: caja con ventana al frente y tres huecos, uno por garrafón (14-dic-2026)
+  garrafonero: function(){ var x = 26, y = 15, w = 44, h = 25, s = '';
+    s += rect(x + 2, y + h, 3, 3, FR) + rect(x + w - 5, y + h, 3, 3, FR);
+    s += cajaAd(x, y, w, h) + rect(x + 3, y + 3, w - 6, h - 8, '#E6EEF7');
+    s += atras(x, y, rect(1.5, h - 4, 2.5, 1.6, FR) + rect(6, h - 4, 2.5, 1.6, FR));
+    var a = (w - 6) / 3;
+    [0, 1, 2].forEach(function(k){ var gx = x + 3 + a * k + a / 2, gb = y + h - 5.5;
+      s += '<path d="M' + (gx - 5) + ' ' + gb + ' v-8.5 q0 -3.5 3.5 -4 v-2.5 h3 v2.5 q3.5 .5 3.5 4 v8.5 z" fill="' + AGUA + '" stroke-width="1.2"/>' +
+        lin([gx - 5, gb - 5], [gx + 5, gb - 5]);
+      if(k) s += lin([x + 3 + a * k, y + 3], [x + 3 + a * k, y + h - 5]) });
+    return s },
+  toldo: function(){ var x = 24, y = 16, w = 46, h = 28, s = '';
+    function pata(px, y1, y2){ return rect(px - 1.3, y1, 2.6, y2 - y1, FR) }
+    s += pata(x + 3 + DX, y + DY + 3, y + h + DY) + pata(x + w - 3 + DX, y + DY + 3, y + h + DY);
+    s += lin([x + w - 3 + DX, y + DY + 9], [x + w - 9 + DX, y + DY + 3]);
+    s += pol([[x - 3, y], [x - 3 + DX, y + DY], [x + w + 3 + DX, y + DY], [x + w + 3, y]], TECHO) +
+      pol([[x - 3, y], [x - 3 + DX, y + DY], [x - 3 + DX, y + DY + 3], [x - 3, y + 3]], LADO) + rect(x - 3, y, w + 6, 3, FR);
+    s += pata(x + 3, y + 3, y + h) + pata(x + w - 3, y + 3, y + h);
+    s += lin([x + 4.3, y + 10], [x + 10, y + 3]) + lin([x + w - 4.3, y + 10], [x + w - 10, y + 3]);
+    return s },
+  pipa: function(){ var x = 27, y = 14, w = 42, h = 24, r = h / 2;
+    return '<path d="M' + x + ' ' + y + ' H' + (x + w) + ' A6 ' + r + ' 0 0 1 ' + (x + w) + ' ' + (y + h) + ' H' + x + ' Z" fill="' + FR + '"/>' +
+      '<ellipse cx="' + x + '" cy="' + (y + r) + '" rx="6" ry="' + r + '" fill="' + LADO + '"/>' +
+      rect(x + 18, y - 4, 8, 4, TECHO) +
+      pol([[x + 6, y + h], [x + 12, y + h], [x + 14, y + h + 5], [x + 4, y + h + 5]], LADO) + pol([[x + w - 12, y + h], [x + w - 6, y + h], [x + w - 4, y + h + 5], [x + w - 14, y + h + 5]], LADO) }
+};
+function tipoAdit(nombre){
+  var n = X.norm ? X.norm(nombre) : String(nombre).toLowerCase();
+  return /food/.test(n) ? 'foodtruck' : /venta/.test(n) ? 'venta' : /seca/.test(n) ? 'seca' : /garraf/.test(n) ? 'garrafonero' :
+    /pipa/.test(n) ? 'pipa' : /toldo|cachucha/.test(n) ? 'toldo' : null;
+}
+function icoAdit(nombre){
+  var k = tipoAdit(nombre);
+  if(!k) return '<span class="sil-c hr-caja">' + ico('box') + '</span>';
+  return '<span class="sil-c hr-adit" title="' + esc(nombre) + '"><svg viewBox="0 0 80 50" fill="none" stroke="' + LIN + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' + DIB_ADIT[k]() + '</svg></span>';
+}
+Vistas.icoAdit = icoAdit;
+function dibH(t){ return icoAdit(t.nombre) }
 function dondeVeh(t){
   if(t.para === 'sola') return t.etapa === 'listo' || t.etapa === 'montado' ? 'Lista para entregar' : 'Se vende sola';
   if(t.para === 'existencia' && !t.veh) return 'Se queda en bodega';
