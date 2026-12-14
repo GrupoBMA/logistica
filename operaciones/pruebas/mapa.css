@@ -283,3 +283,5 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .cf-d span{display:block;font-size:14.5px;font-weight:500;margin-top:2px}
 .cf-d small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:3px}
 .cf-p{margin:0 2px 4px;color:#3A3A3F}
+.cf-adit{background:#F1ECFB}
+.cf-adit .cf-d small{margin:0 0 2px}

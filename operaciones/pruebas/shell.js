@@ -364,7 +364,7 @@ function accionPrincipal(v){
   // Al llegar a una estación no hay "Empezar trabajo": solo el botón de que ya terminó y pasa a la siguiente (mismo pedido)
   if(s.accion === 'empezar' || s.accion === 'terminar') return {accion:'terminar', texto:v.fase === 'armado' ? '✓ Terminó armado' : '✓ Terminó detallado y pintura', ok:true};
   if(s.accion === 'revisar' || s.accion === 'revisarFinal') return {accion:s.accion, texto:'✓ Pasó la revisión' + (s.accion === 'revisarFinal' ? ' final' : ''), ok:true};
-  if(s.accion === 'montar' && s.ok) return {accion:'montar', texto:'✓ Terminó montaje', ok:true};
+  if(s.accion === 'montar' && s.ok) return {accion:'montar', texto:'Montar aditamento', ok:true};
   if(s.accion === 'embarcar') return {accion:'mandarEntregado', texto:'Mandar a entregados', ok:true};
   return s;
 }
@@ -385,10 +385,20 @@ function ejecutar(v, accion){
     case 'revisarFinal': pasar(v, '¿Pasó la revisión final?', 'listo', function(){ return hacer('revisar', v, B.CHECK_FINAL.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó', true); break;
     case 'reparado': case 'resolver': modalResolver(v); break;
     case 'mandarEntregado': mandarEntregado(v); break;
-    case 'montar': pasar(v, '¿Terminó el montaje?', 'final', function(){ return hacer('montar', v) }); break;
+    case 'montar': montarAdit(v); break;
     case 'embarcar': ir('rutas'); setTimeout(function(){ var r = B.rutaDe(B.ordenDe(v).destino); if(r) Vistas.abrirRuta(r.id, [v.id]); else toastError('Su destino no está en ninguna ruta. Agrégalo a una ruta primero.') }, 0); break;
     case 'entregar': ir('entregas'); break;
   }
+}
+// Montaje: muestra el aditamento que ya está listo para montar (pedido del usuario, 14-dic-2026)
+function montarAdit(v){
+  var t = ((window.Datos && Datos.crudo.taller) || []).filter(function(x){ return x.unidad_id && x.unidad_id === v.unidad })[0];
+  var nom = (t && Datos.aditamentos(t.aditamentos, t.nota)) || (v.especial && v.especial.caja) || 'Aditamento';
+  var adit = '<div class="cf-veh cf-adit">' + Vistas.icoAdit(nom) + '<div class="cf-d"><small>Aditamento listo para montar</small><b>' + esc(nom) + '</b></div></div>';
+  var m = abrirModal('¿Montar aditamento?', fichaVeh(v) + adit + '<p class="cf-p">Al montarlo pasa a <b>' + esc(B.fase('final').nombre) + '</b>.</p>',
+    '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Sí, montar</button>', {chico:true});
+  $('[data-x]', m).onclick = cerrarModal;
+  $('[data-ok]', m).onclick = function(){ if(hacer('montar', v)){ cerrarModal(); toast('Aditamento montado · ' + B.corto(v) + ' pasa a ' + B.fase('final').nombre) } };
 }
 // Listo → Entregados: confirma el vehículo, el destino, la fecha y el chofer
 function mandarEntregado(v){
