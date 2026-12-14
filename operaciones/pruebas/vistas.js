@@ -464,8 +464,7 @@ function avisoEncima(t){
    "Agregar vehículo" abre el formulario; ya agregado uno, sale "Agregar otro vehículo" (como agregar otra parada en Uber). */
 function pedidoVehiculo(tipo){
   var u = X.U(), P = {bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:'', destino:'', lineas:[], form:null, err:false};
-  var m = X.abrirModal('Nuevo pedido · Vehículo para ' + (tipo === 'venta' ? 'venta' : 'showroom'), '',
-    '<button class="btn sec" id="pvAtras">Atrás</button><button class="btn pri" id="pvGuardar">Guardar pedido</button>', {sinFoco:true});
+  var m = null, vista = 'pedido', edita = null;
   function carsDe(v){ return v.conf && v.conf !== 'Normal' ? v.conf.split(' · ') : [] }
   function kitsTxt(k){ return k ? k + (k === 1 ? ' kit' : ' kits') : 'Sin kits' }
   function disp(l, sinEsta){
@@ -529,7 +528,7 @@ function pedidoVehiculo(tipo){
     }
   }
   function formHTML(){
-    var f = P.form, x = f.ver && B.ver(f.ver), k0 = x ? B.kitsLibres(P.bodega, x.id).length : 0, h = '<div class="np-form">';
+    var f = P.form, x = f.ver && B.ver(f.ver), k0 = x ? B.kitsLibres(P.bodega, x.id).length : 0, h = '<div class="np-fv">';
     h += x ? '<button class="np-mod" data-np="modelo">' + X.silVer(x.id, f.col) + '<span class="np-mt"><b>' + x.modelo + '</b><span class="vc-cars">' + carsDe(x).map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span></span>' +
       '<span class="vc-kits' + (k0 ? ' hay' : '') + '">' + kitsTxt(k0) + '</span><span class="np-cambiar">Cambiar</span></button>'
       : '<button class="np-c" data-np="modelo"><span class="np-v">Escoge el modelo</span>' + ico('chevR') + '</button>';
@@ -546,11 +545,12 @@ function pedidoVehiculo(tipo){
       }
       h += '<div class="lbl">Cantidad</div><span class="stepper"><button data-n="-1">−</button><input id="pvN" value="' + f.n + '" inputmode="numeric"><button data-n="1">+</button></span>';
     }
-    return h + '<div class="np-form-p">' + (P.lineas.length ? '<button class="btn sec" data-fcancel>Cancelar</button>' : '') + '<button class="btn pri" data-fadd>' + ico('check') + 'Agregar este vehículo</button></div></div>';
+    return h + '</div>';
   }
   function dib(){
     leer();
     var b = $('.modal-b', m), h = '', e = P.err, venta = tipo === 'venta';
+    if(vista === 'vehiculo'){ b.innerHTML = formHTML(); return }
     if(!u.bodega) h += '<div class="lbl">Bodega que lo arma</div><div class="seg" style="margin-bottom:6px">' + B.BODEGAS.map(function(bb){ return '<button data-bod="' + bb.id + '" class="' + (P.bodega === bb.id ? 'on' : '') + '">' + bb.nombre + '</button>' }).join('') + '</div>';
     var suc = P.sucursal && B.suc(P.sucursal);
     h += '<div class="lbl">Datos del pedido</div><div class="grupo">' +
@@ -561,10 +561,10 @@ function pedidoVehiculo(tipo){
     h += '<div class="lbl">Vehículos</div>';
     if(P.lineas.length) h += '<div class="grupo">' + P.lineas.map(function(l, i){
       var d = disp(l, l), xx = B.ver(l.ver), extra = [l.caja].concat(l.acc).filter(Boolean);
-      return '<div class="fila-h">' + X.silVer(l.ver, l.col) + '<div><b>' + l.n + ' × ' + xx.modelo + ' · ' + xx.conf + '</b><small>' + B.color(l.col).nombre + (extra.length ? ' · Especial: ' + esc(extra.join(', ')) : '') + '</small></div><div class="der">' +
+      return '<div class="fila-h np-linea" data-editar="' + i + '" title="Cambiar este vehículo"><span class="np-cant">' + l.n + '</span>' + X.silVer(l.ver, l.col) + '<div><b>' + xx.modelo + (xx.conf && xx.conf !== 'Normal' ? ' · ' + xx.conf : '') + '</b><small>' + B.color(l.col).nombre + (extra.length ? ' · Especial: ' + esc(extra.join(', ')) : '') + '</small></div><div class="der">' +
         '<span class="chip ' + (d >= 0 ? 'verde' : 'naranja') + '">' + (d >= 0 ? 'Hay kits' : 'Faltan kits') + '</span><button class="icb" data-quitar="' + i + '" title="Quitar">' + ico('x') + '</button></div></div>';
     }).join('') + '</div>';
-    h += P.form ? formHTML() : '<button class="np-add" data-fnew>' + ico('plus') + (P.lineas.length ? 'Agregar otro vehículo' : 'Agregar vehículo') + '</button>';
+    h += '<button class="np-add" data-fnew>' + ico('plus') + (P.lineas.length ? 'Agregar otro vehículo' : 'Agregar vehículo') + '</button>';
     b.innerHTML = h;
   }
   function agregar(){
@@ -573,32 +573,55 @@ function pedidoVehiculo(tipo){
     if(!f.col){ avisoEncima('Escoge el color.'); return false }
     if(f.esp && !f.caja && !f.toldo && !f.nota && f.trasera !== 'En chasis'){ avisoEncima('Es especial: escoge caja, toldo, en chasis o escribe una nota.'); return false }
     var acc = f.esp ? [f.trasera, f.toldo, f.nota].filter(Boolean) : [], caja = f.esp ? f.caja || null : null;
+    var nueva = {ver:f.ver, col:f.col, n:f.n, caja:caja, acc:acc, f:JSON.parse(JSON.stringify(f))};
+    if(edita != null) P.lineas.splice(edita, 1);
     var igual = P.lineas.filter(function(l){ return l.ver === f.ver && l.col === f.col && l.caja === caja && l.acc.join() === acc.join() })[0];
-    if(igual) igual.n += f.n; else P.lineas.push({ver:f.ver, col:f.col, n:f.n, caja:caja, acc:acc});
+    if(igual){ igual.n += f.n; igual.f.n = igual.n }
+    else if(edita != null) P.lineas.splice(edita, 0, nueva); else P.lineas.push(nueva);
     P.form = null;
     return true;
   }
-  m.onclick = function(e){
-    var t = e.target.closest('button'); if(!t || !m.contains(t)) return;
+  function abrirPedido(){
+    vista = 'pedido'; edita = null; P.form = null;
+    m = X.abrirModal('Nuevo pedido · Vehículo para ' + (tipo === 'venta' ? 'venta' : 'showroom'), '',
+      '<button class="btn sec" id="pvAtras">Atrás</button><button class="btn pri" id="pvGuardar">Guardar pedido</button>', {sinFoco:true});
+    m.onclick = clic; dib();
+  }
+  function abrirVehiculo(i){
+    vista = 'vehiculo'; edita = i == null ? null : i;
+    P.form = edita != null ? JSON.parse(JSON.stringify(P.lineas[edita].f)) : {n:1};
+    m = X.abrirModal(edita != null ? 'Cambiar vehículo' : 'Agregar vehículo', '',
+      '<button class="btn sec" id="pvVolver">Cancelar</button><button class="btn pri" id="pvListo">' + ico('check') + (edita != null ? 'Guardar cambios' : 'Agregar al pedido') + '</button>', {sinFoco:true});
+    m.onclick = clic;
+    $('.cerrar', m).onclick = m.previousElementSibling.onclick = abrirPedido;
+    dib();
+    if(!P.form.ver) abrirCampo('modelo');
+  }
+  document.addEventListener('keydown', function esc2(e){
+    if(!m || !m.isConnected){ if(m) document.removeEventListener('keydown', esc2, true); return }
+    if(vista === 'vehiculo' && !VA && e.key === 'Escape'){ e.stopImmediatePropagation(); abrirPedido() }
+  }, true);
+  function clic(e){
+    var t = e.target.closest('button,[data-editar]'); if(!t || !m.contains(t)) return;
     var d = t.dataset; leer();
     if(d.np){ abrirCampo(d.np); return }
     if(d.bod){ P.bodega = d.bod; dib() }
-    if(d.fnew != null){ P.form = {n:1}; dib(); abrirCampo('modelo') }
-    if(d.fcancel != null){ P.form = null; dib() }
-    if(d.fadd != null){ if(agregar()) dib() }
+    if(d.fnew != null){ abrirVehiculo(); return }
+    if(d.editar != null){ abrirVehiculo(+d.editar); return }
     if(d.esp){ P.form.esp = d.esp === 'si'; dib() }
     if(d.n){ P.form.n = Math.max(1, P.form.n + +d.n); dib() }
     if(d.quitar){ P.lineas.splice(+d.quitar, 1); dib() }
+    if(t.id === 'pvVolver') abrirPedido();
+    if(t.id === 'pvListo'){ if(agregar()) abrirPedido() }
     if(t.id === 'pvAtras') nuevoPedido({que:'vehiculo', para:tipo});
     if(t.id === 'pvGuardar'){
-      if(P.form && P.form.ver && !agregar()) return;
       var falta = tipo === 'venta' && (!P.remision || !P.sucursal || !P.vendedor || !P.destino) || tipo === 'showroom' && !P.sucursal;
       if(falta){ P.err = true; dib(); avisoEncima('Faltan datos del pedido.'); return }
       if(!P.lineas.length){ dib(); avisoEncima('Agrega al menos un vehículo.'); return }
       X.cerrarModal(); noGuarda();
     }
-  };
-  dib();
+  }
+  abrirPedido();
 }
 function nuevaOrden(tipo){
   var u = X.U(), N = {paso:tipo ? 2 : 1, tipo:tipo || null, lineas:[], cur:{n:1, acc:[]}, bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:null, destino:null, requerida:null, nota:''};
