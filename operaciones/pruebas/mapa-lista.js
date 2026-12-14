@@ -73,7 +73,7 @@ function animar(svg){
     var largo = 0; for(var i = 1; i < pts.length; i++) largo += Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y);
     var hecho = 0, frames = pts.map(function(p, i){ if(i) hecho += Math.abs(p.x - pts[i - 1].x) + Math.abs(p.y - pts[i - 1].y); return {transform:'translate(' + p.x + 'px,' + p.y + 'px)', offset:largo ? hecho / largo : i / (pts.length - 1)} });
     g.classList.add('viaja'); svg.appendChild(g);   // encima de todo mientras viaja
-    var an = g.animate(frames, {duration:Math.min(3200, 700 + largo * 1.1), easing:'ease-in-out'});
+    var an = g.animate(frames, {duration:Math.min(7000, 1600 + largo * 2.6), easing:'ease-in-out'});
     an.onfinish = an.oncancel = function(){ g.classList.remove('viaja') };
   });
   PREV = CUR;
@@ -170,12 +170,20 @@ function dibujar(cajaL, vs, o){
   if(o.q && !deArea(SEL.area).length){ if(vs.length && porFase[estDe(vs[0])]) SEL.area = estDe(vs[0]); else if(taller.length) SEL.area = 'h-' + taller[0].etapa }
 
   CUR = {};
+  var cy = function(k){ return EST[k].y + EST[k].h / 2 }, FIN = EST.listo.y + EST.listo.h + 34;
+  var PRIN = 'M ' + (20 + SW) + ' ' + cy('orden') + ' H ' + BL + ' V ' + BANDA_Y + ' H ' + BR + ' V ' + FIN;
+  var tramo = function(x1, x2, y){ var d = 'M ' + x1 + ' ' + y + ' H ' + x2; return '<path class="mv-banda del" d="' + d + '"/><path class="mv-flujo" d="' + d + '"/>' };
+  var ENTRADAS = ['armado', 'revision'].map(function(k){ return tramo(20 + SW, BL, cy(k)) }).join('') +
+    ['pintura', 'final', 'listo'].map(function(k){ return tramo(BR, BR + 30, cy(k)) }).join('') +
+    '<path class="mv-banda del esp" d="M ' + (BR - 40) + ' ' + cy('montaje') + ' H ' + (BR - 22) + '"/>';
   var RX = EST.reparacion.x + anchoEst('reparacion') + 14, RP = 'M ' + BL + ' 650 H ' + RX + ' V 460 H ' + BL;
   var svg = '<svg class="mv-svg" viewBox="0 0 ' + P.W + ' ' + ALTO + '" preserveAspectRatio="xMidYMid meet">' +
     '<rect x="6" y="6" width="' + (P.W - 12) + '" height="' + (ALTO - 12) + '" rx="26" fill="var(--surface)" stroke="#C7C7CC" stroke-width="6"/>' +
-    // La banda: entra abajo a la izquierda, sube, cruza y baja hasta la salida
-    '<path class="mv-banda" d="M ' + BL + ' ' + (ALTO - 6) + ' V ' + BANDA_Y + ' H ' + BR + ' V ' + (ALTO - 40) + '"/><path class="mv-flujo" d="M ' + BL + ' ' + (ALTO - 6) + ' V ' + BANDA_Y + ' H ' + BR + ' V ' + (ALTO - 40) + '"/>' +
-    '<path d="M ' + BR + ' ' + (ALTO - 70) + ' l -16 -6 l 16 40 l 16 -40 z" fill="#1D4049"/>' +
+    // La banda empieza en Por armar, sube, cruza y baja hasta la salida, abajo de Listo (pedido del usuario, 14-dic-2026)
+    '<path class="mv-banda" d="' + PRIN + '"/><path class="mv-flujo" d="' + PRIN + '"/>' +
+    '<path d="M ' + BR + ' ' + FIN + ' l -18 -6 l 18 40 l 18 -40 z" fill="#1D4049"/>' +
+    // Como en Herrería: cada estación se une a la banda, para que se vea que sale de una y entra a otra
+    ENTRADAS +
     // Desvíos: Reparación (después de Revisión) y Montaje (entre Detallado y Revisión final)
     // Reparación va pegada a la izquierda: su banda sale de la línea, llega hasta ella y regresa (pedido del usuario, 14-dic-2026)
     '<path class="mv-banda del" d="' + RP + '"/><path class="mv-flujo" d="' + RP + '"/>' +

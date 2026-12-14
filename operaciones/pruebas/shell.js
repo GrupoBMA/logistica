@@ -361,6 +361,10 @@ function accionPrincipal(v){
   if(u.rol === 'logistica' && s.accion !== 'embarcar' && s.accion !== 'entregar') return null;
   // En la lista ya no se programa: pasa directo a armado (pedido del usuario, 14-dic-2026)
   if(s.accion === 'programar' && s.ok) return {accion:'pasarArmado', texto:'Pasar a armado', ok:true};
+  // Al llegar a una estación no hay "Empezar trabajo": solo el botón de que ya terminó y pasa a la siguiente (mismo pedido)
+  if(s.accion === 'empezar' || s.accion === 'terminar') return {accion:'terminar', texto:v.fase === 'armado' ? '✓ Terminó armado' : '✓ Terminó detallado y pintura', ok:true};
+  if(s.accion === 'revisar') return {accion:'revisar', texto:'✓ Pasó la revisión', ok:true};
+  if(s.accion === 'montar' && s.ok) return {accion:'montar', texto:'✓ Terminó montaje', ok:true};
   return s;
 }
 function ejecutar(v, accion){
@@ -369,16 +373,25 @@ function ejecutar(v, accion){
   if(s && !s.ok && accion === s.accion){ toastError(s.motivo || s.texto); return }
   switch(accion){
     case 'programar': pop(document.activeElement || document.body, [{titulo:'Programar armado'}, {t:'Para hoy', fn:function(){ if(hacer('programar', v, 'hoy')) toast(B.corto(v) + ' programado para hoy') }}, {t:'Para mañana', fn:function(){ if(hacer('programar', v, 'manana')) toast(B.corto(v) + ' programado para mañana') }}]); break;
-    case 'pasarArmado': if(hacer('programar', v, 'hoy') && hacer('iniciar', v)) toast(B.corto(v) + ' pasa a Armado'); break;
+    // Cada paso de estación pide confirmar, por si se le dio clic sin querer (pedido del usuario, 14-dic-2026)
+    case 'pasarArmado': pasar(v, '¿Pasar a Armado?', 'armado', function(){ return hacer('programar', v, 'hoy') && hacer('iniciar', v) }); break;
     case 'iniciar': if(hacer('iniciar', v)) toast('Armado iniciado · ' + B.corto(v)); break;
     case 'empezar': if(hacer('empezar', v)) toast('Trabajo iniciado · ' + B.corto(v)); break;
-    case 'terminar': if(v.fase === 'armado') pedirSerie(v); else if(hacer('terminar', v)) toast(B.corto(v) + ' pasa a ' + B.fase(v.fase).nombre); break;
-    case 'revisar': case 'revisarFinal': modalRevision(v); break;
+    case 'terminar': if(v.fase === 'armado') pedirSerie(v); else pasar(v, '¿Terminó detallado y pintura?', v.especial ? 'montaje' : 'final', function(){ return hacer('terminar', v) }); break;
+    // Revisión, mecánica y activación: por ahora solo "Pasó la revisión" (lo harán las tablets); la final sigue con su lista
+    case 'revisar': if(v.fase === 'revision') pasar(v, '¿Pasó la revisión, mecánica y activación?', 'pintura', function(){ return hacer('revisar', v, B.CHECK_REV.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó'); else modalRevision(v); break;
+    case 'revisarFinal': modalRevision(v); break;
     case 'reparado': case 'resolver': modalResolver(v); break;
-    case 'montar': if(hacer('montar', v)) toast('Caja montada · ' + B.corto(v)); break;
+    case 'montar': pasar(v, '¿Terminó el montaje?', 'final', function(){ return hacer('montar', v) }); break;
     case 'embarcar': ir('rutas'); setTimeout(function(){ var r = B.rutaDe(B.ordenDe(v).destino); if(r) Vistas.abrirRuta(r.id, [v.id]); else toastError('Su destino no está en ninguna ruta. Agrégalo a una ruta primero.') }, 0); break;
     case 'entregar': ir('entregas'); break;
   }
+}
+// Ventana para confirmar que el vehículo pasa a otra estación
+function pasar(v, titulo, destino, fn, btn){
+  confirmar(titulo, B.corto(v) + ' · ' + B.nombreVeh(v) + ' pasa a ' + B.fase(destino).nombre + '.', btn || 'Sí, pasar a ' + B.fase(destino).nombre, function(){
+    if(fn()) toast(B.corto(v) + ' pasa a ' + B.fase(destino).nombre);
+  });
 }
 function pedirSerie(v){
   var k = B.S.kits.filter(function(x){ return x.id === v.kit })[0];
