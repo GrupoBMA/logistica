@@ -1402,7 +1402,9 @@ function noGuarda(){ var u = X.U(); X.toastError('Estás viendo como ' + (u ? u.
 // Hacer aditamento: qué aditamento, para qué (Showroom con su sucursal o Existencia) y cuántos
 /* Nuevo pedido (pedido del usuario, 14-dic-2026): primero vehículo o aditamento y para quién; luego el catálogo de siempre */
 // Sucursales del pedido: las de siempre más Independiente (no es de ninguna sucursal; se muestra con el vendedor, como ya se hace)
-function SUC_PED(){ return B.SUCURSALES.concat([{id:'IND', nombre:'Independiente'}]) }
+function porNombre(a, b){ return a.nombre.localeCompare(b.nombre, 'es') }
+// En orden alfabético (pedido del usuario, 14-dic-2026); Independiente al final porque no es una sucursal
+function SUC_PED(){ return B.SUCURSALES.slice().sort(porNombre).concat([{id:'IND', nombre:'Independiente'}]) }
 var BOD_SB = {b1:'bodega1', b2:'bodega2'};
 // Guarda en la tabla de pruebas, vuelve a leer y regresa a la pantalla con el pedido ya en la lista
 function guardando(btn, prom){
@@ -1447,7 +1449,7 @@ function hacerAditamento(para){
     var k = 2;
     if(!para) h += '<div class="hr-sec"><b>' + (k++) + '. ¿Para qué?</b><div class="pilds">' + pild('pa', 'showroom', 'Showroom', sel.para === 'showroom') + pild('pa', 'existencia', 'Existencia', sel.para === 'existencia') + '</div></div>';
     if(sel.para === 'venta') h += '<div class="hr-sec"><b>' + (k++) + '. Remisión</b><input class="hr-in" id="hrRem" inputmode="numeric" value="' + esc(sel.rem) + '"></div>';
-    if(sel.para === 'showroom' || sel.para === 'venta') h += '<div class="hr-sec"><b>' + (k++) + '. ' + (sel.para === 'venta' ? 'Sucursal de venta' : '¿A qué sucursal?') + '</b><div class="pilds">' + (sel.para === 'venta' ? SUC_PED() : B.SUCURSALES).map(function(s){ return pild('su', s.id, s.nombre, sel.suc === s.id) }).join('') + '</div></div>';
+    if(sel.para === 'showroom' || sel.para === 'venta') h += '<div class="hr-sec"><b>' + (k++) + '. ' + (sel.para === 'venta' ? 'Sucursal de venta' : '¿A qué sucursal?') + '</b><div class="pilds">' + (sel.para === 'venta' ? SUC_PED() : B.SUCURSALES.slice().sort(porNombre)).map(function(s){ return pild('su', s.id, s.nombre, sel.suc === s.id) }).join('') + '</div></div>';
     h += '<div class="hr-sec"><b>' + k + '. ¿Cuántos?</b><div class="hr-cuantos"><button class="btn sec" data-n="-1">−</button><b>' + sel.n + '</b><button class="btn sec" data-n="1">+</button></div></div>';
     return h;
   }

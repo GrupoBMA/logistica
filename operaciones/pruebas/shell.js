@@ -357,14 +357,17 @@ function accionPrincipal(v){
   if(!s) return null;
   if(!B.puede(u, v)) return null;
   if(u.rol === 'logistica' && s.accion !== 'embarcar' && s.accion !== 'entregar') return null;
+  // En la lista ya no se programa: pasa directo a armado (pedido del usuario, 14-dic-2026)
+  if(s.accion === 'programar' && s.ok) return {accion:'pasarArmado', texto:'Pasar a armado', ok:true};
   return s;
 }
 function ejecutar(v, accion){
   v = typeof v === 'string' ? B.V(v) : v;
-  var s = B.siguiente(v); accion = accion || (s && s.accion);
+  var s = accionPrincipal(v) || B.siguiente(v); accion = accion || (s && s.accion);
   if(s && !s.ok && accion === s.accion){ toastError(s.motivo || s.texto); return }
   switch(accion){
     case 'programar': pop(document.activeElement || document.body, [{titulo:'Programar armado'}, {t:'Para hoy', fn:function(){ if(hacer('programar', v, 'hoy')) toast(B.corto(v) + ' programado para hoy') }}, {t:'Para mañana', fn:function(){ if(hacer('programar', v, 'manana')) toast(B.corto(v) + ' programado para mañana') }}]); break;
+    case 'pasarArmado': if(hacer('programar', v, 'hoy') && hacer('iniciar', v)) toast(B.corto(v) + ' pasa a Armado'); break;
     case 'iniciar': if(hacer('iniciar', v)) toast('Armado iniciado · ' + B.corto(v)); break;
     case 'empezar': if(hacer('empezar', v)) toast('Trabajo iniciado · ' + B.corto(v)); break;
     case 'terminar': if(v.fase === 'armado') pedirSerie(v); else if(hacer('terminar', v)) toast(B.corto(v) + ' pasa a ' + B.fase(v.fase).nombre); break;
