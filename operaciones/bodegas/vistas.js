@@ -283,7 +283,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
     var vm = q ? hallados : base;
     var dibMapa = function(reiniciar){
       var caja = $('#mpBod'); if(!caja) return;
-      MapaLista.dibujar(caja, vm, {todos:vm, orden:porUrgencia, q:q, reiniciar:reiniciar, repintar:dibMapa, rem:function(v){ return remCelda(v, true) }});
+      MapaLista.dibujar(caja, vm, {conjuntos:Vistas.conjuntosMapa(q), todos:vm, orden:porUrgencia, q:q, reiniciar:reiniciar, repintar:dibMapa, rem:function(v){ return remCelda(v, true) }});
     };
     dibMapa(true);
   }
@@ -1054,6 +1054,11 @@ function icoAdit(nombre){
   return '<span class="sil-c hr-adit" title="' + esc(nombre) + '"><svg viewBox="0 0 80 50" fill="none" stroke="' + LIN + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' + DIB_ADIT[k]() + '</svg></span>';
 }
 Vistas.icoAdit = icoAdit;
+// Para el mapa: el dibujo del aditamento dentro del plano (sin trazo fijo, porque el plano se escala)
+Vistas.svgAdit = function(nombre, x, y, w, h){
+  var k = tipoAdit(nombre), cont = k ? DIB_ADIT[k]().replace(new RegExp(NS, 'g'), '') : cajaAd(22, 16, 40, 26);
+  return '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" viewBox="0 0 80 50" fill="none" stroke="' + LIN + '" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><title>' + esc(nombre) + '</title>' + cont + '</svg>';
+};
 function dibH(t){ return icoAdit(t.nombre) }
 function dondeVeh(t){
   if(t.para === 'sola') return t.etapa === 'listo' || t.etapa === 'montado' ? 'Lista para entregar' : 'Se vende sola';
@@ -1077,6 +1082,22 @@ function filaH(t){
     '<div class="hr-donde">' + dondeVeh(t) + '</div>' +
     '<div>' + pasosH(t) + '</div><div class="acc">' + btn + '</div></div>';
 }
+// En el Mapa, Herrería muestra los aditamentos, no los vehículos (pedido del usuario, 14-dic-2026)
+Vistas.conjuntosMapa = function(q){
+  return conjuntos().filter(function(t){ return t.etapa !== 'montado' && (!q || (t.veh ? esRem(t.veh, q) : String(t.venta.remision || '').toLowerCase().indexOf(q) === 0)) })
+    .sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
+};
+Vistas.filaAditMapa = function(t){
+  var e = ETQ_H[t.para], x = t.veh ? B.ver(t.veh.version) : null;
+  var btn = t.etapa === 'listo' ? (t.para === 'sola' ? '<button class="btn pri chico" data-hacc="' + t.id + '">Entregar</button>' : '<span class="chip gris">Lista para montar</span>')
+    : '<button class="btn pri chico" data-hacc="' + t.id + '">✓ Terminar ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase() + '</button>';
+  return '<div class="mv-f mv-h"' + (t.veh ? ' data-veh="' + t.veh.id + '"' : '') + '>' + remH(t) + dibH(t) +
+    '<div class="mv-q"><b>' + esc(t.nombre) + '</b><small><span class="chip ' + e[0] + '">' + e[1] + '</span> ' +
+      (x ? X.pc(t.veh.color) + esc(x.modelo + ' · ' + B.color(t.veh.color).nombre) : '') + '</small>' +
+      '<small class="hr-donde">' + dondeVeh(t) + '</small>' + pasosH(t) + '</div>' +
+    '<div class="mv-a">' + btn + '</div></div>';
+};
+Vistas.noGuarda = function(){ noGuarda() };
 function noGuarda(){ var u = X.U(); X.toastError('Estás viendo como ' + (u ? u.nombre : 'la bodega') + ': aquí todavía no se guarda nada.') }
 // Hacer aditamento: qué aditamento, para qué (Showroom con su sucursal o Existencia) y cuántos
 function hacerAditamento(){
