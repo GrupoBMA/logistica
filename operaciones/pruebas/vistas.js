@@ -255,8 +255,10 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   var vista = mem('prodVistaBod', 'lista'), para = mem('prodPara', 'ventas');
   if(vista === 'flujo') vista = 'lista';
   // La Lista lleva también los pedidos que no han entrado a producción (pedido del usuario, 12-dic-2026); Flujo y Mapa no
-  var base = mios().filter(function(v){ return vista === 'lista' || (B.enFlujo(v) && v.fase !== 'orden') });
+  // Mapa: también Por armar (lo que tiene kit), abajo de Armado (pedido del usuario, 14-dic-2026)
+  var base = mios().filter(function(v){ return vista === 'lista' || B.enFlujo(v) });
   GRUPO = repartirKits(base);
+  if(vista !== 'lista') base = base.filter(function(v){ return (v.fase !== 'orden' && v.fase !== 'plan') || GRUPO[v.id] !== 'espera' });
   // Ventas = órdenes de cliente; Showroom = showroom y existencia
   var esVenta = function(v){ return B.ordenDe(v).tipo === 'venta' };
   var nVen = base.filter(esVenta).length;
