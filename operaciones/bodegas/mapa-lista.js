@@ -158,7 +158,7 @@ function fila(v, o, conCaja){
 function medir(caja){
   var m = caja.querySelector('.mv'); if(!m) return;
   if(window.innerWidth < 900){ m.style.height = ''; m.firstChild.style.width = ''; return }
-  var alto = Math.max(520, window.innerHeight - m.getBoundingClientRect().top - 16);
+  var alto = Math.max(520, window.innerHeight - (m.getBoundingClientRect().top + (document.scrollingElement || document.documentElement).scrollTop) - 16);
   m.style.height = alto + 'px';
   m.firstChild.style.width = Math.min(alto, m.clientWidth * .64) + 'px';
 }
