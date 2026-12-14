@@ -779,12 +779,13 @@ Vistas.entregas = {titulo:'Entregas', dibujar:function(c){
    INVENTARIO: contenedores, kits, piezas y producto terminado
    ====================================================================== */
 Vistas.inventario = {titulo:'Inventario', dibujar:function(c){
-  var tab = mem('invTab', 'cont'), kt = mem('kitTab', 'disponible');
+  // En la página de bodegas solo van Kits y Piezas (pedido del usuario, 14-dic-2026)
+  var tab = mem('invTabBod', 'kits'), kt = mem('kitTab', 'disponible');
+  if(tab !== 'kits' && tab !== 'piezas') tab = 'kits';
   var ks = S().kits.filter(function(k){ return X.alcance({bodega:k.bodega}) });
   var conts = S().contenedores.filter(function(x){ return X.alcance({bodega:x.bodega}) });
   var term = mios().filter(function(v){ return v.fase === 'listo' && B.ordenDe(v).tipo !== 'venta' });
-  var h = '<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">' + seg([['cont', 'Contenedores', null, conts.filter(function(x){ return x.estado === 'por revisar' }).length || null], ['kits', 'Kits', null, ks.filter(function(k){ return k.estado === 'disponible' }).length], ['piezas', 'Piezas'], ['term', 'Producto terminado', null, term.length]], tab, 'it') +
-    '<span style="flex:1"></span><span class="chip">' + ico('refresh') + 'Odoo: integración futura (simulada)</span></div>';
+  var h = '<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">' + seg([['kits', 'Kits', null, ks.filter(function(k){ return k.estado === 'disponible' }).length], ['piezas', 'Piezas']], tab, 'it') + '</div>';
   if(tab === 'cont'){
     h += '<div class="cont-l">' + conts.map(function(ct){
       var esp = ct.esperado.reduce(function(s, l){ return s + l.n }, 0), rec = ct.recibido ? ct.recibido.reduce(function(s, l){ return s + l.n }, 0) : null;
@@ -815,12 +816,11 @@ Vistas.inventario = {titulo:'Inventario', dibujar:function(c){
     var dan = [], fal = [];
     conts.forEach(function(ct){ (ct.danos || []).forEach(function(d){ dan.push({ct:ct, d:d}) }); (ct.faltan || []).forEach(function(d){ fal.push({ct:ct, d:d}) }) });
     h += '<div class="sec-t" style="margin-top:0"><h2>Piezas dañadas</h2><small>' + dan.reduce(function(s, x){ return s + x.d.n }, 0) + '</small></div><div class="grupo">' + (dan.length ? dan.map(function(x){ return '<div class="fila-h"><div><b>' + x.d.n + ' × ' + esc(x.d.pieza) + '</b><small>Contenedor ' + x.ct.id + ' · ' + B.bodega(x.ct.bodega).nombre + '</small></div><div class="der"><span class="chip ' + (x.d.reparable ? 'azul' : 'rojo') + '">' + (x.d.reparable ? 'Reparable' : 'Irreparable') + '</span></div></div>' }).join('') : vacio('Sin piezas dañadas', '')) + '</div>' +
-      '<div class="sec-t"><h2>Faltantes</h2><small>' + fal.reduce(function(s, x){ return s + x.d.n }, 0) + '</small></div><div class="grupo">' + (fal.length ? fal.map(function(x){ return '<div class="fila-h"><div><b>' + x.d.n + ' × ' + esc(x.d.pieza) + '</b><small>No llegó en el contenedor ' + x.ct.id + '</small></div></div>' }).join('') : vacio('Sin faltantes', '')) + '</div>' +
-      '<div class="aviso-b azul" style="margin-top:14px">' + ico('refresh') + '<span>El inventario contable de piezas se seguirá llevando en Odoo; aquí solo se ve lo que afecta al armado.</span></div>';
+      '<div class="sec-t"><h2>Faltantes</h2><small>' + fal.reduce(function(s, x){ return s + x.d.n }, 0) + '</small></div><div class="grupo">' + (fal.length ? fal.map(function(x){ return '<div class="fila-h"><div><b>' + x.d.n + ' × ' + esc(x.d.pieza) + '</b><small>No llegó en el contenedor ' + x.ct.id + '</small></div></div>' }).join('') : vacio('Sin faltantes', '')) + '</div>';
   }
   if(tab === 'term') h += lista(term);
   c.innerHTML = h;
-  $$('[data-it]', c).forEach(function(b){ b.onclick = function(){ recordar('invTab', b.dataset.it); X.pintar() } });
+  $$('[data-it]', c).forEach(function(b){ b.onclick = function(){ recordar('invTabBod', b.dataset.it); X.pintar() } });
   $$('[data-kt]', c).forEach(function(b){ b.onclick = function(){ recordar('kitTab', b.dataset.kt); X.pintar() } });
   $$('[data-rev]', c).forEach(function(b){ b.onclick = function(){ revisarCont(S().contenedores.filter(function(x){ return x.id === b.dataset.rev })[0]) } });
 }};

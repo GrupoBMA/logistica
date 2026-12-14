@@ -143,7 +143,7 @@ var NAV = {
     ['entregas', 'Entregas', 'truck'], ['inventario', 'Inventario', 'layers'], ['problemas', 'Problemas', 'alert'], ['showrooms', 'Showrooms', 'store'], ['bitacora', 'Bitácora', 'history']],
   logistica:[['rutas', 'Rutas', 'route'], ['entregas', 'Entregas', 'truck'], ['pedidos', 'Pedidos', 'inbox'], ['produccion', 'Producción', 'columns'], ['showrooms', 'Showrooms', 'store']],
   gerente:[['inicio', 'Inicio', 'home'], ['produccion', 'Producción', 'columns'], ['problemas', 'Problemas', 'alert'], ['pedidos', 'Pedidos', 'inbox'], ['armado', 'Armado', 'calendar']],
-  bodega:[['produccion', 'Producción', 'columns']]
+  bodega:[['produccion', 'Producción', 'columns'], ['inventario', 'Inventario', 'layers']]
 };
 function contador(id){
   var vs = B.S.vehiculos.filter(alcance);
