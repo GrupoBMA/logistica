@@ -131,13 +131,15 @@ function dibujar(cajaL, vs, o){
   // Al buscar, si la estación de la lista no tiene lo buscado, se va a la del primero que salió
   if(o.q && !deArea(SEL.area).length){ if(vs.length && porFase[vs[0].fase]) SEL.area = vs[0].fase; else if(taller.length) SEL.area = 'h-' + taller[0].etapa }
 
+  var RX = EST.reparacion.x + anchoEst('reparacion') + 14, RP = 'M ' + BL + ' 650 H ' + RX + ' V 460 H ' + BL;
   var svg = '<svg class="mv-svg" viewBox="0 0 ' + P.W + ' ' + ALTO + '" preserveAspectRatio="xMidYMid meet">' +
     '<rect x="6" y="6" width="' + (P.W - 12) + '" height="' + (ALTO - 12) + '" rx="26" fill="var(--surface)" stroke="#C7C7CC" stroke-width="6"/>' +
     // La banda: entra abajo a la izquierda, sube, cruza y baja hasta la salida
     '<path class="mv-banda" d="M ' + BL + ' ' + (ALTO - 6) + ' V ' + BANDA_Y + ' H ' + BR + ' V ' + (ALTO - 40) + '"/><path class="mv-flujo" d="M ' + BL + ' ' + (ALTO - 6) + ' V ' + BANDA_Y + ' H ' + BR + ' V ' + (ALTO - 40) + '"/>' +
     '<path d="M ' + BR + ' ' + (ALTO - 70) + ' l -16 -6 l 16 40 l 16 -40 z" fill="#1D4049"/>' +
     // Desvíos: Reparación (después de Revisión) y Montaje (entre Detallado y Revisión final)
-    '<path class="mv-banda del" d="M ' + BL + ' 660 H ' + (BL - 18) + ' V 450 H ' + BL + '"/><path class="mv-flujo" d="M ' + BL + ' 660 H ' + (BL - 18) + ' V 450 H ' + BL + '"/>' +
+    // Reparación va pegada a la izquierda: su banda sale de la línea, llega hasta ella y regresa (pedido del usuario, 14-dic-2026)
+    '<path class="mv-banda del" d="' + RP + '"/><path class="mv-flujo" d="' + RP + '"/>' +
     '<path class="mv-banda del esp" d="M ' + BR + ' 540 H ' + (BR - 22) + ' V 830 H ' + BR + '"/><path class="mv-flujo" d="M ' + BR + ' 540 H ' + (BR - 22) + ' V 830 H ' + BR + '"/>' +
     herreria(taller, P.W) +
     ORDEN.map(function(k){ return estacion(k, porFase[k]) }).join('') + '</svg>';
