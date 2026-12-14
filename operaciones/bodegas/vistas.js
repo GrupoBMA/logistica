@@ -270,7 +270,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   vs.forEach(function(v){ var g = grupoDe(v); cuentaEst[g]++; if(g !== 'entregado') cuentaEst.todos++ });
   if(vista === 'lista' && !q) vs = vs.filter(function(v){ var g = grupoDe(v); return est === 'todos' ? g !== 'entregado' : g === est });
   // Herrería: los conjuntos de la pestaña Ventas (lo que lleva remisión) o Showroom (showroom y existencia)
-  var tsTodos = conjuntos(), nVenH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && esVentaH(t) }).length, nSrH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && !esVentaH(t) }).length;
+  var tsTodos = deTaller(), nVenH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && esVentaH(t) }).length, nSrH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && !esVentaH(t) }).length;
   var ts = tsTodos.filter(function(t){ return para === 'showroom' ? !esVentaH(t) : esVentaH(t) });
   var h = '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' + seg([['lista', 'Lista', 'list'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
     '<div class="busca busca-rem">' + ico('search') + '<input id="bRem" inputmode="search" placeholder="Remisión" autocomplete="off" value="' + esc(PQ) + '">' +
@@ -797,12 +797,15 @@ Vistas.entregas = {titulo:'Entregas', dibujar:function(c){
    ====================================================================== */
 Vistas.inventario = {titulo:'Inventario', dibujar:function(c){
   // En la página de bodegas solo van Kits y Piezas (pedido del usuario, 14-dic-2026)
-  var tab = mem('invTabBod', 'kits'), kt = mem('kitTab', 'disponible'), pt = mem('pzTab', 'disponible');
-  if(tab !== 'kits' && tab !== 'piezas') tab = 'kits';
+  var tab = mem('invTabBod', 'kits'), kt = mem('kitTab', 'disponible'), pt = mem('pzTab', 'disponible'), at = mem('aditTab', 'disponible');
+  if(['kits', 'piezas', 'adit'].indexOf(tab) < 0) tab = 'kits';
+  // Aditamentos hechos para existencia: Disponibles (ya listos) y En el taller (todavía en Herrería, Pintura o Forrado)
+  var adits = conjuntos().filter(function(t){ return t.para === 'existencia' && t.etapa !== 'montado' });
+  var aDisp = adits.filter(function(t){ return t.etapa === 'listo' }), aTaller = adits.filter(function(t){ return t.etapa !== 'listo' });
   var ks = S().kits.filter(function(k){ return X.alcance({bodega:k.bodega}) });
   var conts = S().contenedores.filter(function(x){ return X.alcance({bodega:x.bodega}) });
   var term = mios().filter(function(v){ return v.fase === 'listo' && B.ordenDe(v).tipo !== 'venta' });
-  var h = '<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">' + seg([['kits', 'Kits', null, ks.filter(function(k){ return k.estado === 'disponible' }).length], ['piezas', 'Piezas']], tab, 'it') + '</div>';
+  var h = '<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">' + seg([['kits', 'Kits', null, ks.filter(function(k){ return k.estado === 'disponible' }).length], ['piezas', 'Piezas'], ['adit', 'Aditamentos', null, aDisp.length]], tab, 'it') + '</div>';
   if(tab === 'cont'){
     h += '<div class="cont-l">' + conts.map(function(ct){
       var esp = ct.esperado.reduce(function(s, l){ return s + l.n }, 0), rec = ct.recibido ? ct.recibido.reduce(function(s, l){ return s + l.n }, 0) : null;
@@ -841,11 +844,22 @@ Vistas.inventario = {titulo:'Inventario', dibujar:function(c){
     else h += '<div class="grupo">' + vacio(pt === 'prestamo' ? 'Sin piezas en préstamo' : 'Sin piezas disponibles', '') + '</div>';
     h += '</div></div>';
   }
+  if(tab === 'adit'){
+    var lista2 = at === 'taller' ? aTaller : aDisp, grupos = {}, orden = [];
+    // Uno por aditamento igual, con cuántos hay (y en qué paso van, en el taller)
+    lista2.forEach(function(t){ var k = t.nombre + (at === 'taller' ? '|' + t.etapa : ''); if(!grupos[k]){ grupos[k] = []; orden.push(k) } grupos[k].push(t) });
+    h += '<div class="lst">' + menuLado([['disponible', 'Disponibles', 'box'], ['taller', 'En el taller', 'anvil']], at, {disponible:aDisp.length, taller:aTaller.length}, 'at') + '<div class="lst-d">' +
+      (orden.length ? '<div class="kits ch">' + orden.map(function(k){
+        var g = grupos[k], t = g[0], paso = PASOS_H.filter(function(p){ return p[0] === t.etapa })[0];
+        return '<div class="kit">' + icoAdit(t.nombre) + '<div class="kit-t"><b>' + esc(t.nombre) + '</b>' + (at === 'taller' && paso ? '<small style="color:var(--muted)">En ' + paso[1] + '</small>' : '') + '</div><span class="kit-n">' + g.length + '</span></div>';
+      }).join('') + '</div>' : '<div class="grupo">' + vacio(at === 'taller' ? 'Nada en el taller' : 'Sin aditamentos disponibles', '') + '</div>') + '</div></div>';
+  }
   if(tab === 'term') h += lista(term);
   c.innerHTML = h;
   $$('[data-it]', c).forEach(function(b){ b.onclick = function(){ recordar('invTabBod', b.dataset.it); X.pintar() } });
   $$('[data-kt]', c).forEach(function(b){ b.onclick = function(){ recordar('kitTab', b.dataset.kt); X.pintar() } });
   $$('[data-pt]', c).forEach(function(b){ b.onclick = function(){ recordar('pzTab', b.dataset.pt); X.pintar() } });
+  $$('[data-at]', c).forEach(function(b){ b.onclick = function(){ recordar('aditTab', b.dataset.at); X.pintar() } });
   $$('[data-rev]', c).forEach(function(b){ b.onclick = function(){ revisarCont(S().contenedores.filter(function(x){ return x.id === b.dataset.rev })[0]) } });
 }};
 function revisarCont(ct){
@@ -961,7 +975,10 @@ function conjuntos(){
       llegada:Date.parse(vt.fecha || t.creado) || 0, desde:Date.parse(t.etapa_desde || t.creado) || Date.now()};
   });
 }
-Vistas.herreriaCuenta = function(){ return conjuntos().filter(function(t){ return t.etapa !== 'montado' }).length };
+// Lo hecho para existencia, ya listo, es inventario: sale de Herrería y va a Inventario › Aditamentos (pedido del usuario, 14-dic-2026)
+function enInventarioH(t){ return t.para === 'existencia' && t.etapa === 'listo' }
+function deTaller(){ return conjuntos().filter(function(t){ return !enInventarioH(t) }) }
+Vistas.herreriaCuenta = function(){ return deTaller().filter(function(t){ return t.etapa !== 'montado' }).length };
 function pasosH(t){
   var i = t.etapa === 'montado' ? 4 : PASOS_H.map(function(p){ return p[0] }).indexOf(t.etapa), h = '';
   PASOS_H.forEach(function(p, k){
@@ -1100,7 +1117,7 @@ function filaH(t){
 }
 // En el Mapa, Herrería muestra los aditamentos, no los vehículos (pedido del usuario, 14-dic-2026)
 Vistas.conjuntosMapa = function(q){
-  return conjuntos().filter(function(t){ return t.etapa !== 'montado' && (!q || (t.veh ? esRem(t.veh, q) : String(t.venta.remision || '').toLowerCase().indexOf(q) === 0)) })
+  return deTaller().filter(function(t){ return t.etapa !== 'montado' && (!q || (t.veh ? esRem(t.veh, q) : String(t.venta.remision || '').toLowerCase().indexOf(q) === 0)) })
     .sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
 };
 Vistas.filaAditMapa = function(t){
