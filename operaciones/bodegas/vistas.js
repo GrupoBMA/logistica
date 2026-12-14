@@ -1132,18 +1132,105 @@ function hacerAditamento(){
     X.cerrarModal(); noGuarda();
   };
 }
-Vistas.herreria = {titulo:'Herrería', dibujar:function(c){
-  var est = mem('herrEst', 'todos'), ts = conjuntos(), n = {todos:0, montado:0};
+/* Herrería con Lista y Mapa, como Producción (pedido del usuario, 14-dic-2026).
+   Lista: Ventas (lo que lleva remisión: venta y lo que se vende solo) o Showroom (showroom y existencia), con el menú por paso.
+   Mapa: el taller con sus cuatro pasos y los dibujos de los aditamentos, y a la derecha la lista de un paso a la vez. */
+var COL_H = {herreria:'#6C7A91', pintura:'#E7698A', forrado:'#9A6EE0', listo:'#3F9F5D'};
+var HSEL = {paso:'herreria', id:null};
+function esVentaH(t){ return t.para === 'venta' || t.para === 'sola' }
+function listaH(c, ts){
+  var est = mem('herrEst', 'todos'), para = mem('herrPara', 'ventas'), n = {todos:0, montado:0};
+  var nVen = ts.filter(function(t){ return t.etapa !== 'montado' && esVentaH(t) }).length, nSr = ts.filter(function(t){ return t.etapa !== 'montado' && !esVentaH(t) }).length;
+  var del = ts.filter(function(t){ return para === 'ventas' ? esVentaH(t) : !esVentaH(t) });
   PASOS_H.forEach(function(p){ n[p[0]] = 0 });
-  ts.forEach(function(t){ n[t.etapa] = (n[t.etapa] || 0) + 1; if(t.etapa !== 'montado') n.todos++ });
-  var vs = ts.filter(function(t){ return est === 'todos' ? t.etapa !== 'montado' : t.etapa === est }).sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
+  del.forEach(function(t){ n[t.etapa] = (n[t.etapa] || 0) + 1; if(t.etapa !== 'montado') n.todos++ });
+  var vs = del.filter(function(t){ return est === 'todos' ? t.etapa !== 'montado' : t.etapa === est }).sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
   var menu = [['todos', 'Todos', 'list']].concat(PASOS_H, [['montado', 'Montados o entregados', 'check']]);
-  c.innerHTML = '<div class="hr-top"><button class="btn pri" data-hnuevo>' + ico('plus') + 'Hacer aditamento</button></div>' +
-    '<div class="lst">' + menuLado(menu, est, n, 'hest') + '<div class="lst-d"><div class="lista">' +
+  return seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Showroom', null, nSr]], para, 'hpara') +
+    '<div class="lst" style="margin-top:14px">' + menuLado(menu, est, n, 'hest') + '<div class="lst-d"><div class="lista">' +
     (vs.length ? '<div class="hr-f hr-h"><span>Remisión</span><span>Aditamento</span><span>Para</span><span>Su vehículo</span><span>Pasos</span><span style="text-align:right">Siguiente</span></div>' + vs.map(filaH).join('') : vacio('Nada por aquí', '')) +
     '</div></div></div>';
+}
+function svgIco(nombre, x, y, t, color){ return ico(nombre).replace('<svg class="i"', '<svg class="i" x="' + x + '" y="' + y + '" width="' + t + '" height="' + t + '" style="color:' + color + ';width:' + t + 'px;height:' + t + 'px"') }
+function mapaH(caja, ts){
+  var vivos = ts.filter(function(t){ return t.etapa !== 'montado' }).sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
+  var por = {}; PASOS_H.forEach(function(p){ por[p[0]] = vivos.filter(function(t){ return t.etapa === p[0] }) });
+  if(HSEL.id && !vivos.some(function(t){ return t.id === HSEL.id })) HSEL.id = null;
+  // El plano toma la forma del espacio que hay: alto fijo y el ancho que toque
+  var H = 1000, W = Math.max(900, Math.min(2200, Math.round(H * (mapaH.ratio || 1)))), x0 = 40, gap = 30, w = (W - 2 * x0 - 3 * gap) / 4, y0 = 50, h = 790, s = '';
+  s += '<rect x="6" y="6" width="' + (W - 12) + '" height="' + (H - 12) + '" rx="26" fill="var(--surface)" stroke="#C7C7CC" stroke-width="6"/>';
+  // La banda corre abajo de los pasos, de izquierda a derecha, y sale a Montaje
+  var by = y0 + h + 60;
+  s += '<path class="mv-banda" d="M 20 ' + by + ' H ' + (W - 70) + '"/><path class="mv-flujo" d="M 20 ' + by + ' H ' + (W - 70) + '"/>' +
+    '<path d="M ' + (W - 72) + ' ' + (by - 22) + ' l 44 22 l -44 22 z" fill="#1D4049"/>' +
+    '<text class="mv-t" x="' + (W - 60) + '" y="' + (by + 52) + '" style="text-anchor:end">A Montaje</text>';
+  PASOS_H.forEach(function(p, k){
+    var x = x0 + k * (w + gap), col = COL_H[p[0]], on = HSEL.paso === p[0], en = por[p[0]];
+    s += '<line x1="' + (x + w / 2) + '" y1="' + (y0 + h) + '" x2="' + (x + w / 2) + '" y2="' + by + '" stroke="#1D4049" stroke-opacity=".85" stroke-width="10"/>';
+    s += '<g class="mv-z" data-hmz="' + p[0] + '">' + (on ? '<rect class="mv-halo" x="' + (x - 9) + '" y="' + (y0 - 9) + '" width="' + (w + 18) + '" height="' + (h + 18) + '" rx="26" stroke="' + col + '"/>' : '') +
+      '<rect x="' + x + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="18" fill="' + col + '" fill-opacity="' + (on ? .2 : .08) + '" stroke="' + col + '" stroke-opacity="' + (on ? 1 : .45) + '" stroke-width="' + (on ? 6 : 2) + '"/>' +
+      // Arriba al centro: el ícono con su conteo a un lado y abajo el nombre del paso
+      svgIco(p[2], x + w / 2 - 34, y0 + 14, 34, col) +
+      '<g transform="translate(' + (x + w / 2 + 20) + ' ' + (y0 + 31) + ')"><circle r="17" fill="' + (en.length ? '#1D1D1F' : '#C7C7CC') + '"/><text class="mv-n" y="6">' + en.length + '</text></g>' +
+      '<text class="mv-t" x="' + (x + w / 2) + '" y="' + (y0 + 78) + '" style="text-anchor:middle">' + (p[0] === 'listo' ? 'Para montar' : esc(p[1])) + '</text>';
+    var cols = w > 420 ? 3 : 2, cw = (w - 24) / cols, ch = cw * .66, filas = Math.floor((h - 114) / (ch + 8)), cupo = cols * filas, ver = en.length > cupo ? en.slice(0, cupo - 1) : en;
+    ver.forEach(function(t, i){
+      var ax = x + 12 + (i % cols) * cw, ay = y0 + 100 + Math.floor(i / cols) * (ch + 8);
+      s += '<g class="mv-v hm-a' + (HSEL.id === t.id ? ' sel' : '') + '" data-ha="' + t.id + '"><rect class="aro" x="' + (ax + 2) + '" y="' + ay + '" width="' + (cw - 4) + '" height="' + ch + '" rx="10"/>' +
+        '<rect x="' + (ax + 5) + '" y="' + (ay + 3) + '" width="' + (cw - 10) + '" height="' + (ch - 6) + '" rx="8" fill="var(--surface)"/>' +
+        Vistas.svgAdit(t.nombre + (t.venta.remision ? ' · ' + t.venta.remision : ''), ax + 8, ay + 5, cw - 16, ch - 10) + '</g>';
+    });
+    if(en.length > cupo){ var i2 = cupo - 1; s += '<text class="mv-mas" x="' + (x + 12 + (i2 % cols) * cw + cw / 2) + '" y="' + (y0 + 100 + Math.floor(i2 / cols) * (ch + 8) + ch / 2 + 7) + '">+' + (en.length - ver.length) + '</text>' }
+    s += '</g>';
+  });
+  var k = PASOS_H.map(function(p){ return p[0] }).indexOf(HSEL.paso), P = PASOS_H[k], en = por[HSEL.paso];
+  var cab = '<div class="mv-cab"><button class="mv-fl" data-hmp="-1"' + (k ? '' : ' disabled') + '>' + ico('chevL') + '</button>' +
+    '<div class="mv-tit">' + ico(P[2]).replace('<svg class="i"', '<svg class="i" style="color:' + COL_H[P[0]] + '"') + '<b>' + esc(P[1]) + '</b><span class="n">' + en.length + '</span></div>' +
+    '<button class="mv-fl" data-hmp="1"' + (k < PASOS_H.length - 1 ? '' : ' disabled') + '>' + ico('chevR') + '</button></div>';
+  var viejo = caja.querySelector('.mv-filas'), arriba = viejo ? viejo.scrollTop : 0;
+  caja.innerHTML = '<div class="mv"><div class="mv-mapa"><svg class="mv-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + s + '</svg></div>' +
+    '<div class="mv-lado">' + cab + '<div class="mv-filas">' + (en.map(function(t){ return Vistas.filaAditMapa(t).replace('class="mv-f mv-h', 'data-hid="' + t.id + '" class="mv-f mv-h' + (HSEL.id === t.id ? ' sel' : '')) }).join('') ||
+      '<div class="vacio-g"><b>Sin aditamentos aquí</b></div>') + '</div></div></div>';
+  if(window.MapaLista) MapaLista.medir(caja);
+  // Si la forma del espacio cambió, se vuelve a dibujar con el ancho que toca
+  var m = caja.querySelector('.mv-mapa'), r0 = m.clientHeight ? m.clientWidth / m.clientHeight : 1;
+  if(window.innerWidth >= 900 && Math.abs(r0 - (mapaH.ratio || 1)) > .03){ mapaH.ratio = r0; return mapaH(caja, ts) }
+  var filasEl = caja.querySelector('.mv-filas'); filasEl.scrollTop = arriba;
+  if(HSEL.id){ var r = filasEl.querySelector('[data-hid="' + HSEL.id + '"]'); if(r) r.scrollIntoView({block:'nearest'}) }
+  caja.querySelector('.mv').onclick = function(e){
+    if(e.target.closest('[data-hacc]')){ e.stopPropagation(); noGuarda(); return }
+    var a = e.target.closest('[data-ha]');
+    if(a){ var t = vivos.filter(function(x){ return x.id === a.dataset.ha })[0]; HSEL.id = HSEL.id === t.id ? null : t.id; HSEL.paso = t.etapa; mapaH(caja, ts); return }
+    var fl = e.target.closest('[data-hmp]');
+    if(fl){ var n2 = k + +fl.dataset.hmp; if(n2 >= 0 && n2 < PASOS_H.length){ HSEL.paso = PASOS_H[n2][0]; HSEL.id = null; mapaH(caja, ts) } return }
+    var z = e.target.closest('[data-hmz]');
+    if(z && HSEL.paso !== z.dataset.hmz){ HSEL.paso = z.dataset.hmz; HSEL.id = null; mapaH(caja, ts) }
+  };
+  filasEl.onmouseover = function(e){ var r = e.target.closest('[data-hid]'); marcarH(caja, r && r.dataset.hid) };
+  filasEl.onmouseleave = function(){ marcarH(caja, null) };
+}
+function marcarH(caja, id){
+  [].forEach.call(caja.querySelectorAll('.hm-a.hi'), function(g){ g.classList.remove('hi') });
+  if(id){ var g = caja.querySelector('.hm-a[data-ha="' + id + '"]'); if(g) g.classList.add('hi') }
+}
+// ← → cambian de paso en el mapa de Herrería
+document.addEventListener('keydown', function(e){
+  var caja = document.getElementById('hmBod'); if(!caja || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+  var k = PASOS_H.map(function(p){ return p[0] }).indexOf(HSEL.paso) + (e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0);
+  if(k >= 0 && k < PASOS_H.length && PASOS_H[k][0] !== HSEL.paso){ HSEL.paso = PASOS_H[k][0]; HSEL.id = null; mapaH(caja, conjuntos()) }
+});
+var tResH = 0;
+window.addEventListener('resize', function(){ clearTimeout(tResH); tResH = setTimeout(function(){ var c = document.getElementById('hmBod'); if(c) mapaH(c, conjuntos()) }, 120) });
+Vistas.herreria = {titulo:'Herrería', dibujar:function(c){
+  var vista = mem('herrVista', 'lista'), ts = conjuntos();
+  c.innerHTML = '<div class="hr-top">' + seg([['lista', 'Lista', 'list'], ['mapa', 'Mapa', 'map']], vista, 'hvista') +
+    '<button class="btn pri" data-hnuevo>' + ico('plus') + 'Hacer aditamento</button></div>' +
+    (vista === 'mapa' ? '<div id="hmBod"></div>' : listaH(c, ts));
+  $$('[data-hvista]', c).forEach(function(b){ b.onclick = function(){ recordar('herrVista', b.dataset.hvista); X.pintar() } });
+  $$('[data-hpara]', c).forEach(function(b){ b.onclick = function(){ recordar('herrPara', b.dataset.hpara); X.pintar() } });
   $$('[data-hest]', c).forEach(function(b){ b.onclick = function(){ recordar('herrEst', b.dataset.hest); X.pintar() } });
   $$('[data-hacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); noGuarda() } });
   $('[data-hnuevo]', c).onclick = hacerAditamento;
+  if(vista === 'mapa') mapaH($('#hmBod', c), ts);
 }};
 })();

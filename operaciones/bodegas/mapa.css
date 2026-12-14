@@ -179,7 +179,7 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 
 /* Herrería (14-dic-2026) */
 .content:has(.hr-f){max-width:none}
-.hr-top{display:flex;justify-content:flex-end;margin:-6px 0 14px}
+.hr-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-6px 0 14px}
 .hr-f{display:grid;grid-template-columns:96px minmax(220px,1.6fr) 120px minmax(180px,1fr) 150px 170px;align-items:center;gap:12px;padding:0 16px;min-height:64px;border-bottom:1px solid var(--line-2)}
 .hr-f[data-veh]{cursor:pointer}
 .hr-f[data-veh]:hover{background:#FAFAFC}
@@ -221,3 +221,4 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .mv-h .mv-q small{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .mv-h .mv-q .hr-donde{margin-top:2px}
 .mv-h .prog{margin-top:6px}
+.content:has(#hmBod){max-width:none}
