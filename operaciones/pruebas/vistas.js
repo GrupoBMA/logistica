@@ -301,7 +301,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   $$('[data-vista]', c).forEach(function(b){ b.onclick = function(){ recordar('prodVistaBod', b.dataset.vista); X.pintar() } });
   $$('[data-para]', c).forEach(function(b){ b.onclick = function(){ recordar('prodPara', b.dataset.para); X.pintar() } });
   $$('[data-est]', c).forEach(function(b){ b.onclick = function(){ recordar('prodEstado', b.dataset.est); X.pintar() } });
-  $$('[data-hacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var r = Pruebas.taller(b.dataset.hacc); if(r) X.toast(r === 'Entregado' ? 'Entregado' : 'Pasa a ' + (r === 'listo' ? 'Listo para montar' : PASOS_H.filter(function(p){ return p[0] === r })[0][1])) } });
+  $$('[data-hacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); Vistas.confirmarTaller(b.dataset.hacc) } });
   var hn = $('[data-hnuevo]', c); if(hn) hn.onclick = function(){ nuevoPedido() };
   $$('[data-col]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var k = b.dataset.col; plegadas[k] = !plegadas[k]; recordar('plegadas', JSON.stringify(plegadas)); X.pintar() } });
   $$('[data-area]', c).forEach(function(b){ b.onclick = function(){ panelArea(b.dataset.area) } });
@@ -1356,6 +1356,21 @@ function icoAdit(nombre){
   return '<span class="sil-c hr-adit" title="' + esc(nombre) + '"><svg viewBox="0 0 80 50" fill="none" stroke="' + LIN + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' + DIB_ADIT[k]() + '</svg></span>';
 }
 Vistas.icoAdit = icoAdit;
+// Herrería: cada paso pide confirmar, con la ficha del aditamento (pedido del usuario, 14-dic-2026)
+var SIG_H = {porhacer:'Herrería', herreria:'Pintura', pintura:'Forrado', forrado:'Listo para montar'};
+Vistas.confirmarTaller = function(id){
+  var t = conjuntos().filter(function(c){ return c.id === id || String(c.real) === String(id).replace(/^T-/, '') })[0]; if(!t) return;
+  var a = t.etapa === 'listo' ? 'Entregado' : SIG_H[t.etapa], e = ETQ_H[t.para], x = t.veh ? B.ver(t.veh.version) : null;
+  var rem = t.venta && t.venta.remision ? 'Rem. ' + t.venta.remision + (t.venta.sucursal ? ' - ' + t.venta.sucursal : '') : e[1];
+  var ficha = '<div class="cf-veh">' + icoAdit(t.nombre) + '<div class="cf-d"><b>' + esc(rem) + '</b><span>' + esc(t.nombre) + '</span>' +
+    '<small><span class="chip ' + e[0] + '">' + e[1] + '</span></small>' +
+    (x ? '<small>' + X.pc(t.veh.color) + esc(x.modelo + ' · ' + B.color(t.veh.color).nombre) + '</small>' : '') + '</div></div>';
+  var tit = t.etapa === 'listo' ? '¿Entregar?' : t.etapa === 'porhacer' ? '¿Pasar a Herrería?' : '¿Terminó ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase() + '?';
+  var m = X.abrirModal(tit, ficha + '<p class="cf-p">' + (t.etapa === 'listo' ? 'Se marca como <b>entregado</b>.' : 'Pasa a <b>' + esc(a) + '</b>.') + '</p>',
+    '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>' + (t.etapa === 'listo' ? 'Sí, entregar' : 'Sí, pasar a ' + esc(a)) + '</button>', {chico:true});
+  $('[data-x]', m).onclick = X.cerrarModal;
+  $('[data-ok]', m).onclick = function(){ X.cerrarModal(); if(Pruebas.taller(t.id)) X.toast(t.etapa === 'listo' ? 'Entregado' : 'Pasa a ' + a) };
+};
 // Para el mapa: el dibujo del aditamento dentro del plano (sin trazo fijo, porque el plano se escala)
 Vistas.svgAdit = function(nombre, x, y, w, h){
   var k = tipoAdit(nombre), cont = k ? DIB_ADIT[k]().replace(new RegExp(NS, 'g'), '') : cajaAd(22, 16, 40, 26);

@@ -50,14 +50,15 @@ var SEL = {area:'armado', veh:null};
 var CUR = {}, PREV = {}, G = {};
 var IZQ = {orden:1, armado:1, revision:1, reparacion:1};
 // Los puntos de la banda por donde entra o sale cada estación (de la estación hacia la línea)
-function salida(k){
+var REP_IN = 610, REP_OUT = 500;
+function salida(k, entra){
   var e = EST[k], cy = e.y + e.h / 2;
-  if(k === 'reparacion') return [{x:G.RX, y:650}, {x:G.BL, y:650}];
+  if(k === 'reparacion') return [{x:G.RX, y:entra ? REP_IN : REP_OUT}, {x:G.BL, y:entra ? REP_IN : REP_OUT}];
   if(k === 'montaje') return [{x:G.BR - 22, y:540}, {x:G.BR, y:540}];
   return [{x:IZQ[k] ? G.BL : G.BR, y:cy}];
 }
 function ruta(a, b){
-  var pa = salida(a), pb = salida(b).slice().reverse(), r = pa.slice();
+  var pa = salida(a), pb = salida(b, true).slice().reverse(), r = pa.slice();
   if(!!IZQ[a] !== !!IZQ[b]){
     var xa = IZQ[a] ? G.BL : G.BR, xb = IZQ[b] ? G.BL : G.BR;
     r.push({x:xa, y:G.Y}, {x:xb, y:G.Y});
@@ -171,23 +172,28 @@ function dibujar(cajaL, vs, o){
   if(o.q && !deArea(SEL.area).length){ if(vs.length && porFase[estDe(vs[0])]) SEL.area = estDe(vs[0]); else if(taller.length) SEL.area = 'h-' + taller[0].etapa }
 
   CUR = {};
-  var cy = function(k){ return EST[k].y + EST[k].h / 2 }, FIN = EST.listo.y + EST.listo.h + 34;
-  var PRIN = 'M ' + (20 + SW) + ' ' + cy('orden') + ' H ' + BL + ' V ' + BANDA_Y + ' H ' + BR + ' V ' + FIN;
+  var cy = function(k){ return EST[k].y + EST[k].h / 2 };
+  var PRIN = 'M ' + (20 + SW) + ' ' + cy('orden') + ' H ' + BL + ' V ' + BANDA_Y + ' H ' + BR + ' V ' + cy('listo');
+  // La salida: abajo de la tarjeta de Listo (pedido del usuario, 14-dic-2026)
+  var LX = EST.listo.x + anchoEst('listo') / 2, LY = EST.listo.y + EST.listo.h, SAL = 'M ' + LX + ' ' + LY + ' V ' + (LY + 40);
   var tramo = function(x1, x2, y){ var d = 'M ' + x1 + ' ' + y + ' H ' + x2; return '<path class="mv-banda del" d="' + d + '"/><path class="mv-flujo" d="' + d + '"/>' };
   var ENTRADAS = ['armado', 'revision'].map(function(k){ return tramo(20 + SW, BL, cy(k)) }).join('') +
     ['pintura', 'final', 'listo'].map(function(k){ return tramo(BR, BR + 30, cy(k)) }).join('') +
     '<path class="mv-banda del esp" d="M ' + (BR - 40) + ' ' + cy('montaje') + ' H ' + (BR - 22) + '"/>';
-  var RX = EST.reparacion.x + anchoEst('reparacion') + 14, RP = 'M ' + BL + ' 650 H ' + RX + ' V 460 H ' + BL;
+  // Reparación: una banda entra (abajo) y otra sale (arriba) (pedido del usuario, 14-dic-2026)
+  var RX = EST.reparacion.x + anchoEst('reparacion'), RE = 'M ' + BL + ' ' + REP_IN + ' H ' + RX, RS = 'M ' + RX + ' ' + REP_OUT + ' H ' + BL;
   var svg = '<svg class="mv-svg" viewBox="0 0 ' + P.W + ' ' + ALTO + '" preserveAspectRatio="xMidYMid meet">' +
     '<rect x="6" y="6" width="' + (P.W - 12) + '" height="' + (ALTO - 12) + '" rx="26" fill="var(--surface)" stroke="#C7C7CC" stroke-width="6"/>' +
     // La banda empieza en Por armar, sube, cruza y baja hasta la salida, abajo de Listo (pedido del usuario, 14-dic-2026)
     '<path class="mv-banda" d="' + PRIN + '"/><path class="mv-flujo" d="' + PRIN + '"/>' +
-    '<path d="M ' + BR + ' ' + FIN + ' l -18 -6 l 18 40 l 18 -40 z" fill="#1D4049"/>' +
+    '<path class="mv-banda del" d="' + SAL + '"/><path class="mv-flujo" d="' + SAL + '"/>' +
+    '<path d="M ' + LX + ' ' + (LY + 30) + ' l -18 -6 l 18 40 l 18 -40 z" fill="#1D4049"/>' +
     // Como en Herrería: cada estación se une a la banda, para que se vea que sale de una y entra a otra
     ENTRADAS +
     // Desvíos: Reparación (después de Revisión) y Montaje (entre Detallado y Revisión final)
     // Reparación va pegada a la izquierda: su banda sale de la línea, llega hasta ella y regresa (pedido del usuario, 14-dic-2026)
-    '<path class="mv-banda del" d="' + RP + '"/><path class="mv-flujo" d="' + RP + '"/>' +
+    '<path class="mv-banda del" d="' + RE + '"/><path class="mv-flujo" d="' + RE + '"/>' +
+    '<path class="mv-banda del" d="' + RS + '"/><path class="mv-flujo" d="' + RS + '"/>' +
     '<path class="mv-banda del esp" d="M ' + BR + ' 540 H ' + (BR - 22) + ' V 830 H ' + BR + '"/><path class="mv-flujo" d="M ' + BR + ' 540 H ' + (BR - 22) + ' V 830 H ' + BR + '"/>' +
     herreria(taller, P.W) +
     ORDEN.map(function(k){ return estacion(k, porFase[k]) }).join('') + '</svg>';
@@ -213,7 +219,7 @@ function dibujar(cajaL, vs, o){
   REPINTAR = o.repintar;
   cajaL.querySelector('.mv').addEventListener('click', function(e){
     if(e.target.closest('[data-mvir]')){ localStorage.setItem('bma-ui-prodVistaBod', 'lista'); localStorage.setItem('bma-ui-prodEstado', SEL.area === 'h-listo' || SEL.area === 'h-herreria' || SEL.area === 'h-pintura' || SEL.area === 'h-forrado' ? SEL.area : 'h-todos'); X.pintar(); return }
-    var ha = e.target.closest('[data-hacc]'); if(ha){ e.stopPropagation(); if(window.Pruebas.taller(ha.dataset.hacc)) UIx.toast('Avanzó'); return }
+    var ha = e.target.closest('[data-hacc]'); if(ha){ e.stopPropagation(); window.Vistas.confirmarTaller(ha.dataset.hacc); return }
     var v = e.target.closest('[data-mv]');
     if(v){ e.stopPropagation(); var id = v.dataset.mv; SEL.veh = SEL.veh === id ? null : id; if(SEL.veh) SEL.area = estDe(B.V(id)); o.repintar(); return }
     var fl = e.target.closest('[data-mvp]');

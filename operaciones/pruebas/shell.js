@@ -365,6 +365,7 @@ function accionPrincipal(v){
   if(s.accion === 'empezar' || s.accion === 'terminar') return {accion:'terminar', texto:v.fase === 'armado' ? '✓ Terminó armado' : '✓ Terminó detallado y pintura', ok:true};
   if(s.accion === 'revisar' || s.accion === 'revisarFinal') return {accion:s.accion, texto:'✓ Pasó la revisión' + (s.accion === 'revisarFinal' ? ' final' : ''), ok:true};
   if(s.accion === 'montar' && s.ok) return {accion:'montar', texto:'✓ Terminó montaje', ok:true};
+  if(s.accion === 'embarcar') return {accion:'mandarEntregado', texto:'Mandar a entregados', ok:true};
   return s;
 }
 function ejecutar(v, accion){
@@ -383,18 +384,37 @@ function ejecutar(v, accion){
     // La Revisión final también, solo con su ventana (pedido del usuario, 14-dic-2026)
     case 'revisarFinal': pasar(v, '¿Pasó la revisión final?', 'listo', function(){ return hacer('revisar', v, B.CHECK_FINAL.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó', true); break;
     case 'reparado': case 'resolver': modalResolver(v); break;
+    case 'mandarEntregado': mandarEntregado(v); break;
     case 'montar': pasar(v, '¿Terminó el montaje?', 'final', function(){ return hacer('montar', v) }); break;
     case 'embarcar': ir('rutas'); setTimeout(function(){ var r = B.rutaDe(B.ordenDe(v).destino); if(r) Vistas.abrirRuta(r.id, [v.id]); else toastError('Su destino no está en ninguna ruta. Agrégalo a una ruta primero.') }, 0); break;
     case 'entregar': ir('entregas'); break;
   }
+}
+// Listo → Entregados: confirma el vehículo, el destino, la fecha y el chofer
+function mandarEntregado(v){
+  var hoy = new Date(), iso = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+  var m = abrirModal('Mandar a entregados', fichaVeh(v) +
+    '<div class="grupo"><div class="campo"><label>Destino</label><input id="meDest" value="' + esc(B.destinoDe(v) || '') + '"></div>' +
+    '<div class="campo"><label>Fecha</label><input id="meFecha" type="date" value="' + iso + '"></div>' +
+    '<div class="campo"><label>Chofer</label><input id="meChofer"></div></div>',
+    '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Sí, mandar a entregados</button>', {chico:true});
+  $('[data-x]', m).onclick = cerrarModal;
+  $('[data-ok]', m).onclick = function(){
+    var d = {destino:$('#meDest', m).value.trim(), fecha:$('#meFecha', m).value, chofer:$('#meChofer', m).value.trim()}, falta = false;
+    [['#meDest', d.destino], ['#meFecha', d.fecha], ['#meChofer', d.chofer]].forEach(function(c){ var el = $(c[0], m).closest('.campo'); el.classList.toggle('err', !c[1]); if(!c[1]) falta = true });
+    if(falta) return;
+    if(hacer('mandarEntregado', v, d)){ cerrarModal(); toast(B.corto(v) + ' pasa a Entregados') }
+  };
+  setTimeout(function(){ $('#meChofer', m).focus() }, 60);
 }
 // Ventana para confirmar que el vehículo pasa a otra estación
 // La ficha del vehículo arriba de cada ventana, para no confundirse de vehículo (pedido del usuario, 14-dic-2026)
 function fichaVeh(v){
   var x = B.ver(v.version), c = B.color(v.color), conf = x.conf && x.conf !== 'Normal' ? ' · ' + x.conf : '';
   return '<div class="cf-veh">' + sil(v) + '<div class="cf-d"><b>' + esc(B.corto(v)) + '</b><span>' + esc(x.modelo + conf) + '</span>' +
+    (v.especial ? '<small>Especial: ' + esc(v.especial.caja) + '</small>' : '') +
     [c ? pc(v.color) + esc(c.nombre) : '', v.serie ? 'Serie ' + esc(v.serie) : '', esc(B.destinoDe(v) || '')].filter(Boolean).map(function(t){ return '<small>' + t + '</small>' }).join('') +
-    (v.especial ? '<small>Especial: ' + esc(v.especial.caja) + '</small>' : '') + '</div></div>';
+    '</div></div>';
 }
 /* Ventana para confirmar que el vehículo pasa a otra estación. En las revisiones (noPaso) también está "No pasó":
    pide qué falló y lo manda a Reparación (pedido del usuario, 14-dic-2026) */

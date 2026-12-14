@@ -306,6 +306,12 @@ var A = {
     anotar('Embarque programado', e.id + ' · ' + ruta(rutaId).nombre + ' · ' + ids.length + ' vehículos');
     return e;
   },
+  // Página de pruebas: de Listo directo a Entregados, con destino, fecha y chofer (pedido del usuario, 14-dic-2026)
+  mandarEntregado: function(v, d){
+    if(v.fase !== 'listo') throw 'Solo los que están en Listo';
+    if(!d || !d.chofer) throw 'Escribe el chofer';
+    v.entregaDatos = d; moverA(v, 'entregado', 'Entregado · ' + (d.destino || '') + ' · ' + d.fecha + ' · chofer ' + d.chofer);
+  },
   embarcar: function(e){
     e.estado = 'embarcado'; e.salida = Date.now();
     e.vehiculos.forEach(function(id){ moverA(V(id), 'embarcado', 'Salió en ' + e.id) });
