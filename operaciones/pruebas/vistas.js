@@ -467,10 +467,14 @@ function nuevaOrden(tipo){
     if(N.paso === 2){
       var cv = N.cur, x = cv.ver && B.ver(cv.ver);
       if(!u.bodega) h += '<div class="lbl">Bodega que lo arma</div><div class="seg">' + B.BODEGAS.map(function(bb){ return '<button data-bod="' + bb.id + '" class="' + (N.bodega === bb.id ? 'on' : '') + '">' + bb.nombre + ' · ' + bb.apodo + '</button>' }).join('') + '</div>';
-      h += '<div class="lbl">Modelo</div><div class="esc">' + B.VERS.map(function(v){
-        var k = B.kitsLibres(N.bodega, v.id).length;
-        return '<button class="esc-o' + (cv.ver === v.id ? ' on' : '') + '" data-ver="' + v.id + '" style="padding:10px">' + X.silVer(v.id, cv.ver === v.id ? cv.col : null) + '<b>' + v.modelo + '</b><small>' + v.conf + ' · ' + (k ? k + ' kits' : '<span style="color:var(--red-t)">sin kits</span>') + '</small></button>';
-      }).join('') + '</div>';
+      // Una fila por cilindraje; si no cabe, se desliza (pedido del usuario, 14-dic-2026)
+      var famsC = []; B.VERS.forEach(function(v){ if(famsC.indexOf(v.fam) < 0) famsC.push(v.fam) });
+      h += '<div class="lbl">Modelo</div>' + famsC.map(function(f){
+        return '<div class="esc-fila">' + B.VERS.filter(function(v){ return v.fam === f }).map(function(v){
+          var k = B.kitsLibres(N.bodega, v.id).length;
+          return '<button class="esc-o' + (cv.ver === v.id ? ' on' : '') + '" data-ver="' + v.id + '" style="padding:10px">' + X.silVer(v.id, cv.ver === v.id ? cv.col : null) + '<b>' + v.modelo + '</b><small>' + v.conf + ' · ' + (k ? k + ' kits' : '<span style="color:var(--red-t)">sin kits</span>') + '</small></button>';
+        }).join('') + '</div>';
+      }).join('');
       if(x){
         h += '<div class="lbl">Color</div><div class="colores">' + B.COLORES.map(function(cc){ return '<button class="colo' + (cv.col === cc.id ? ' on' : '') + '" data-col="' + cc.id + '" style="background:' + cc.hex + '" title="' + cc.nombre + '"></button>' }).join('') + '</div>' +
           '<div class="lbl">Caja especial</div><div class="pild"><button class="pil' + (!cv.caja ? ' on' : '') + '" data-caja="">Ninguna</button>' + B.CAJAS.map(function(cj){ var no = cj === 'Pipa 1000 L' && x.modelo !== 'MC 300' || x.fam === 'Mototaxis'; return '<button class="pil' + (cv.caja === cj ? ' on' : '') + '" data-caja="' + cj + '"' + (no ? ' disabled title="No va con este modelo"' : '') + '>' + cj + '</button>' }).join('') + '</div>' +

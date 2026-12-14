@@ -57,7 +57,8 @@ function figura(modelo, ops){
    Así un kit que no dice cabina cuenta como "Sin cabina" y no sale repetido (pedido del usuario, 14-dic-2026). */
 var FAB = {'MC 150':[['Cabina', ['Sin cabina', 'Con cabina (plus)']]], 'MC 200':[['Cabina', ['Sin cabina', 'Con cabina']]],
   'MC 300':[['Cabina', ['Sin cabina', 'Con cabina', 'Cabina cerrada']], ['Hidráulico', ['No', 'Sí']]], 'MC 350':[['Cabina', ['Sin cabina', 'Con cabina']]],
-  'Mototaxi 125':[], 'Mototaxi 200':[['Cabina', ['Sin cabina', 'Con cabina']], ['Tipo', ['Normal', 'Mini', 'Dongyan', 'Angela']]], 'Mototaxi eléctrico':[]};
+  // Mototaxis: por ahora solo el 200 sin cabina (pedido del usuario, 14-dic-2026; quizá luego el Mini)
+  'Mototaxi 200':[['Cabina', ['Sin cabina']], ['Tipo', ['Normal']]]};
 function carPorNombre(n){ return (CAT.caracteristicas || []).filter(function(c){ return sinAcentos(c.nombre) === sinAcentos(n) })[0] }
 function opPorNombre(c, n){ return c && (c.opciones || []).filter(function(o){ return sinAcentos(o.nombre) === sinAcentos(n) })[0] }
 function specDe(modelo){ var m = porId(CAT.modelos, modelo); return m ? FAB[m.nombre] : null }

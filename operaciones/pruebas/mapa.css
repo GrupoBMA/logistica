@@ -225,3 +225,6 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 #hmBod .mv-mapa{height:auto;align-self:start}#hmBod .mv-svg{height:auto}
 .lm-tit{margin:14px 0 4px;padding:7px 10px;border-radius:10px;background:#E9ECF1;font-size:13px;font-weight:700;color:var(--text)}
 .lmenu>.lm-tit:first-child{margin-top:0}
+/* Catálogo de Nuevo pedido: una fila por cilindraje, que se desliza si no cabe */
+.esc-fila{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:6px;scroll-snap-type:x proximity}
+.esc-fila .esc-o{flex:0 0 170px;scroll-snap-align:start}
