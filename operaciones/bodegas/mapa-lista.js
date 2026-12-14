@@ -1,24 +1,28 @@
 /* Mapa y lista al mismo tiempo (14-dic-2026, propuesta pedida por el usuario con un dibujo suyo).
    A la izquierda la bodega de pie: la línea sube por la izquierda (Armado → Revisión), cruza arriba y baja por la derecha
    (Detallado y pintura → Revisión final → Listo). Reparación y Montaje son desvíos de la banda; Herrería va en medio y baja a Montaje.
-   A la derecha la lista: todo lo de producción por estación, o solo la estación o el vehículo que se pique en el mapa. */
+   A la derecha la lista de una estación a la vez, con flechas para pasar a la siguiente (14-dic-2026, pedido del usuario);
+   la estación escogida se marca en el mapa. */
 (function(){
 'use strict';
 var B = BMA, X = UIx, ico = X.ico, esc = X.esc;
 
-// Estaciones en el plano (viewBox 0 0 1000 1400)
+// Estaciones en el plano (viewBox 0 0 1400 1400)
 var EST = {
-  armado:    {x:20,  y:1010, w:268, h:300, color:'#E8834A', nombre:'Armado'},
-  revision:  {x:20,  y:560,  w:268, h:420, color:'#3AA17E', nombre:'Revisión', sub:'mecánica y activación'},
-  reparacion:{x:20,  y:130,  w:268, h:390, color:'#E5484D', nombre:'Reparación'},
-  pintura:   {x:712, y:130,  w:268, h:390, color:'#E7698A', nombre:'Detallado', sub:'y pintura'},
-  montaje:   {x:420, y:600,  w:210, h:200, color:'#8A8F98', nombre:'Montaje'},
-  final:     {x:712, y:560,  w:268, h:420, color:'#3F9F5D', nombre:'Revisión final'},
-  listo:     {x:712, y:1010, w:268, h:300, color:'#6B7280', nombre:'Listo'}
+  armado:    {x:20,   y:1010, w:380, h:300, color:'#E8834A', nombre:'Armado'},
+  revision:  {x:20,   y:560,  w:380, h:420, color:'#3AA17E', nombre:'Revisión', sub:'mecánica y activación', largo:'Revisión, mecánica y activación'},
+  reparacion:{x:20,   y:130,  w:380, h:390, color:'#E5484D', nombre:'Reparación'},
+  pintura:   {x:1000, y:130,  w:380, h:390, color:'#E7698A', nombre:'Detallado y pintura'},
+  montaje:   {x:640,  y:600,  w:250, h:200, color:'#8A8F98', nombre:'Montaje'},
+  final:     {x:1000, y:560,  w:380, h:420, color:'#3F9F5D', nombre:'Revisión final'},
+  listo:     {x:1000, y:1010, w:380, h:300, color:'#6B7280', nombre:'Listo'},
+  herreria:  {color:'#6C7A91', nombre:'Herrería', ico:'anvil'}
 };
 var ORDEN = ['armado', 'revision', 'reparacion', 'pintura', 'montaje', 'final', 'listo'];
+// Orden de las flechas de la lista
+var CICLO = ['armado', 'revision', 'reparacion', 'pintura', 'herreria', 'montaje', 'final', 'listo'];
 // Herrería de derecha a izquierda: Herrería, Pintura, Forrado y Listo para montar (pedido del usuario, 12-dic-2026)
-var PASOS_T = [['herreria', 'H', 'Herrería', 600, '#6C7A91'], ['pintura', 'P', 'Pintura', 530, '#E7698A'], ['forrado', 'F', 'Forrado', 460, '#9A6EE0'], ['lista', '✓', 'Para montar', 390, '#3F9F5D']];
+var PASOS_T = [['herreria', 'H', 'Herrería', 860, '#6C7A91'], ['pintura', 'P', 'Pintura', 760, '#E7698A'], ['forrado', 'F', 'Forrado', 660, '#9A6EE0'], ['lista', '✓', 'Para montar', 560, '#3F9F5D']];
 var ICO_T = {
   herreria:'<path d="M7 10H6a4 4 0 0 1-4-4 1 1 0 0 1 1-1h4"/><path d="M7 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1 7 7 0 0 1-7 7H8a1 1 0 0 1-1-1z"/><path d="M9 12v5M15 12v5"/><path d="M5 20a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3 1 1 0 0 1-1 1H6a1 1 0 0 1-1-1"/>',
   forrado:'<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
@@ -28,7 +32,7 @@ var ICO_T = {
 function enTaller(v){ return v.especial && ['pendiente', 'herreria', 'forrado', 'pintura', 'lista'].indexOf(v.especial.fase) >= 0 }
 function pasoT(v){ return v.especial.fase === 'pendiente' ? 'herreria' : v.especial.fase }
 
-var SEL = {area:null, veh:null};   // lo escogido en el mapa
+var SEL = {area:'armado', veh:null};   // la estación de la lista (siempre hay una) y el vehículo marcado
 
 function icono(nombre, x, y, t, color){
   return ico(nombre).replace('<svg class="i"', '<svg class="mv-ic" x="' + x + '" y="' + y + '" width="' + t + '" height="' + t + '" style="color:' + color + '"');
@@ -47,10 +51,15 @@ function rejilla(vs, x, y, w, h){
   if(vs.length > cupo){ var i = cupo - 1; s += '<text class="mv-mas" x="' + (x + (i % cols) * 42 + 15) + '" y="' + (y + Math.floor(i / cols) * 60 + 30) + '">+' + (vs.length - ver.length) + '</text>' }
   return s;
 }
+// La estación escogida se marca: orilla gruesa de su color y un halo
+function caja(k, x, y, w, h, color, base){
+  var on = SEL.area === k;
+  return (on ? '<rect class="mv-halo" x="' + (x - 9) + '" y="' + (y - 9) + '" width="' + (w + 18) + '" height="' + (h + 18) + '" rx="26" stroke="' + color + '"/>' : '') +
+    '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="18" fill="' + color + '" fill-opacity="' + (on ? .24 : base) + '" stroke="' + color + '" stroke-opacity="' + (on ? 1 : .45) + '" stroke-width="' + (on ? 6 : 2) + '"/>';
+}
 function estacion(k, vs){
-  var e = EST[k], on = SEL.area === k, apagada = SEL.area && !on;
-  var s = '<g class="mv-z' + (on ? ' on' : '') + (apagada ? ' off' : '') + '" data-mvz="' + k + '">' +
-    '<rect x="' + e.x + '" y="' + e.y + '" width="' + e.w + '" height="' + e.h + '" rx="18" fill="' + e.color + '" fill-opacity="' + (on ? .2 : .1) + '" stroke="' + e.color + '" stroke-opacity="' + (on ? 1 : .45) + '" stroke-width="' + (on ? 4 : 2) + '"/>' +
+  var e = EST[k], on = SEL.area === k;
+  var s = '<g class="mv-z' + (on ? ' on' : '') + '" data-mvz="' + k + '">' + caja(k, e.x, e.y, e.w, e.h, e.color, .1) +
     icono(B.fase(k).ico, e.x + 14, e.y + 14, 30, e.color) +
     '<text class="mv-t" x="' + (e.x + 52) + '" y="' + (e.y + 38) + '">' + esc(e.nombre) + '</text>' +
     (e.sub ? '<text class="mv-st" x="' + (e.x + 52) + '" y="' + (e.y + 62) + '">' + esc(e.sub) + '</text>' : '') +
@@ -59,16 +68,15 @@ function estacion(k, vs){
   return s + rejilla(vs, e.x + 16, top, e.w - 32, e.y + e.h - top - 12) + '</g>';
 }
 function herreria(vs){
-  var on = SEL.area === 'herreria', apagada = SEL.area && !on;
-  var s = '<g class="mv-z' + (on ? ' on' : '') + (apagada ? ' off' : '') + '" data-mvz="herreria">' +
-    '<rect x="346" y="130" width="328" height="220" rx="18" fill="#6C7A91" fill-opacity="' + (on ? .16 : .06) + '" stroke="#6C7A91" stroke-opacity="' + (on ? 1 : .4) + '" stroke-width="' + (on ? 4 : 2) + '"/>' +
+  var on = SEL.area === 'herreria';
+  var s = '<g class="mv-z' + (on ? ' on' : '') + '" data-mvz="herreria">' + caja('herreria', 470, 130, 450, 220, '#6C7A91', .06) +
     // Su banda: corre debajo de los pasos, de derecha a izquierda, y baja a Montaje
-    '<path class="mv-banda del" d="M 630 305 H 380 V 470 H 525 V 600"/><path class="mv-flujo" d="M 630 305 H 380 V 470 H 525 V 600"/>' +
-    '<text class="mv-t" x="362" y="172">Herrería</text>' +
-    '<g transform="translate(646 160)"><circle r="16" fill="' + (vs.length ? '#1D1D1F' : '#C7C7CC') + '"/><text class="mv-n" y="7">' + vs.length + '</text></g>';
+    '<path class="mv-banda del" d="M 900 305 H 520 V 470 H 765 V 600"/><path class="mv-flujo" d="M 900 305 H 520 V 470 H 765 V 600"/>' +
+    '<text class="mv-t" x="490" y="172">Herrería</text>' +
+    '<g transform="translate(892 160)"><circle r="16" fill="' + (vs.length ? '#1D1D1F' : '#C7C7CC') + '"/><text class="mv-n" y="7">' + vs.length + '</text></g>';
   PASOS_T.forEach(function(p){
     var en = vs.filter(function(v){ return pasoT(v) === p[0] }), x = p[3];
-    s += '<g><title>' + p[2] + ': ' + en.length + '</title><rect x="' + (x - 30) + '" y="200" width="60" height="62" rx="10" fill="var(--surface)" stroke="' + p[4] + '" stroke-width="2"/>' +
+    s += '<g><title>' + p[2] + ': ' + en.length + '</title><rect x="' + (x - 38) + '" y="200" width="76" height="62" rx="10" fill="var(--surface)" stroke="' + p[4] + '" stroke-width="2"/>' +
       '<svg x="' + (x - 22) + '" y="212" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="' + p[4] + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + ICO_T[p[0]] + '</svg>' +
       '<text class="mv-paso" x="' + (x + 12) + '" y="231" fill="' + p[4] + '">' + p[1] + '</text>' +
       '<text class="mv-pn" x="' + x + '" y="254">' + en.length + '</text></g>';
@@ -76,52 +84,64 @@ function herreria(vs){
   return s + '</g>';
 }
 
-function dibujar(caja, vs, o){
+function dibujar(cajaL, vs, o){
   var porFase = {}; ORDEN.forEach(function(k){ porFase[k] = [] });
   vs.forEach(function(v){ if(porFase[v.fase]) porFase[v.fase].push(v) });
   ORDEN.forEach(function(k){ porFase[k].sort(o.orden) });
   var taller = o.todos.filter(enTaller);
   if(SEL.veh && !vs.some(function(v){ return v.id === SEL.veh })) SEL.veh = null;
 
-  var svg = '<svg class="mv-svg" viewBox="0 0 1000 1400" preserveAspectRatio="xMidYMid meet">' +
-    '<rect x="6" y="6" width="988" height="1388" rx="26" fill="var(--surface)" stroke="#C7C7CC" stroke-width="6"/>' +
+  // Al buscar, si la estación de la lista no tiene lo buscado, se va a la del primero que salió
+  if(o.q && vs.length && !(SEL.area === 'herreria' ? taller.length : porFase[SEL.area].length)) SEL.area = vs[0].fase;
+
+  var svg = '<svg class="mv-svg" viewBox="0 0 1400 1400" preserveAspectRatio="xMidYMid meet">' +
+    '<rect x="6" y="6" width="1388" height="1388" rx="26" fill="var(--surface)" stroke="#C7C7CC" stroke-width="6"/>' +
     // La banda: entra abajo a la izquierda, sube, cruza y baja hasta la salida
-    '<path class="mv-banda" d="M 322 1394 V 80 H 692 V 1360"/><path class="mv-flujo" d="M 322 1394 V 80 H 692 V 1360"/>' +
-    '<path d="M 692 1330 l -16 -6 l 16 40 l 16 -40 z" fill="#1D4049"/>' +
+    '<path class="mv-banda" d="M 432 1394 V 80 H 968 V 1360"/><path class="mv-flujo" d="M 432 1394 V 80 H 968 V 1360"/>' +
+    '<path d="M 968 1330 l -16 -6 l 16 40 l 16 -40 z" fill="#1D4049"/>' +
     // Desvíos: Reparación (después de Revisión) y Montaje (entre Detallado y Revisión final)
-    '<path class="mv-banda del" d="M 322 500 H 302 V 150 H 322"/><path class="mv-flujo" d="M 322 500 H 302 V 150 H 322"/>' +
-    '<path class="mv-banda del" d="M 692 560 H 655 V 790 H 692"/><path class="mv-flujo" d="M 692 560 H 655 V 790 H 692"/>' +
+    '<path class="mv-banda del" d="M 432 500 H 412 V 150 H 432"/><path class="mv-flujo" d="M 432 500 H 412 V 150 H 432"/>' +
+    '<path class="mv-banda del" d="M 968 560 H 930 V 790 H 968"/><path class="mv-flujo" d="M 968 560 H 930 V 790 H 968"/>' +
     herreria(taller) + ORDEN.map(function(k){ return estacion(k, porFase[k]) }).join('') + '</svg>';
 
-  // La lista: lo escogido o todo por estación
-  var lista, titulo;
-  if(SEL.area === 'herreria'){ lista = [['herreria', taller]]; titulo = 'Herrería' }
-  else if(SEL.area){ lista = [[SEL.area, porFase[SEL.area]]]; titulo = EST[SEL.area].nombre }
-  else { lista = ORDEN.map(function(k){ return [k, porFase[k]] }).filter(function(g){ return g[1].length }); titulo = 'En producción' }
-  var total = lista.reduce(function(n, g){ return n + g[1].length }, 0);
-  var filas = lista.map(function(g){
-    return (SEL.area ? '' : '<button class="mv-gr" data-mvz="' + g[0] + '">' + icono(B.fase(g[0]).ico, 0, 0, 18, EST[g[0]].color).replace('class="mv-ic" x="0" y="0"', 'class="mv-ic"') + esc(EST[g[0]].nombre) + ' <span>' + g[1].length + '</span></button>') +
-      g[1].map(function(v){ return fila(v, o, g[0] === 'herreria') }).join('');
-  }).join('');
-  var cab = '<div class="mv-cab"><b>' + esc(titulo) + '</b><span class="n">' + total + '</span>' + (SEL.area ? '<button class="link" data-mvz="">Ver todas las estaciones</button>' : '') + '</div>';
+  // La lista: una estación a la vez, con su título al centro y flechas a los lados
+  var k = SEL.area, en = k === 'herreria' ? taller : porFase[k], E = EST[k], n = CICLO.indexOf(k);
+  var filas = en.map(function(v){ return fila(v, o, k === 'herreria') }).join('');
+  var cab = '<div class="mv-cab"><button class="mv-fl" data-mvp="-1"' + (n ? '' : ' disabled') + ' title="' + (n ? esc(EST[CICLO[n - 1]].nombre) : '') + '">' + ico('chevL') + '</button>' +
+    '<div class="mv-tit">' + icono(E.ico || B.fase(k).ico, 0, 0, 22, E.color).replace(' x="0" y="0"', '') + '<b>' + esc(E.largo || E.nombre) + '</b><span class="n">' + en.length + '</span></div>' +
+    '<button class="mv-fl" data-mvp="1"' + (n < CICLO.length - 1 ? '' : ' disabled') + ' title="' + (n < CICLO.length - 1 ? esc(EST[CICLO[n + 1]].nombre) : '') + '">' + ico('chevR') + '</button></div>';
 
-  var scroll = caja.querySelector('.mv-filas'), arriba = scroll && !o.reiniciar ? scroll.scrollTop : 0;
-  caja.innerHTML = '<div class="mv"><div class="mv-mapa">' + svg + '</div><div class="mv-lado">' + cab + '<div class="mv-filas">' +
+  var scroll = cajaL.querySelector('.mv-filas'), arriba = scroll && !o.reiniciar ? scroll.scrollTop : 0;
+  cajaL.innerHTML = '<div class="mv"><div class="mv-mapa">' + svg + '</div><div class="mv-lado">' + cab + '<div class="mv-filas">' +
     (filas || '<div class="vacio-g"><b>' + (o.q ? 'No hay esa remisión' : 'Sin vehículos aquí') + '</b></div>') + '</div></div></div>';
-  medir(caja);
-  var nuevo = caja.querySelector('.mv-filas'); nuevo.scrollTop = arriba;
+  medir(cajaL);
+  var nuevo = cajaL.querySelector('.mv-filas'); nuevo.scrollTop = arriba;
   if(SEL.veh){ var r = nuevo.querySelector('[data-veh="' + SEL.veh + '"]'); if(r) r.scrollIntoView({block:'nearest'}) }
 
-  caja.querySelector('.mv').addEventListener('click', function(e){
+  REPINTAR = o.repintar;
+  cajaL.querySelector('.mv').addEventListener('click', function(e){
     var v = e.target.closest('[data-mv]');
     if(v){ e.stopPropagation(); var id = v.dataset.mv; SEL.veh = SEL.veh === id ? null : id; if(SEL.veh) SEL.area = B.V(id).fase; o.repintar(); return }
+    var fl = e.target.closest('[data-mvp]');
+    if(fl){ e.stopPropagation(); mover(+fl.dataset.mvp); return }
     var z = e.target.closest('[data-mvz]');
-    if(z){ e.stopPropagation(); var k = z.dataset.mvz || null; SEL.area = SEL.area === k ? null : k; SEL.veh = null; o.repintar(true) }
+    if(z){ e.stopPropagation(); if(SEL.area !== z.dataset.mvz){ SEL.area = z.dataset.mvz; SEL.veh = null; o.repintar(true) } }
   });
   // Al pasar por un renglón se marca su vehículo en el mapa
-  nuevo.addEventListener('mouseover', function(e){ var r = e.target.closest('[data-veh]'); marcar(caja, r && r.dataset.veh) });
-  nuevo.addEventListener('mouseleave', function(){ marcar(caja, null) });
+  nuevo.addEventListener('mouseover', function(e){ var r = e.target.closest('[data-veh]'); marcar(cajaL, r && r.dataset.veh) });
+  nuevo.addEventListener('mouseleave', function(){ marcar(cajaL, null) });
 }
+var REPINTAR = null;
+function mover(d){
+  var n = CICLO.indexOf(SEL.area) + d; if(n < 0 || n >= CICLO.length) return;
+  SEL.area = CICLO[n]; SEL.veh = null; if(REPINTAR) REPINTAR(true);
+}
+// ← → del teclado también cambian de estación (si no se está escribiendo)
+document.addEventListener('keydown', function(e){
+  if(!document.getElementById('mpBod') || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+  if(e.key === 'ArrowLeft') mover(-1);
+  if(e.key === 'ArrowRight') mover(1);
+});
 function marcar(caja, id){
   [].forEach.call(caja.querySelectorAll('.mv-v.hi'), function(g){ g.classList.remove('hi') });
   if(id){ var g = caja.querySelector('.mv-v[data-mv="' + id + '"]'); if(g) g.classList.add('hi') }
@@ -131,8 +151,8 @@ function fila(v, o, conCaja){
   return '<div class="mv-f' + (SEL.veh === v.id ? ' sel' : '') + '" data-veh="' + v.id + '">' + o.rem(v) + X.sil(v) +
     '<div class="mv-q"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span>' + esc(x.conf) + '</span></b>' +
     '<small>' + esc([B.color(v.color).nombre, B.destinoDe(v)].filter(Boolean).join(' · ')) + '</small>' +
-    (conCaja || v.especial ? '<div class="mv-caja"><small>' + esc(v.especial.caja) + '</small>' + X.progresoCaja(v) + '</div>' : '') + '</div>' +
-    '<div class="mv-d">' + X.tiempo(v) + '</div><div class="mv-a">' + X.botonAccion(v, true) + '</div></div>';
+    (conCaja || v.especial ? '<div class="mv-caja"><small>' + esc(v.especial.caja) + '</small>' + X.progresoCaja(v) + '</div>' : '') +
+    '<div class="mv-a">' + X.botonAccion(v, true) + '</div></div></div>';
 }
 // En computadora mide lo que queda de la ventana; el mapa toma el ancho que le toca por su forma
 function medir(caja){
@@ -140,7 +160,7 @@ function medir(caja){
   if(window.innerWidth < 900){ m.style.height = ''; m.firstChild.style.width = ''; return }
   var alto = Math.max(520, window.innerHeight - m.getBoundingClientRect().top - 16);
   m.style.height = alto + 'px';
-  m.firstChild.style.width = Math.min(alto * 1000 / 1400, m.clientWidth * .5) + 'px';
+  m.firstChild.style.width = Math.min(alto, m.clientWidth * .64) + 'px';
 }
 window.MapaLista = {dibujar:dibujar, medir:medir, sel:SEL};
 })();
