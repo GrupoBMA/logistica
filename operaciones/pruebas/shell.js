@@ -363,7 +363,7 @@ function accionPrincipal(v){
   if(s.accion === 'programar' && s.ok) return {accion:'pasarArmado', texto:'Pasar a armado', ok:true};
   // Al llegar a una estación no hay "Empezar trabajo": solo el botón de que ya terminó y pasa a la siguiente (mismo pedido)
   if(s.accion === 'empezar' || s.accion === 'terminar') return {accion:'terminar', texto:v.fase === 'armado' ? '✓ Terminó armado' : '✓ Terminó detallado y pintura', ok:true};
-  if(s.accion === 'revisar') return {accion:'revisar', texto:'✓ Pasó la revisión', ok:true};
+  if(s.accion === 'revisar' || s.accion === 'revisarFinal') return {accion:s.accion, texto:'✓ Pasó la revisión' + (s.accion === 'revisarFinal' ? ' final' : ''), ok:true};
   if(s.accion === 'montar' && s.ok) return {accion:'montar', texto:'✓ Terminó montaje', ok:true};
   return s;
 }
@@ -380,7 +380,8 @@ function ejecutar(v, accion){
     case 'terminar': if(v.fase === 'armado') pedirSerie(v); else pasar(v, '¿Terminó detallado y pintura?', v.especial ? 'montaje' : 'final', function(){ return hacer('terminar', v) }); break;
     // Revisión, mecánica y activación: por ahora solo "Pasó la revisión" (lo harán las tablets); la final sigue con su lista
     case 'revisar': if(v.fase === 'revision') pasar(v, '¿Pasó la revisión, mecánica y activación?', 'pintura', function(){ return hacer('revisar', v, B.CHECK_REV.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó'); else modalRevision(v); break;
-    case 'revisarFinal': modalRevision(v); break;
+    // La Revisión final también, solo con su ventana (pedido del usuario, 14-dic-2026)
+    case 'revisarFinal': pasar(v, '¿Pasó la revisión final?', 'listo', function(){ return hacer('revisar', v, B.CHECK_FINAL.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó'); break;
     case 'reparado': case 'resolver': modalResolver(v); break;
     case 'montar': pasar(v, '¿Terminó el montaje?', 'final', function(){ return hacer('montar', v) }); break;
     case 'embarcar': ir('rutas'); setTimeout(function(){ var r = B.rutaDe(B.ordenDe(v).destino); if(r) Vistas.abrirRuta(r.id, [v.id]); else toastError('Su destino no está en ninguna ruta. Agrégalo a una ruta primero.') }, 0); break;
