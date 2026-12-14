@@ -86,7 +86,18 @@ B.hacer = function(nombre){
   // Al montar, el aditamento queda montado antes de volver a pintar (así se ve viajar a Montaje antes que el vehículo)
   var t = nombre === 'montar' && args[0] ? (Datos.crudo.taller || []).filter(function(x){ return x.unidad_id === args[0].unidad })[0] : null, antes = t && t.etapa;
   if(t) t.etapa = 'montado';
-  try{ var r = hacerOriginal.apply(null, arguments) }catch(e){ if(t) t.etapa = antes; throw e }
+  // Si un especial regresa de Revisión final a Montaje, su aditamento vuelve a "Para montar" (pedido del usuario, 14-dic-2026)
+  var v0 = nombre === 'regresar' ? args[0] : null, tr = null, guarda = null;
+  if(v0 && v0.especial && v0.fase === 'final'){
+    tr = (Datos.crudo.taller || []).filter(function(x){ return x.unidad_id === v0.unidad && x.etapa === 'montado' })[0];
+    if(tr){ guarda = {etapa:tr.etapa, desde:tr.etapa_desde, n:(tr.hist || []).length, fase:v0.especial.fase, edesde:v0.especial.desde}; moverTaller(tr, 'listo', true) }
+  }
+  try{ var r = hacerOriginal.apply(null, arguments) }catch(e){
+    if(t) t.etapa = antes;
+    if(tr){ tr.etapa = guarda.etapa; tr.etapa_desde = guarda.desde; tr.hist.length = guarda.n; v0.especial.fase = guarda.fase; v0.especial.desde = guarda.edesde }
+    throw e;
+  }
+  if(t){ var u = window.UIx && UIx.U ? UIx.U() : null; (t.hist = t.hist || []).push({etapa:'montado', de:antes, ts:Date.now(), quien:P.repitiendo ? P.quienRep || '' : u ? u.nombre : ''}) }
   grabar(nombre, guardados);
   return r;
 };
