@@ -234,3 +234,32 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .vc-cars{display:flex;flex-direction:column;gap:1px;font-size:12.5px;color:var(--muted);line-height:1.35}
 .vc-kits{margin-top:auto;align-self:stretch;text-align:center;padding:6px 8px;border-radius:10px;font-size:13px;font-weight:700;background:#EEF0F3;color:var(--muted)}
 .vc-kits.hay{background:#DCF5E3;color:#15803D}
+/* Nuevo pedido: cada dato es un campo que abre su ventana (como la app original) */
+.np-c{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;border-radius:12px;background:var(--surface);box-shadow:var(--shadow);text-align:left;cursor:pointer}
+.np-c small{font-size:12px;color:var(--muted);white-space:nowrap}
+.np-c .np-v{flex:1;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--muted)}
+.np-c.lleno .np-v{color:var(--text)}
+.np-c .i{width:16px;height:16px;color:var(--muted)}
+.np-g{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+.np-g.tres{grid-template-columns:repeat(3,1fr)}
+.np-sw{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.np-mod{display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);text-align:left;cursor:pointer}
+.np-mod .sil-c{width:110px;flex:none}
+.np-mt{flex:1;display:flex;flex-direction:column;gap:4px}
+.np-mt b{font-size:16px}
+.np-mod .vc-kits{margin:0;align-self:center;min-width:90px}
+.np-cambiar{font-size:13px;font-weight:600;color:var(--blue,#2563eb)}
+.np-velo{position:fixed;inset:0;background:rgba(20,22,30,.25);z-index:80}
+.np-ven{position:fixed;z-index:81;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:80vh;display:flex;flex-direction:column;background:var(--bg);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.np-ven.ancha{width:min(860px,94vw)}
+.np-vh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.np-vh b{font-size:16px}
+.np-vb{overflow:auto;padding:4px 16px 16px}
+.np-ops{display:flex;flex-direction:column;background:var(--surface);border-radius:14px;overflow:hidden}
+.np-op{display:flex;align-items:center;gap:10px;padding:12px 14px;text-align:left;border-bottom:1px solid var(--line-2);font-size:14px;cursor:pointer}
+.np-op:last-child{border-bottom:0}
+.np-op span{flex:1;display:flex;flex-direction:column}
+.np-op small{font-size:12px;color:var(--muted)}
+.np-op.on{background:#EEF2F8;font-weight:600}
+.np-op:disabled{opacity:.45;cursor:default}
+.np-op .i{width:16px;height:16px;color:var(--blue,#2563eb)}

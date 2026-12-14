@@ -456,6 +456,59 @@ function nuevaOrden(tipo){
     var usados = N.lineas.filter(function(x){ return x !== sinEsta && x.ver === l.ver }).reduce(function(s, x){ return s + x.n }, 0);
     return B.kitsLibres(N.bodega, l.ver).length - usados;
   }
+  function carsDe(v){ return v.conf && v.conf !== 'Normal' ? v.conf.split(' · ') : [] }
+  function campoNP(id, lab, val, gris){ return '<button class="np-c' + (val && !gris ? ' lleno' : '') + '" data-np="' + id + '"><small>' + lab + '</small><span class="np-v">' + (val || 'Escoge') + '</span>' + ico('chevD') + '</button>' }
+  // Lo que no va con el modelo escogido (las mismas reglas de la app original)
+  function noVa(nombre, v){
+    var cab = /con cabina|cabina cerrada/i.test(v.conf), cerr = /cerrada/i.test(v.conf), hid = /hidr/i.test(v.conf);
+    if(/cachucha/i.test(nombre) && cab) return 'No va con cabina';
+    if(/en chasis/i.test(nombre) && (hid || cerr)) return 'No va con ' + (hid ? 'hidráulico' : 'cabina cerrada');
+    if(/pipa/i.test(nombre)) return v.modelo !== 'MC 300' ? 'Solo MC 300' : cerr ? 'No va con cabina cerrada' : '';
+    if(/food truck/i.test(nombre) && v.modelo !== 'MC 200' && v.modelo !== 'MC 300') return 'Solo MC 200 y MC 300';
+    return '';
+  }
+  function limpiar(cv){ var v = B.ver(cv.ver); ['trasera', 'caja', 'toldo'].forEach(function(k){ if(cv[k] && noVa(cv[k], v)) cv[k] = null }) }
+  var VA = null;
+  function cerrarV(){ if(VA){ VA.v.remove(); VA.w.remove(); VA = null } }
+  function ventana(tit, cuerpo, ancha, alPicar){
+    cerrarV();
+    var v = document.createElement('div'); v.className = 'np-velo';
+    var w = document.createElement('div'); w.className = 'np-ven' + (ancha ? ' ancha' : '');
+    w.innerHTML = '<div class="np-vh"><b>' + tit + '</b><button class="icb" data-vx>' + ico('x') + '</button></div><div class="np-vb">' + cuerpo + '</div>';
+    document.body.appendChild(v); document.body.appendChild(w); VA = {v:v, w:w};
+    v.onclick = cerrarV;
+    w.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; if(b.dataset.vx != null){ cerrarV(); return } if(b.disabled) return; alPicar(b.dataset); };
+  }
+  function esc2(e){ if(VA && e.key === 'Escape'){ e.stopImmediatePropagation(); cerrarV() } }
+  document.addEventListener('keydown', esc2, true);
+  function lista(ops, actual){
+    return '<div class="np-ops">' + ops.map(function(o){
+      return '<button class="np-op' + (o[0] === actual ? ' on' : '') + '" data-val="' + esc(o[0]) + '"' + (o[2] ? ' disabled' : '') + '>' + (o[3] || '') + '<span>' + esc(o[1]) + (o[2] ? '<small>' + esc(o[2]) + '</small>' : '') + '</span>' + (o[0] === actual ? ico('check') : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function abrirCampo(id){
+    var cv = N.cur, v = cv.ver && B.ver(cv.ver), opsA = Datos.opcionesAdit();
+    if(id === 'modelo'){
+      var famsC = []; B.VERS.forEach(function(z){ if(famsC.indexOf(z.fam) < 0) famsC.push(z.fam) });
+      ventana('Modelo', famsC.map(function(f){
+        return '<div class="esc-fila">' + B.VERS.filter(function(z){ return z.fam === f }).map(function(z){
+          var k = B.kitsLibres(N.bodega, z.id).length;
+          return '<button class="esc-o vcard' + (cv.ver === z.id ? ' on' : '') + '" data-ver="' + z.id + '">' + X.silVer(z.id, cv.ver === z.id ? cv.col : null) + '<b>' + z.modelo + '</b>' +
+            '<span class="vc-cars">' + carsDe(z).map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span>' +
+            '<span class="vc-kits' + (k ? ' hay' : '') + '">' + (k ? k + (k === 1 ? ' kit' : ' kits') : 'Sin kits') + '</span></button>';
+        }).join('') + '</div>';
+      }).join(''), true, function(d){ if(!d.ver) return; cv.ver = d.ver; limpiar(cv); cerrarV(); dib(); if(!cv.col) abrirCampo('color') });
+    }
+    if(id === 'color') ventana('Color', lista(B.COLORES.map(function(c){ return [c.id, c.nombre, '', '<i class="np-sw" style="background:' + (c.hex || '#ccc') + '"></i>'] }), cv.col), false,
+      function(d){ cv.col = d.val; cerrarV(); dib() });
+    if(id === 'trasera') ventana('Parte trasera', lista([['', 'Pick up', ''], ['En chasis', 'En chasis', noVa('En chasis', v)]], cv.trasera || ''), false,
+      function(d){ cv.trasera = d.val || null; cerrarV(); dib() });
+    if(id === 'caja' || id === 'toldo'){
+      var car = id === 'caja' ? 'Caja' : 'Toldo';
+      ventana(car, lista([['', id === 'caja' ? 'Ninguna' : 'Ninguno', '']].concat(opsA.filter(function(o){ return o.car === car }).map(function(o){ return [o.nombre, o.nombre, noVa(o.nombre, v)] })), cv[id] || ''), false,
+        function(d){ cv[id] = d.val || null; cerrarV(); dib() });
+    }
+  }
   function dib(){
     $('.pasos', m).innerHTML = pasos();
     var b = $('.modal-b', m), h = '';
@@ -467,24 +520,20 @@ function nuevaOrden(tipo){
     if(N.paso === 2){
       var cv = N.cur, x = cv.ver && B.ver(cv.ver);
       if(!u.bodega) h += '<div class="lbl">Bodega que lo arma</div><div class="seg">' + B.BODEGAS.map(function(bb){ return '<button data-bod="' + bb.id + '" class="' + (N.bodega === bb.id ? 'on' : '') + '">' + bb.nombre + ' · ' + bb.apodo + '</button>' }).join('') + '</div>';
-      // Una fila por cilindraje; si no cabe, se desliza (pedido del usuario, 14-dic-2026)
-      var famsC = []; B.VERS.forEach(function(v){ if(famsC.indexOf(v.fam) < 0) famsC.push(v.fam) });
-      h += '<div class="lbl">Modelo</div>' + famsC.map(function(f){
-        return '<div class="esc-fila">' + B.VERS.filter(function(v){ return v.fam === f }).map(function(v){
-          var k = B.kitsLibres(N.bodega, v.id).length;
-          // Una característica por renglón y los kits siempre abajo: verde si hay, gris si no (pedido del usuario, 14-dic-2026)
-          var carsV = v.conf && v.conf !== 'Normal' ? v.conf.split(' · ') : [];
-          return '<button class="esc-o vcard' + (cv.ver === v.id ? ' on' : '') + '" data-ver="' + v.id + '">' + X.silVer(v.id, cv.ver === v.id ? cv.col : null) + '<b>' + v.modelo + '</b>' +
-            '<span class="vc-cars">' + carsV.map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span>' +
-            '<span class="vc-kits' + (k ? ' hay' : '') + '">' + (k ? k + (k === 1 ? ' kit' : ' kits') : 'Sin kits') + '</span></button>';
-        }).join('') + '</div>';
-      }).join('');
+      // Cada dato es un campo que abre su ventana, como en la app original (pedido del usuario, 14-dic-2026)
+      var k0 = x ? B.kitsLibres(N.bodega, x.id).length : 0;
+      h += '<div class="lbl">Modelo</div>' + (x ? '<button class="np-mod" data-np="modelo">' + X.silVer(x.id, cv.col) + '<span class="np-mt"><b>' + x.modelo + '</b>' +
+        '<span class="vc-cars">' + carsDe(x).map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span></span>' +
+        '<span class="vc-kits' + (k0 ? ' hay' : '') + '">' + (k0 ? k0 + (k0 === 1 ? ' kit' : ' kits') : 'Sin kits') + '</span><span class="np-cambiar">Cambiar</span></button>'
+        : '<button class="np-c" data-np="modelo"><span class="np-v">Escoge el modelo</span>' + ico('chevR') + '</button>');
       if(x){
-        h += '<div class="lbl">Color</div><div class="colores">' + B.COLORES.map(function(cc){ return '<button class="colo' + (cv.col === cc.id ? ' on' : '') + '" data-col="' + cc.id + '" style="background:' + cc.hex + '" title="' + cc.nombre + '"></button>' }).join('') + '</div>' +
-          '<div class="lbl">Caja especial</div><div class="pild"><button class="pil' + (!cv.caja ? ' on' : '') + '" data-caja="">Ninguna</button>' + B.CAJAS.map(function(cj){ var no = cj === 'Pipa 1000 L' && x.modelo !== 'MC 300' || x.fam === 'Mototaxis'; return '<button class="pil' + (cv.caja === cj ? ' on' : '') + '" data-caja="' + cj + '"' + (no ? ' disabled title="No va con este modelo"' : '') + '>' + cj + '</button>' }).join('') + '</div>' +
-          '<div class="lbl">Accesorios</div><div class="pild">' + B.ACCESORIOS.map(function(a){ return '<button class="pil' + (cv.acc.indexOf(a) >= 0 ? ' on' : '') + '" data-acc2="' + a + '">' + a + '</button>' }).join('') + '</div>' +
-          '<div class="lbl">Cantidad</div><div style="display:flex;align-items:center;gap:14px"><span class="stepper"><button data-n="-1">−</button><input id="noN" value="' + cv.n + '" inputmode="numeric"><button data-n="1">+</button></span>' +
-          '<button class="btn pri" id="noAdd"' + (cv.col ? '' : ' disabled') + '>' + ico('plus') + 'Agregar a la orden</button></div>';
+        var colr = cv.col && B.color(cv.col);
+        h += '<div class="np-g">' + campoNP('color', 'Color', colr ? '<i class="np-sw" style="background:' + (colr.hex || '#ccc') + '"></i>' + esc(colr.nombre) : '') + '</div>' +
+          '<div class="lbl">¿Es especial?</div><div class="seg">' + [['no', 'No'], ['si', 'Sí']].map(function(o){ return '<button data-esp="' + o[0] + '" class="' + ((cv.esp ? 'si' : 'no') === o[0] ? 'on' : '') + '">' + o[1] + '</button>' }).join('') + '</div>';
+        if(cv.esp) h += '<div class="np-g tres">' + campoNP('trasera', 'Parte trasera', cv.trasera || 'Pick up', true) + campoNP('caja', 'Caja', cv.caja || 'Ninguna', true) + campoNP('toldo', 'Toldo', cv.toldo || 'Ninguno', true) + '</div>' +
+          '<div class="grupo" style="margin-top:10px"><div class="campo"><label>Nota</label><input id="npNota" value="' + esc(cv.nota || '') + '"></div></div>';
+        h += '<div class="lbl">Cantidad</div><div style="display:flex;align-items:center;gap:14px"><span class="stepper"><button data-n="-1">−</button><input id="noN" value="' + cv.n + '" inputmode="numeric"><button data-n="1">+</button></span>' +
+          '<button class="btn pri" id="noAdd">' + ico('plus') + 'Agregar a la orden</button></div>';
         var d = disp(cv);
         if(cv.col) h += d >= cv.n ? '<div class="aviso-b verde">' + ico('check') + '<span>Hay ' + d + ' kits de ' + x.modelo + ' ' + x.conf.toLowerCase() + ' en ' + B.bodega(N.bodega).nombre + '.</span></div>' :
           '<div class="aviso-b naranja">' + ico('alert') + '<span>' + (d > 0 ? 'Solo hay ' + d + ' kits' : 'No hay kits') + ' de este modelo en ' + B.bodega(N.bodega).nombre + '. ' + (d > 0 ? 'Los demás' : 'El pedido') + ' quedará esperando piezas.</span></div>';
@@ -530,16 +579,19 @@ function nuevaOrden(tipo){
     var d = t.dataset, cv = N.cur;
     if(d.t){ N.tipo = d.t; dib() }
     if(d.bod){ N.bodega = d.bod; dib() }
-    if(d.ver){ cv.ver = d.ver; if(cv.caja === 'Pipa 1000 L' && B.ver(d.ver).modelo !== 'MC 300') cv.caja = null; dib() }
-    if(d.col){ cv.col = d.col; dib() }
-    if(d.caja !== undefined){ cv.caja = d.caja || null; dib() }
-    if(d.acc2){ var i = cv.acc.indexOf(d.acc2); i >= 0 ? cv.acc.splice(i, 1) : cv.acc.push(d.acc2); dib() }
+    var notaI = $('#npNota', m); if(notaI) cv.nota = notaI.value.trim();
+    if(d.np){ abrirCampo(d.np); return }
+    if(d.esp){ cv.esp = d.esp === 'si'; dib() }
     if(d.n){ cv.n = Math.max(1, cv.n + +d.n); dib() }
     if(d.quitar){ N.lineas.splice(+d.quitar, 1); dib() }
     if(d.req !== undefined){ N.requerida = d.req ? +d.req : null; dib() }
-    if(t.id === 'noAdd'){ var n = Math.max(1, parseInt($('#noN', m).value, 10) || 1);
-      var igual = N.lineas.filter(function(l){ return l.ver === cv.ver && l.col === cv.col && l.caja === cv.caja && l.acc.join() === cv.acc.join() })[0];
-      if(igual) igual.n += n; else N.lineas.push({ver:cv.ver, col:cv.col, n:n, caja:cv.caja || null, acc:cv.acc.slice()});
+    if(t.id === 'noAdd'){
+      if(!cv.col){ X.toastError('Escoge el color.'); return }
+      if(cv.esp && !cv.caja && !cv.toldo && !cv.nota && cv.trasera !== 'En chasis'){ X.toastError('Es especial: escoge caja, toldo, en chasis o escribe una nota.'); return }
+      var n = Math.max(1, parseInt($('#noN', m).value, 10) || 1);
+      var acc = cv.esp ? [cv.trasera, cv.toldo, cv.nota].filter(Boolean) : [], caja = cv.esp ? cv.caja || null : null;
+      var igual = N.lineas.filter(function(l){ return l.ver === cv.ver && l.col === cv.col && l.caja === caja && l.acc.join() === acc.join() })[0];
+      if(igual) igual.n += n; else N.lineas.push({ver:cv.ver, col:cv.col, n:n, caja:caja, acc:acc});
       N.cur = {n:1, acc:[]}; dib() }
     if(t.id === 'noAtras'){ if(N.paso === 1) X.cerrarModal(); else if(tipo && N.paso === 2) nuevoPedido({que:'vehiculo', para:tipo}); else { N.paso--; dib() } }
     if(t.id === 'noSig'){
