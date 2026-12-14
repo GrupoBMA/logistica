@@ -1119,7 +1119,7 @@ Vistas.inventario = {titulo:'Inventario', dibujar:function(c){
     lista2.forEach(function(t){ var k = t.nombre + (at === 'taller' ? '|' + t.etapa : ''); if(!grupos[k]){ grupos[k] = []; orden.push(k) } grupos[k].push(t) });
     h += '<div class="lst">' + menuLado([['disponible', 'Disponibles', 'box'], ['taller', 'En el taller', 'anvil']], at, {disponible:aDisp.length, taller:aTaller.length}, 'at') + '<div class="lst-d">' +
       (orden.length ? '<div class="kits ch">' + orden.map(function(k){
-        var g = grupos[k], t = g[0], paso = PASOS_H.filter(function(p){ return p[0] === t.etapa })[0];
+        var g = grupos[k], t = g[0], paso = t.etapa === 'porhacer' ? [0, 'Por hacer'] : PASOS_H.filter(function(p){ return p[0] === t.etapa })[0];
         return '<div class="kit">' + icoAdit(t.nombre) + '<div class="kit-t"><b>' + esc(t.nombre) + '</b>' + (at === 'taller' && paso ? '<small style="color:var(--muted)">En ' + paso[1] + '</small>' : '') + '</div><span class="kit-n">' + g.length + '</span></div>';
       }).join('') + '</div>' : '<div class="grupo">' + vacio(at === 'taller' ? 'Nada en el taller' : 'Sin aditamentos disponibles', '') + '</div>') + '</div></div>';
   }
@@ -1376,7 +1376,7 @@ function filaH(t){
   var x = t.veh ? B.ver(t.veh.version) : null, e = ETQ_H[t.para];
   var btn = t.etapa === 'montado' ? '<span class="chip verde">' + ico('check') + (t.para === 'sola' ? 'Entregado' : 'Montado') + '</span>'
     : t.etapa === 'listo' ? (t.para === 'sola' ? '<button class="btn pri chico" data-hacc="' + t.id + '">Entregar</button>' : '<span class="chip gris">Lista para montar</span>')
-    : '<button class="btn pri chico" data-hacc="' + t.id + '">✓ Terminar ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase() + '</button>';
+    : '<button class="btn pri chico" data-hacc="' + t.id + '">' + (t.etapa === 'porhacer' ? 'Pasar a herrería' : '✓ Terminar ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase()) + '</button>';
   return '<div class="hr-f"' + (t.veh ? ' data-veh="' + t.veh.id + '"' : '') + '>' + remH(t) +
     '<div class="veh">' + dibH(t) + '<div style="min-width:0"><b>' + esc(t.nombre) + '</b><small>' +
       (x ? X.pc(t.veh.color) + esc(x.modelo + ' · ' + B.color(t.veh.color).nombre) : '') + (t.nota ? (x ? ' · ' : '') + esc(t.nota) : '') + '</small></div></div>' +
@@ -1392,7 +1392,7 @@ Vistas.conjuntosMapa = function(q){
 Vistas.filaAditMapa = function(t){
   var e = ETQ_H[t.para], x = t.veh ? B.ver(t.veh.version) : null;
   var btn = t.etapa === 'listo' ? (t.para === 'sola' ? '<button class="btn pri chico" data-hacc="' + t.id + '">Entregar</button>' : '<span class="chip gris">Lista para montar</span>')
-    : '<button class="btn pri chico" data-hacc="' + t.id + '">✓ Terminar ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase() + '</button>';
+    : '<button class="btn pri chico" data-hacc="' + t.id + '">' + (t.etapa === 'porhacer' ? 'Pasar a herrería' : '✓ Terminar ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase()) + '</button>';
   return '<div class="mv-f mv-h"' + (t.veh ? ' data-veh="' + t.veh.id + '"' : '') + '>' + remH(t) + dibH(t) +
     '<div class="mv-q"><b>' + esc(t.nombre) + '</b><small><span class="chip ' + e[0] + '">' + e[1] + '</span> ' +
       (x ? X.pc(t.veh.color) + esc(x.modelo + ' · ' + B.color(t.veh.color).nombre) : '') + '</small>' +

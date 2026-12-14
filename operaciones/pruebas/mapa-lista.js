@@ -28,12 +28,13 @@ var EST = {
 var ORDEN = ['orden', 'armado', 'revision', 'reparacion', 'pintura', 'montaje', 'final', 'listo'];
 // Las flechas de la lista se mueven solo dentro de su flujo: la línea o Herrería (pedido del usuario)
 var CICLO = ['orden', 'armado', 'revision', 'reparacion', 'pintura', 'montaje', 'final', 'listo'];
-var CICLO_H = ['h-herreria', 'h-pintura', 'h-forrado', 'h-listo'];
+var CICLO_H = ['h-porhacer', 'h-herreria', 'h-pintura', 'h-forrado', 'h-listo'];
 function ciclo(){ return SEL.area.indexOf('h-') === 0 ? CICLO_H : CICLO }
 // Herrería de izquierda a derecha: Herrería, Pintura, Forrado y Listo para montar
-var PASOS_T = [['herreria', 'H', 'Herrería', '#6C7A91'], ['pintura', 'P', 'Pintura', '#E7698A'], ['forrado', 'F', 'Forrado', '#9A6EE0'], ['listo', '✓', 'Para montar', '#3F9F5D']];
+var PASOS_T = [['porhacer', '', 'Por hacer', '#5B8DEF'], ['herreria', 'H', 'Herrería', '#6C7A91'], ['pintura', 'P', 'Pintura', '#E7698A'], ['forrado', 'F', 'Forrado', '#9A6EE0'], ['listo', '✓', 'Para montar', '#3F9F5D']];
 PASOS_T.forEach(function(p){ EST['h-' + p[0]] = {color:p[3], nombre:p[2], largo:p[0] === 'herreria' ? 'Herrería' : 'Herrería · ' + p[2], icoT:p[0]} });
 var ICO_T = {
+  porhacer:'<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
   herreria:'<path d="M7 10H6a4 4 0 0 1-4-4 1 1 0 0 1 1-1h4"/><path d="M7 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1 7 7 0 0 1-7 7H8a1 1 0 0 1-1-1z"/><path d="M9 12v5M15 12v5"/><path d="M5 20a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3 1 1 0 0 1-1 1H6a1 1 0 0 1-1-1"/>',
   forrado:'<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
   pintura:'<rect x="2" y="2" width="16" height="6" rx="2"/><path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="8" y="16" width="4" height="6" rx="1"/>',
@@ -116,11 +117,11 @@ function estDe(v){ return v.fase === 'plan' ? 'orden' : v.fase }
 function anchoEst(k){ return EST[k].cols ? 32 + EST[k].cols * CW - 10 : SW }
 // Herrería arriba, a lo ancho: sus cuatro pasos con los dibujos de sus aditamentos; su banda corre debajo y baja a Montaje
 function herreria(vs, W){
-  var zx = 20, zy = 20, zw = W - 40, zh = 330, gap = 24, sw = (zw - 40 - 3 * gap) / 4, by = 80, bh = 214;
+  var zx = 20, zy = 20, zw = W - 40, zh = 330, gap = 24, np = PASOS_T.length, sw = (zw - 40 - (np - 1) * gap) / np, by = 80, bh = 214;
   var s = '<rect x="' + zx + '" y="' + zy + '" width="' + zw + '" height="' + zh + '" rx="20" fill="#6C7A91" fill-opacity=".05" stroke="#6C7A91" stroke-opacity=".35" stroke-width="2"/>' +
     icono('anvil', zx + 20, zy + 16, 28, '#6C7A91') + '<text class="mv-t" x="' + (zx + 58) + '" y="' + (zy + 39) + '">Herrería</text>' +
     conteo(zx + 58 + 104, zy + 32, vs.length);
-  var c4 = zx + 20 + 3 * (sw + gap) + sw / 2, mx = EST.montaje.x + SW / 2, ly = zy + zh - 16;
+  var c4 = zx + 20 + (np - 1) * (sw + gap) + sw / 2, mx = EST.montaje.x + SW / 2, ly = zy + zh - 16;
   var camino = 'M ' + (zx + 20) + ' ' + ly + ' H ' + c4 + ' V ' + (BANDA_Y - 28) + ' H ' + mx + ' V ' + EST.montaje.y;
   s += '<path class="mv-banda del esp" d="' + camino + '"/><path class="mv-flujo" d="' + camino + '"/>';
   PASOS_T.forEach(function(p, k){

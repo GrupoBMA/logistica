@@ -34,7 +34,7 @@ var SUCURSALES = [['ZAP','Zapopan'],['GDL','Guadalajara'],['AGS','Aguascalientes
 var BOD = {bodega1:'b1', bodega2:'b2'};
 var ETAPA = {armado:'armado', revision:'revision', reparacion:'reparacion', detallado:'pintura', herreria:'pintura', forrado:'pintura',
   montaje:'montaje', revision_final:'final', listo:'listo'};
-var CAJA = {herreria:'herreria', forrado:'forrado', pintura:'pintura', listo:'lista', montado:'montada'};
+var CAJA = {porhacer:'pendiente', herreria:'herreria', forrado:'forrado', pintura:'pintura', listo:'lista', montado:'montada'};
 
 function sinAcentos(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') }
 function ms(f){ return f ? new Date(String(f).length === 10 ? f + 'T12:00:00' : f).getTime() : null }
@@ -232,10 +232,10 @@ function dePedidos(ps){
         if(p.tipo === 'vehiculo'){
           ventas.push(Object.assign({}, base, {id:'P' + p.id, unidad_id:unidad, bodega:p.bodega, modelo_id:l.modelo_id, opciones:(l.opciones || []).concat(adit),
             color_id:l.color_id, partes:total, parte:parte, especial:!!l.especial, aditamentos:adit, nota:l.nota || null}));
-          if(l.especial) taller.push({id:unidad, unidad_id:unidad, bodega:p.bodega, etapa:'herreria', etapa_desde:p.creado, creado:p.creado,
+          if(l.especial) taller.push({id:unidad, unidad_id:unidad, bodega:p.bodega, etapa:'porhacer', etapa_desde:p.creado, creado:p.creado,
             modelo_id:l.modelo_id, aditamentos:adit, nota:l.nota || null, venta:Object.assign({}, base, {partes:total, parte:parte})});
         } else {
-          taller.push({id:unidad, unidad_id:null, bodega:p.bodega, etapa:'herreria', etapa_desde:p.creado, creado:p.creado, modelo_id:null,
+          taller.push({id:unidad, unidad_id:null, bodega:p.bodega, etapa:'porhacer', etapa_desde:p.creado, creado:p.creado, modelo_id:null,
             aditamentos:adit, nota:l.nota || null, sola:p.para === 'venta', venta:p.para === 'existencia' ? null : Object.assign({}, base, {partes:total, parte:parte})});
         }
       }

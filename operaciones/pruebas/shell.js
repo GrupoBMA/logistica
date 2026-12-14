@@ -393,7 +393,7 @@ function ejecutar(v, accion){
 function fichaVeh(v){
   var x = B.ver(v.version), c = B.color(v.color), conf = x.conf && x.conf !== 'Normal' ? ' · ' + x.conf : '';
   return '<div class="cf-veh">' + sil(v) + '<div class="cf-d"><b>' + esc(B.corto(v)) + '</b><span>' + esc(x.modelo + conf) + '</span>' +
-    '<small>' + [c ? pc(v.color) + esc(c.nombre) : '', v.serie ? 'Serie ' + esc(v.serie) : '', esc(B.destinoDe(v) || '')].filter(Boolean).join(' · ') + '</small>' +
+    [c ? pc(v.color) + esc(c.nombre) : '', v.serie ? 'Serie ' + esc(v.serie) : '', esc(B.destinoDe(v) || '')].filter(Boolean).map(function(t){ return '<small>' + t + '</small>' }).join('') +
     (v.especial ? '<small>Especial: ' + esc(v.especial.caja) + '</small>' : '') + '</div></div>';
 }
 /* Ventana para confirmar que el vehículo pasa a otra estación. En las revisiones (noPaso) también está "No pasó":
@@ -402,8 +402,7 @@ function pasar(v, titulo, destino, fn, btn, noPaso){
   var a = B.fase(destino).nombre;
   function inicio(){
     var m = abrirModal(titulo, fichaVeh(v) + '<p class="cf-p">Pasa a <b>' + esc(a) + '</b>.</p>',
-      (noPaso ? '<button class="btn rojo" data-no style="margin-right:auto">No pasó</button>' : '') +
-      '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>' + esc(btn || 'Sí, pasar a ' + a) + '</button>', {chico:true});
+      '<button class="btn sec" data-x' + (noPaso ? ' style="margin-right:auto"' : '') + '>Cancelar</button>' + (noPaso ? '<button class="btn rojo" data-no>No pasó</button>' : '') + '<button class="btn pri" data-ok>' + esc(btn || 'Sí, pasar a ' + a) + '</button>', {chico:true});
     $('[data-x]', m).onclick = cerrarModal;
     $('[data-ok]', m).onclick = function(){ if(fn()){ cerrarModal(); toast(B.corto(v) + ' pasa a ' + a) } };
     var no = $('[data-no]', m); if(no) no.onclick = falla;

@@ -32,8 +32,8 @@ function grabar(accion, args){
 }
 
 /* Herrería: los conjuntos vienen de Datos.crudo.taller. Orden real: Herrería → Pintura → Forrado → Listo */
-var SIG = {herreria:'pintura', pintura:'forrado', forrado:'listo'};
-var FASE_VEH = {herreria:'herreria', pintura:'pintura', forrado:'forrado', listo:'lista', montado:'montada'};
+var SIG = {porhacer:'herreria', herreria:'pintura', pintura:'forrado', forrado:'listo'};
+var FASE_VEH = {porhacer:'pendiente', herreria:'herreria', pintura:'pintura', forrado:'forrado', listo:'lista', montado:'montada'};
 function fila(id){ id = String(id).replace(/^T-/, ''); return (Datos.crudo.taller || []).filter(function(t){ return String(t.id) === id })[0] }
 function vehDe(unidad){ return unidad ? B.S.vehiculos.filter(function(v){ return v.unidad === unidad })[0] : null }
 function moverTaller(t, etapa){
