@@ -255,7 +255,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   var vista = mem('prodVistaBod', 'lista'), para = mem('prodPara', 'ventas');
   if(vista === 'flujo') vista = 'lista';
   // La Lista lleva también los pedidos que no han entrado a producción (pedido del usuario, 12-dic-2026); Flujo y Mapa no
-  var base = mios().filter(function(v){ return B.enFlujo(v) && (vista === 'lista' || v.fase !== 'orden') });
+  var base = mios().filter(function(v){ return vista === 'lista' || (B.enFlujo(v) && v.fase !== 'orden') });
   GRUPO = repartirKits(base);
   // Ventas = órdenes de cliente; Showroom = showroom y existencia
   var esVenta = function(v){ return B.ordenDe(v).tipo === 'venta' };
@@ -265,9 +265,9 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   // Al buscar, la Lista deja solo las remisiones buscadas (sin importar la pestaña Ventas/Showroom)
   var vs = vista !== 'lista' ? base : q ? hallados : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : esVenta(v) });
   // Todos · En producción · Por armar · Esperan piezas (abre en Todos para que nada se esconda)
-  var est = mem('prodEstado', 'todos'), cuentaEst = {todos:vs.length, prod:0, armar:0, espera:0};
-  vs.forEach(function(v){ cuentaEst[GRUPO[v.id] || 'prod']++ });
-  if(vista === 'lista' && !q && est !== 'todos') vs = vs.filter(function(v){ return (GRUPO[v.id] || 'prod') === est });
+  var est = mem('prodEstado', 'todos'), cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0};
+  vs.forEach(function(v){ var g = grupoDe(v); cuentaEst[g]++; if(g !== 'entregado') cuentaEst.todos++ });
+  if(vista === 'lista' && !q) vs = vs.filter(function(v){ var g = grupoDe(v); return est === 'todos' ? g !== 'entregado' : g === est });
   var h = '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' + seg([['lista', 'Lista', 'list'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
     '<div class="busca busca-rem">' + ico('search') + '<input id="bRem" inputmode="search" placeholder="Remisión" autocomplete="off" value="' + esc(PQ) + '">' +
       (PQ ? '<button class="busca-x" id="bRemX" title="Borrar">' + ico('x') + '</button>' : '') + '</div>' +
@@ -301,7 +301,9 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
 /* Pedidos sin empezar: los kits libres se reparten primero a lo programado, luego a clientes y luego a showroom, por fecha.
    Al que le toca kit queda "Por armar"; al que no (o está marcado esperando piezas), "Esperan piezas". */
 var GRUPO = {};
-var EST = [['todos','Todos','list'],['prod','En producción','wrench'],['armar','Por armar','package'],['espera','Esperan piezas','lock']];
+// Orden del menú pedido por el usuario (14-dic-2026); Todos no lleva los entregados
+var EST = [['todos','Todos','list'],['listo','Listos para enviar','flag'],['prod','En producción','wrench'],['armar','Por armar','package'],['espera','Esperando piezas','lock'],['entregado','Entregados','check']];
+function grupoDe(v){ return !B.enFlujo(v) ? 'entregado' : v.fase === 'listo' ? 'listo' : GRUPO[v.id] || 'prod' }
 // Menú de la izquierda de la Lista, como el de la app de Logística (pedido del usuario, 14-dic-2026)
 function menuEst(est, n){
   return '<nav class="lmenu">' + EST.map(function(e){
@@ -325,10 +327,10 @@ function repartirKits(vs){
 }
 // En Todos van primero los de producción, luego Por armar y al final Esperan piezas, cada grupo con su título
 function listaGrupos(vs, conTitulos){
-  var grupos = [['prod', 'En producción'], ['armar', 'Por armar'], ['espera', 'Esperan piezas']], h = '';
+  var grupos = EST.slice(1), h = '';
   grupos.forEach(function(gr){
-    var en = vs.filter(function(v){ return (GRUPO[v.id] || 'prod') === gr[0] });
-    en.sort(gr[0] === 'prod' ? function(a, b){ return COLS.indexOf(a.fase) - COLS.indexOf(b.fase) || porUrgencia(a, b) } : function(a, b){ return (b.fase === 'plan') - (a.fase === 'plan') || (B.ordenDe(a).fecha || 0) - (B.ordenDe(b).fecha || 0) });
+    var en = vs.filter(function(v){ return grupoDe(v) === gr[0] });
+    en.sort(gr[0] === 'prod' || gr[0] === 'listo' ? function(a, b){ return COLS.indexOf(a.fase) - COLS.indexOf(b.fase) || porUrgencia(a, b) } : function(a, b){ return (b.fase === 'plan') - (a.fase === 'plan') || (B.ordenDe(a).fecha || 0) - (B.ordenDe(b).fecha || 0) });
     if(!en.length) return;
     if(conTitulos) h += '<div class="lgrupo">' + gr[1] + ' <span>' + en.length + '</span></div>';
     h += en.map(function(v){ return filaLista(v) }).join('');
