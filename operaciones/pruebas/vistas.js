@@ -463,7 +463,7 @@ function avisoEncima(t){
 /* Pedido de vehículos en una sola pantalla (pedido del usuario, 14-dic-2026): arriba los datos del pedido y abajo los vehículos.
    "Agregar vehículo" abre el formulario; ya agregado uno, sale "Agregar otro vehículo" (como agregar otra parada en Uber). */
 function pedidoVehiculo(tipo){
-  var u = X.U(), P = {bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:'', destino:'', lineas:[], form:null, err:false};
+  var u = X.U(), P = {bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:'', destino:'', cp:'', lineas:[], form:null, err:false};
   var m = null, vista = 'pedido', edita = null;
   function carsDe(v){ return v.conf && v.conf !== 'Normal' ? v.conf.split(' · ') : [] }
   function kitsTxt(k){ return k ? k + (k === 1 ? ' kit' : ' kits') : 'Sin kits' }
@@ -503,12 +503,18 @@ function pedidoVehiculo(tipo){
     var r = $('#pvRem', m); if(r) P.remision = r.value.trim();
     var vd = $('#pvVen', m); if(vd) P.vendedor = vd.value.trim();
     var ds = $('#pvDes', m); if(ds) P.destino = ds.value.trim();
+    var cp = $('#pvCp', m); if(cp) P.cp = cp.value.trim();
     var nt = $('#npNota', m); if(nt && P.form) P.form.nota = nt.value.trim();
     var nn = $('#pvN', m); if(nn && P.form) P.form.n = Math.max(1, parseInt(nn.value, 10) || 1);
   }
   function abrirCampo(id){
     var f = P.form, v = f && f.ver && B.ver(f.ver), opsA = Datos.opcionesAdit();
-    if(id === 'sucursal') ventana('Sucursal', lista(B.SUCURSALES.map(function(x){ return [x.id, x.id + ' · ' + x.nombre, ''] }), P.sucursal), false, function(d){ P.sucursal = d.val; cerrarV(); dib() });
+    if(id === 'sucursal') ventana('Sucursal', lista(SUC_PED().map(function(x){ return [x.id, x.id === 'IND' ? x.nombre : x.id + ' · ' + x.nombre, ''] }), P.sucursal), false, function(d){
+      P.sucursal = d.val; if(P.vendedor && Datos.vendedores(P.sucursal).indexOf(P.vendedor) < 0) P.vendedor = ''; cerrarV(); dib() });
+    if(id === 'vendedor'){
+      if(!P.sucursal){ avisoEncima('Escoge primero la sucursal.'); return }
+      ventana('Vendedor', lista(Datos.vendedores(P.sucursal).map(function(n){ return [n, n, ''] }), P.vendedor), false, function(d){ P.vendedor = d.val; cerrarV(); dib() });
+    }
     if(id === 'modelo'){
       var fams = []; B.VERS.forEach(function(z){ if(fams.indexOf(z.fam) < 0) fams.push(z.fam) });
       ventana('Modelo', fams.map(function(fa){
@@ -552,12 +558,14 @@ function pedidoVehiculo(tipo){
     var b = $('.modal-b', m), h = '', e = P.err, venta = tipo === 'venta';
     if(vista === 'vehiculo'){ b.innerHTML = formHTML(); return }
     if(!u.bodega) h += '<div class="lbl">Bodega que lo arma</div><div class="seg" style="margin-bottom:6px">' + B.BODEGAS.map(function(bb){ return '<button data-bod="' + bb.id + '" class="' + (P.bodega === bb.id ? 'on' : '') + '">' + bb.nombre + '</button>' }).join('') + '</div>';
-    var suc = P.sucursal && B.suc(P.sucursal);
+    var suc = P.sucursal && SUC_PED().filter(function(x){ return x.id === P.sucursal })[0], vends = P.sucursal ? Datos.vendedores(P.sucursal) : [];
     h += '<div class="lbl">Datos del pedido</div><div class="grupo">' +
       (venta ? '<div class="campo' + (e && !P.remision ? ' err' : '') + '"><label>Remisión</label><input id="pvRem" inputmode="numeric" value="' + esc(P.remision) + '"></div>' : '') +
-      '<div class="campo' + (e && !P.sucursal ? ' err' : '') + '"><label>Sucursal</label><button class="val" data-np="sucursal">' + (suc ? esc(suc.id + ' · ' + suc.nombre) : '<span class="ph">Escoge</span>') + ico('chevD') + '</button></div>' +
-      (venta ? '<div class="campo' + (e && !P.vendedor ? ' err' : '') + '"><label>Vendedor</label><input id="pvVen" value="' + esc(P.vendedor) + '"></div>' +
-        '<div class="campo' + (e && !P.destino ? ' err' : '') + '"><label>Destino</label><input id="pvDes" value="' + esc(P.destino) + '"></div>' : '') + '</div>';
+      '<div class="campo' + (e && !P.sucursal ? ' err' : '') + '"><label>Sucursal</label><button class="val" data-np="sucursal">' + (suc ? esc(suc.id === 'IND' ? suc.nombre : suc.id + ' · ' + suc.nombre) : '<span class="ph">Escoge</span>') + ico('chevD') + '</button></div>' +
+      (venta ? '<div class="campo' + (e && !P.vendedor ? ' err' : '') + '"><label>Vendedor</label>' + (P.sucursal && !vends.length ? '<input id="pvVen" value="' + esc(P.vendedor) + '">'
+          : '<button class="val" data-np="vendedor">' + (P.vendedor ? esc(P.vendedor) : '<span class="ph">' + (P.sucursal ? 'Escoge' : 'Escoge primero la sucursal') + '</span>') + ico('chevD') + '</button>') + '</div>' +
+        '<div class="campo' + (e && !P.destino ? ' err' : '') + '"><label>Destino</label><input id="pvDes" value="' + esc(P.destino) + '"></div>' +
+        '<div class="campo' + (e && P.cp && !/^\d{5}$/.test(P.cp) ? ' err' : '') + '"><label>Código postal</label><input id="pvCp" inputmode="numeric" maxlength="5" value="' + esc(P.cp) + '"></div>' : '') + '</div>';
     h += '<div class="lbl">Vehículos</div>';
     if(P.lineas.length) h += '<div class="grupo">' + P.lineas.map(function(l, i){
       var d = disp(l, l), xx = B.ver(l.ver), extra = [l.caja].concat(l.acc).filter(Boolean);
@@ -617,8 +625,17 @@ function pedidoVehiculo(tipo){
     if(t.id === 'pvGuardar'){
       var falta = tipo === 'venta' && (!P.remision || !P.sucursal || !P.vendedor || !P.destino) || tipo === 'showroom' && !P.sucursal;
       if(falta){ P.err = true; dib(); avisoEncima('Faltan datos del pedido.'); return }
+      if(tipo === 'venta' && P.cp && !/^\d{5}$/.test(P.cp)){ P.err = true; dib(); avisoEncima('El código postal lleva 5 números.'); return }
       if(!P.lineas.length){ dib(); avisoEncima('Agrega al menos un vehículo.'); return }
-      X.cerrarModal(); noGuarda();
+      var datos = {tipo:'vehiculo', para:tipo, bodega:BOD_SB[P.bodega] || 'bodega1', sucursal:P.sucursal,
+        remision:tipo === 'venta' ? P.remision : null, vendedor:tipo === 'venta' ? P.vendedor : null, destino:tipo === 'venta' ? P.destino : null, cp:tipo === 'venta' ? P.cp || null : null,
+        lineas:P.lineas.map(function(l){
+          var f = l.f, x = B.ver(f.ver);
+          return {modelo_id:x.modelo_id, opciones:x.ops, color_id:+String(f.col).slice(1), n:l.n, especial:!!f.esp,
+            aditamentos:f.esp ? [f.caja, f.toldo, f.trasera === 'En chasis' ? 'En chasis' : null].filter(Boolean).map(Datos.opId).filter(function(v){ return v != null }) : [],
+            nota:f.esp ? f.nota || null : null};
+        })};
+      guardando(t, Datos.guardarPedido(datos));
     }
   }
   abrirPedido();
@@ -1384,6 +1401,15 @@ Vistas.noGuarda = function(){ noGuarda() };
 function noGuarda(){ var u = X.U(); X.toastError('Estás viendo como ' + (u ? u.nombre : 'la bodega') + ': aquí todavía no se guarda nada.') }
 // Hacer aditamento: qué aditamento, para qué (Showroom con su sucursal o Existencia) y cuántos
 /* Nuevo pedido (pedido del usuario, 14-dic-2026): primero vehículo o aditamento y para quién; luego el catálogo de siempre */
+// Sucursales del pedido: las de siempre más Independiente (no es de ninguna sucursal; se muestra con el vendedor, como ya se hace)
+function SUC_PED(){ return B.SUCURSALES.concat([{id:'IND', nombre:'Independiente'}]) }
+var BOD_SB = {b1:'bodega1', b2:'bodega2'};
+// Guarda en la tabla de pruebas, vuelve a leer y regresa a la pantalla con el pedido ya en la lista
+function guardando(btn, prom){
+  btn.disabled = true; var txt = btn.innerHTML; btn.textContent = 'Guardando…';
+  prom.then(function(){ X.cerrarModal(); X.toast('Pedido guardado'); X.pintar() },
+    function(){ btn.disabled = false; btn.innerHTML = txt; avisoEncima('No se guardó. Revisa tu conexión y vuelve a intentar.') });
+}
 function nuevoPedido(antes){
   var sel = antes || {que:null, para:null};
   var QUE = [['vehiculo', 'Vehículo', 'Motocarro o mototaxi', 'truck'], ['aditamento', 'Aditamento', 'Caja, toldo o lo que haga Herrería', 'package']];
@@ -1421,7 +1447,7 @@ function hacerAditamento(para){
     var k = 2;
     if(!para) h += '<div class="hr-sec"><b>' + (k++) + '. ¿Para qué?</b><div class="pilds">' + pild('pa', 'showroom', 'Showroom', sel.para === 'showroom') + pild('pa', 'existencia', 'Existencia', sel.para === 'existencia') + '</div></div>';
     if(sel.para === 'venta') h += '<div class="hr-sec"><b>' + (k++) + '. Remisión</b><input class="hr-in" id="hrRem" inputmode="numeric" value="' + esc(sel.rem) + '"></div>';
-    if(sel.para === 'showroom' || sel.para === 'venta') h += '<div class="hr-sec"><b>' + (k++) + '. ' + (sel.para === 'venta' ? 'Sucursal de venta' : '¿A qué sucursal?') + '</b><div class="pilds">' + B.SUCURSALES.map(function(s){ return pild('su', s.id, s.nombre, sel.suc === s.id) }).join('') + '</div></div>';
+    if(sel.para === 'showroom' || sel.para === 'venta') h += '<div class="hr-sec"><b>' + (k++) + '. ' + (sel.para === 'venta' ? 'Sucursal de venta' : '¿A qué sucursal?') + '</b><div class="pilds">' + (sel.para === 'venta' ? SUC_PED() : B.SUCURSALES).map(function(s){ return pild('su', s.id, s.nombre, sel.suc === s.id) }).join('') + '</div></div>';
     h += '<div class="hr-sec"><b>' + k + '. ¿Cuántos?</b><div class="hr-cuantos"><button class="btn sec" data-n="-1">−</button><b>' + sel.n + '</b><button class="btn sec" data-n="1">+</button></div></div>';
     return h;
   }
@@ -1443,7 +1469,10 @@ function hacerAditamento(para){
     var falta = !Object.keys(sel.adit).some(function(k){ return sel.adit[k] }) && !sel.nota ? 'Escoge un aditamento o escribe una nota.'
       : !sel.para ? 'Escoge para qué es.' : sel.para === 'venta' && !sel.rem ? 'Escribe la remisión.' : (sel.para === 'showroom' || sel.para === 'venta') && !sel.suc ? 'Escoge la sucursal.' : '';
     if(falta){ avisoEncima(falta); return }
-    X.cerrarModal(); noGuarda();
+    if(!para){ X.cerrarModal(); noGuarda(); return }
+    var u = X.U(), bod = u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1');
+    guardando(this, Datos.guardarPedido({tipo:'aditamento', para:sel.para, bodega:BOD_SB[bod] || 'bodega1', sucursal:sel.suc, remision:sel.para === 'venta' ? sel.rem : null,
+      lineas:[{n:sel.n, aditamentos:Object.keys(sel.adit).map(function(k){ return sel.adit[k] }).filter(Boolean), nota:sel.nota || null}]}));
   };
 }
 /* Herrería ya no es un módulo aparte (pedido del usuario, 14-dic-2026): su submenú va abajo del de Producción, en la Lista,

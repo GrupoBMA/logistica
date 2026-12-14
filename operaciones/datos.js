@@ -11,9 +11,18 @@ var SUPABASE_KEY = 'sb_publishable_RNnR7jV42dGEGLFWdRVfvQ_cP1xSwuO';
 var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, storageKey:'operaciones-sesion'}});
 // Solo funciones que leen: aunque la sesión es admin, desde aquí no se puede cambiar nada
 var LECTURA = ['inv_sesion', 'inv_catalogo', 'inv_produccion', 'inv_ventas', 'inv_taller', 'inv_inventario', 'inv_contenedores', 'inv_plan', 'inv_vehiculo', 'logistica_ver_como'];
+// Página de pruebas: sus pedidos sí se guardan, en su propia tabla (logistica.prueba_pedidos), aparte de todo lo demás
+if(window.SIN_VEHICULOS) LECTURA.push('prueba_pedidos', 'prueba_pedido_guardar');
+function rpcLocal(f, args){
+  var l = JSON.parse(localStorage.getItem('prueba-pedidos') || '[]');
+  if(f === 'prueba_pedidos') return Promise.resolve(l);
+  var d = JSON.parse(JSON.stringify(args.p_datos)); d.id = l.length + 1; d.creado = new Date().toISOString(); l.push(d);
+  localStorage.setItem('prueba-pedidos', JSON.stringify(l)); return Promise.resolve(d.id);
+}
 function rpc(f, args){
   if(LECTURA.indexOf(f) < 0) return Promise.reject(new Error('Aquí no se guarda nada.'));
   // Pruebas en la computadora: una copia de las respuestas (no está en el repo)
+  if(window.DATOS_PRUEBA && /^prueba_/.test(f)) return rpcLocal(f, args);
   if(window.DATOS_PRUEBA) return Promise.resolve(window.DATOS_PRUEBA[f + (args && args.p_bodega && f === 'inv_plan' ? ':' + args.p_bodega : '')] || null);
   return sb.rpc(f, args || {}).then(function(r){ if(r.error) throw r.error; return r.data });
 }
@@ -135,7 +144,7 @@ function traducir(r){
     var tipo = v.tipo === 'showroom' ? 'showroom' : v.tipo === 'existencia' ? 'existencia' : 'venta';
     return ord[id] = {id:id, real:venta_id, tipo:tipo, remision:tipo === 'venta' ? remSuc(v) : null, num:tipo === 'venta' ? (v.sucursal ? v.sucursal + '-' : '') + v.remision : null, sucursal:v.sucursal || null,
       vendedor:v.vendedor || null, destino:v.destino || (tipo === 'existencia' ? 'Existencia en bodega' : tipo === 'showroom' ? 'Showroom' : ''),
-      tipoDestino:v.tipo_destino || null, fecha:ms(v.fecha), requerida:null, nota:v.nota || '', bodega:BOD[bodega] || bodega};
+      tipoDestino:v.tipo_destino || null, cp:v.cp || null, fecha:ms(v.fecha), requerida:null, nota:v.nota || '', bodega:BOD[bodega] || bodega};
   }
   function especial(unidad, esEsp, adit){
     var t = tallerDe[unidad];
@@ -199,6 +208,43 @@ function traducir(r){
   return S;
 }
 
+/* ---------- Vendedores por sucursal (de las órdenes; los que no tienen sucursal son independientes, IND) ---------- */
+var VEND = {};
+function vendedoresDe(ventas){
+  var v = {};
+  ventas.forEach(function(u){ if(u.tipo !== 'cliente' || !u.vendedor) return; var k = u.sucursal || 'IND'; (v[k] = v[k] || {})[u.vendedor] = true });
+  if(Object.keys(v).length) VEND = v;
+}
+function vendedores(suc){ return Object.keys(VEND[suc] || {}).sort(function(a, b){ return a.localeCompare(b, 'es') }) }
+/* ---------- Pedidos de la página de pruebas: se vuelven órdenes y conjuntos de Herrería como los de Supabase ---------- */
+function dePedidos(ps){
+  var ventas = [], taller = [];
+  ps.forEach(function(p){
+    var tipo = p.para === 'venta' ? 'cliente' : p.para, suc = p.sucursal === 'IND' ? null : p.sucursal || null, dia = String(p.creado || '').slice(0, 10);
+    var base = {tipo:tipo, remision:p.remision || null, sucursal:suc, vendedor:p.vendedor || null, destino:p.destino || null, cp:p.cp || null, fecha:dia, creado:p.creado};
+    var total = (p.lineas || []).reduce(function(s, l){ return s + (+l.n || 1) }, 0), parte = 0;
+    (p.lineas || []).forEach(function(l, i){
+      for(var k = 0; k < (+l.n || 1); k++){
+        parte++;
+        var unidad = 'P' + p.id + '-' + parte, adit = l.aditamentos || [];
+        if(p.tipo === 'vehiculo'){
+          ventas.push(Object.assign({}, base, {id:'P' + p.id, unidad_id:unidad, bodega:p.bodega, modelo_id:l.modelo_id, opciones:(l.opciones || []).concat(adit),
+            color_id:l.color_id, partes:total, parte:parte, especial:!!l.especial, aditamentos:adit, nota:l.nota || null}));
+          if(l.especial) taller.push({id:unidad, unidad_id:unidad, bodega:p.bodega, etapa:'herreria', etapa_desde:p.creado, creado:p.creado,
+            modelo_id:l.modelo_id, aditamentos:adit, nota:l.nota || null, venta:Object.assign({}, base, {partes:total, parte:parte})});
+        } else {
+          taller.push({id:unidad, unidad_id:null, bodega:p.bodega, etapa:'herreria', etapa_desde:p.creado, creado:p.creado, modelo_id:null,
+            aditamentos:adit, nota:l.nota || null, sola:p.para === 'venta', venta:p.para === 'existencia' ? null : Object.assign({}, base, {partes:total, parte:parte})});
+        }
+      }
+    });
+  });
+  return {ventas:ventas, taller:taller};
+}
+function guardarPedido(d){ return rpc('prueba_pedido_guardar', {p_datos:d}).then(function(){ return cargar() }) }
+// Id de una opción del catálogo por su nombre (En chasis, Caja venta…)
+function opId(nombre){ var r = null; (CAT ? CAT.caracteristicas : []).forEach(function(c){ (c.opciones || []).forEach(function(o){ if(!r && sinAcentos(o.nombre) === sinAcentos(nombre)) r = o.id }) }); return r }
+
 /* ---------- Cargar ---------- */
 var hoy = new Date(), hoyISO = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
 // Lo que regresa Supabase tal cual (lo usa el Mapa de la bodega de operaciones/bodegas)
@@ -208,10 +254,12 @@ function cargar(){
     rpc('inv_produccion', {p_bodega:null}), rpc('inv_ventas', {p_bodega:null}), rpc('inv_taller', {p_bodega:null}),
     rpc('inv_inventario', {p_bodega:null}), rpc('inv_contenedores', {p_bodega:null}),
     rpc('inv_plan', {p_bodega:'bodega1', p_semana:hoyISO}).catch(function(){ return null }),
-    rpc('inv_plan', {p_bodega:'bodega2', p_semana:hoyISO}).catch(function(){ return null })
+    rpc('inv_plan', {p_bodega:'bodega2', p_semana:hoyISO}).catch(function(){ return null }),
+    window.SIN_VEHICULOS ? rpc('prueba_pedidos') : null
   ]).then(function(x){
-    // Página de pruebas (operaciones/pruebas): igual a bodegas pero sin vehículos, órdenes ni aditamentos
-    if(window.SIN_VEHICULOS){ x[0] = []; x[1] = []; x[2] = []; x[5] = null; x[6] = null }
+    vendedoresDe(x[1] || []);
+    // Página de pruebas (operaciones/pruebas): igual a bodegas pero sin vehículos, órdenes ni aditamentos; solo los pedidos que se guardan ahí
+    if(window.SIN_VEHICULOS){ var pp = dePedidos(x[7] || []); x[0] = []; x[1] = pp.ventas; x[2] = pp.taller; x[5] = null; x[6] = null }
     B.VERS.length = 0;
     crudo.prod = x[0]; crudo.taller = x[2]; crudo.inv = x[3];
     var S = traducir({prod:x[0], ventas:x[1], taller:x[2], inv:x[3], cont:x[4], plan:[x[5], x[6]].filter(Boolean)});
@@ -287,6 +335,7 @@ function opcionesAdit(){
   });
   return res;
 }
-window.Datos = {cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo, aditamentos:aditamentos, opcionesAdit:opcionesAdit};
+window.Datos = {cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo, aditamentos:aditamentos, opcionesAdit:opcionesAdit,
+  vendedores:vendedores, guardarPedido:guardarPedido, opId:opId};
 window.addEventListener('DOMContentLoaded', arrancar);
 })();
