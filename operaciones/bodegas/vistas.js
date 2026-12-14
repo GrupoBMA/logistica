@@ -1015,6 +1015,19 @@ var DIB_ADIT = {
         lin([gx - 5, gb - 5], [gx + 5, gb - 5]);
       if(k) s += lin([x + 3 + a * k, y + 3], [x + 3 + a * k, y + h - 5]) });
     return s },
+  // Cabina suelta: como la imagen que mandó el usuario (14-dic-2026); costado con ventana, asiento y espejo
+  cabina: function(){
+    return '<path d="M 21.3 11.2 L 34.3 3.9 L 33.1 46.0 L 21.3 38.5 Z" fill="' + LADO + '"/>' +
+      '<path d="M 33.1 46.0 L 32.8 9.4 Q 33.7 5.7 35.3 3.7 L 52.3 3.7 Q 55.7 3.7 56.6 7.5 L 62.2 20.6 L 62.2 28.6 L 63.8 28.6 L 63.8 34.2 Q 58.5 34.8 57.0 39.8 L 56.0 46.0 Z" fill="' + FR + '"/>' +
+      '<path d="M 36.2 39.1 V 11.6 Q 36.2 9.7 38.0 9.7 H 52.6 Q 53.9 9.7 54.8 11.2 L 60.1 24.9 L 54.8 24.9 Q 52.6 24.9 52.3 26.8 L 50.8 37.9 Q 50.5 39.1 49.2 39.1 Z" fill="' + FR + '" stroke="none"/>' +
+      '<path d="M 36.2 39.1 V 11.6 Q 36.2 9.7 38.0 9.7 H 49.2 L 56.3 24.9 H 54.8 Q 52.6 24.9 52.3 26.8 L 50.8 37.9 Q 50.5 39.1 49.2 39.1 Z" fill="' + '#D8DFE9' + '" stroke="none"/>' +
+      '<path d="M 36.2 39.1 V 27.7 H 43.9 Q 45.5 27.7 45.5 29.2 V 39.1 Z" fill="' + FR + '" stroke="none"/>' +
+      '<path d="M 36.2 27.7 H 43.9 Q 45.5 27.7 45.5 29.2 V 39.1" fill="none"/>' +
+      '<path d="M 49.2 9.7 L 56.3 24.9" fill="none"/>' +
+      '<path d="M 36.2 39.1 V 11.6 Q 36.2 9.7 38.0 9.7 H 52.6 Q 53.9 9.7 54.8 11.2 L 60.1 24.9 L 54.8 24.9 Q 52.6 24.9 52.3 26.8 L 50.8 37.9 Q 50.5 39.1 49.2 39.1 Z" fill="none"/>' +
+      lin([21.6, 13.2], [32.7, 9.1]) +
+      '<path d="M 52.6 45.0 Q 54.5 33.6 58.5 31.8 Q 61.6 30.8 63.8 30.8" fill="none"/>' +
+      '<rect x="62.2" y="19.8" width="5.9" height="9.0" rx="1.5" fill="' + FR + '"/>' },
   toldo: function(){ var x = 24, y = 16, w = 46, h = 28, s = '';
     function pata(px, y1, y2){ return rect(px - 1.3, y1, 2.6, y2 - y1, FR) }
     s += pata(x + 3 + DX, y + DY + 3, y + h + DY) + pata(x + w - 3 + DX, y + DY + 3, y + h + DY);
@@ -1033,7 +1046,7 @@ var DIB_ADIT = {
 function tipoAdit(nombre){
   var n = X.norm ? X.norm(nombre) : String(nombre).toLowerCase();
   return /food/.test(n) ? 'foodtruck' : /venta/.test(n) ? 'venta' : /seca/.test(n) ? 'seca' : /garraf/.test(n) ? 'garrafonero' :
-    /pipa/.test(n) ? 'pipa' : /toldo|cachucha/.test(n) ? 'toldo' : null;
+    /pipa/.test(n) ? 'pipa' : /toldo|cachucha/.test(n) ? 'toldo' : /cabina/.test(n) ? 'cabina' : null;
 }
 function icoAdit(nombre){
   var k = tipoAdit(nombre);
