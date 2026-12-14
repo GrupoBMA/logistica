@@ -53,11 +53,14 @@ function filaLista(v){
   var o = B.ordenDe(v), x = B.ver(v.version);
   return '<div class="lr" data-veh="' + v.id + '">' + remCelda(v, true) +
     '<div class="veh">' + X.sil(v) + '<div style="min-width:0"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf) + '</span>' + (v.prioridad === 'alta' ? '<span style="color:var(--red)" title="Prioridad">' + ico('star') + '</span>' : '') + '</b><small>' + esc(B.color(v.color).nombre) + (v.especial ? ' · ' + esc(v.especial.caja) : '') + '</small></div></div>' +
-    '<div class="dest"><b>' + esc(B.destinoDe(v)) + '</b><small>' + B.bodega(v.bodega).nombre + '</small></div>' +
+    // Entregados: el destino, la fecha y el chofer con que salió (pedido del usuario, 14-dic-2026)
+    (v.entregaDatos ? '<div class="dest"><b>' + esc(v.entregaDatos.destino) + '</b><small>' + esc(fechaCorta(v.entregaDatos.fecha)) + '</small><small>Chofer: ' + esc(v.entregaDatos.chofer) + '</small></div>'
+      : '<div class="dest"><b>' + esc(B.destinoDe(v)) + '</b><small>' + B.bodega(v.bodega).nombre + '</small></div>') +
     '<div>' + X.progreso(v) + (v.especial ? '<div style="margin-top:4px;display:flex;align-items:center;gap:6px"><small style="color:var(--muted);font-size:11px">Caja</small>' + X.progresoCaja(v) + '</div>' : '') + '</div>' +
     '<div class="fcompra">' + fechaCompra(o) + '</div><div>' + X.chipEstado(v) + '</div>' +
     '<div class="acc">' + (GRUPO[v.id] === 'espera' ? '<span class="chip morado">' + ico('lock') + 'Esperan piezas</span>' : X.botonAccion(v, true)) + '</div></div>';
 }
+function fechaCorta(iso){ var p = String(iso || '').split('-'); return p.length === 3 ? +p[2] + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][+p[1] - 1] + ' ' + p[0] : iso || '' }
 function fechaCompra(o){
   if(o.tipo !== 'venta' || !o.fecha) return '<span style="color:var(--muted)">—</span>';
   var d = new Date(o.fecha);
