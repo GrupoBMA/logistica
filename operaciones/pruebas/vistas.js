@@ -821,10 +821,11 @@ Vistas.inventario = {titulo:'Inventario', dibujar:function(c){
     var sub = ks.filter(function(k){ return k.estado === kt }), nk = {};
     ['disponible', 'reservado', 'usado'].forEach(function(e){ nk[e] = ks.filter(function(k){ return k.estado === e }).length });
     h += '<div class="lst">' + menuLado([['disponible', 'Disponibles', 'box'], ['reservado', 'Reservados', 'lock'], ['usado', 'Utilizados', 'check']], kt, nk, 'kt') + '<div class="lst-d">';
+    // Por cilindraje y los mototaxis después de los motocarros (B.VERS ya viene así); solo lo que tiene kits (pedido del usuario, 14-dic-2026)
     var fams = []; B.VERS.forEach(function(v){ if(fams.indexOf(v.fam) < 0) fams.push(v.fam) });
-    // Tarjetas chicas (dibujo a la izquierda) para que quepan todas en una pantalla
     fams.forEach(function(f){
-      var vers = B.VERS.filter(function(v){ return v.fam === f }), tot = sub.filter(function(k){ return B.ver(k.version).fam === f }).length;
+      var vers = B.VERS.filter(function(v){ return v.fam === f && sub.some(function(k){ return k.version === v.id }) }), tot = sub.filter(function(k){ return B.ver(k.version).fam === f }).length;
+      if(!vers.length) return;
       h += '<div class="fam">' + f + ' <small>' + tot + '</small></div><div class="kits ch">' + vers.map(function(v){
         var de = sub.filter(function(k){ return k.version === v.id }), porC = {};
         de.forEach(function(k){ porC[k.color] = (porC[k.color] || 0) + 1 });

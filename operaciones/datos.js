@@ -53,9 +53,54 @@ function figura(modelo, ops){
   var dr = /^MC 3[05]0$/i.test(n) ? 'DR' : '';
   return cerrada ? 'motocarroCerrada' : 'motocarro' + (cab ? 'Cab' : '') + (hid ? 'Hid' : '') + dr;
 }
+/* Lo de fábrica que tiene cada modelo, en el orden en que se muestra (la primera opción es la que se toma si no se sabe).
+   Así un kit que no dice cabina cuenta como "Sin cabina" y no sale repetido (pedido del usuario, 14-dic-2026). */
+var FAB = {'MC 150':[['Cabina', ['Sin cabina', 'Con cabina (plus)']]], 'MC 200':[['Cabina', ['Sin cabina', 'Con cabina']]],
+  'MC 300':[['Cabina', ['Sin cabina', 'Con cabina', 'Cabina cerrada']], ['Hidráulico', ['No', 'Sí']]], 'MC 350':[['Cabina', ['Sin cabina', 'Con cabina']]],
+  'Mototaxi 125':[], 'Mototaxi 200':[['Cabina', ['Sin cabina', 'Con cabina']], ['Tipo', ['Normal', 'Mini', 'Dongyan', 'Angela']]], 'Mototaxi eléctrico':[]};
+function carPorNombre(n){ return (CAT.caracteristicas || []).filter(function(c){ return sinAcentos(c.nombre) === sinAcentos(n) })[0] }
+function opPorNombre(c, n){ return c && (c.opciones || []).filter(function(o){ return sinAcentos(o.nombre) === sinAcentos(n) })[0] }
+function specDe(modelo){ var m = porId(CAT.modelos, modelo); return m ? FAB[m.nombre] : null }
+function canon(modelo, ops){
+  var sp = specDe(modelo); if(!sp) return ops;
+  var res = [];
+  sp.forEach(function(x){
+    var c = carPorNombre(x[0]); if(!c) return;
+    var tiene = ops.filter(function(o){ var y = opcion(o); return y && y.car.id === c.id })[0];
+    var def = opPorNombre(c, x[1][0]);
+    if(tiene != null) res.push(tiene); else if(def) res.push(def.id);
+  });
+  return res.sort(function(a, b){ return a - b });
+}
+// Todas las versiones que existen, para el catálogo (MC 300 con cabina cerrada no lleva hidráulico)
+function todasVersiones(){
+  (CAT.modelos || []).forEach(function(m){
+    var sp = FAB[m.nombre]; if(!sp) return;
+    var combos = [[]];
+    sp.forEach(function(x){
+      var c = carPorNombre(x[0]); if(!c) return;
+      var nuevos = [];
+      combos.forEach(function(cb){ x[1].forEach(function(n){ var o = opPorNombre(c, n); if(o) nuevos.push(cb.concat([{c:x[0], n:n, id:o.id}])) }) });
+      combos = nuevos;
+    });
+    combos.forEach(function(cb){
+      if(cb.some(function(o){ return o.n === 'Cabina cerrada' }) && cb.some(function(o){ return o.c === 'Hidráulico' && o.n === 'Sí' })) return;
+      version(m.id, cb.map(function(o){ return o.id }));
+    });
+  });
+}
+// Por cilindraje (el orden del modelo) y dentro, en el orden de FAB
+function ordenarVersiones(){
+  function rango(v){
+    var sp = FAB[v.modelo] || [], r = 0;
+    sp.forEach(function(x){ var c = carPorNombre(x[0]); r *= 10; v.ops.forEach(function(o){ var y = opcion(o); if(y && c && y.car.id === c.id) r += Math.max(0, x[1].map(sinAcentos).indexOf(sinAcentos(y.op.nombre))) }) });
+    return r;
+  }
+  B.VERS.sort(function(a, b){ return a.orden - b.orden || rango(a) - rango(b) });
+}
 // La versión se crea la primera vez que se pide: "MC 300" + "Con cabina · Hidráulico"
 function version(modelo, opsTodas){
-  var ops = deFabrica(opsTodas), id = 'm' + modelo + '-' + ops.join('.');
+  var ops = canon(modelo, deFabrica(opsTodas)), id = 'm' + modelo + '-' + ops.join('.');
   if(B.VERS.some(function(v){ return v.id === id })) return id;
   var m = porId(CAT.modelos, modelo), nm = m ? m.nombre : '?', partes = [];
   ops.forEach(function(o){
@@ -169,6 +214,7 @@ function cargar(){
     B.VERS.length = 0;
     crudo.prod = x[0]; crudo.taller = x[2]; crudo.inv = x[3];
     var S = traducir({prod:x[0], ventas:x[1], taller:x[2], inv:x[3], cont:x[4], plan:[x[5], x[6]].filter(Boolean)});
+    todasVersiones(); ordenarVersiones();
     B.ponerS(S); B.avisar();
     return S;
   });
