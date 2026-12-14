@@ -276,17 +276,16 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   if(vista === 'flujo') h += flujo(vs, q && hallados);
   if(vista === 'lista') h += q && !vs.length ? '<div class="lista">' + vacio('No hay esa remisión', 'Revisa el número.') + '</div>' : listaGrupos(vs, !q && est === 'todos');
   // Mapa: el de la bodega de la app de siempre, sin Recibir, Contenedores, Plan, Órdenes ni Control (mapa-bodega.js)
-  if(vista === 'mapa') h += '<div class="mp-bod" id="mpBod"></div>';
+  // Mapa = la bodega de pie a la izquierda y la lista a la derecha (mapa-lista.js, 14-dic-2026)
+  if(vista === 'mapa') h += '<div id="mpBod"></div>';
   c.innerHTML = h;
   if(vista === 'mapa'){
-    // Al buscar, en el mapa solo quedan los vehículos y conjuntos de Herrería de esas remisiones
-    var filtro = null;
-    if(q){
-      var reales = {}, unidades = {}, ordenes = {};
-      mios().filter(function(v){ return esRem(v, q) }).forEach(function(v){ if(v.real) reales[v.real] = 1; if(v.unidad) unidades[v.unidad] = 1; ordenes[B.ordenDe(v).real] = 1 });
-      filtro = {prod:function(h){ return reales[h.id] }, taller:function(t){ return t.unidad_id ? unidades[t.unidad_id] : t.venta_id && ordenes[t.venta_id] }};
-    }
-    MapaBodega.dibujar($('#mpBod', c), X.U().bodega, 'todos', panelArea, filtro);
+    var vm = q ? hallados : base;
+    var dibMapa = function(reiniciar){
+      var caja = $('#mpBod'); if(!caja) return;
+      MapaLista.dibujar(caja, vm, {todos:vm, orden:porUrgencia, q:q, reiniciar:reiniciar, repintar:dibMapa, rem:function(v){ return remCelda(v, true) }});
+    };
+    dibMapa(true);
   }
   var bq = $('#bRem', c);
   bq.oninput = function(){ PQ = bq.value; clearTimeout(bq._t); bq._t = setTimeout(function(){ X.pintar(); var n = $('#bRem'); if(n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length) } }, 250) };
@@ -913,3 +912,5 @@ Vistas.bitacora = {titulo:'Bitácora', dibujar:function(c){
   var q = $('#bq', c); q.oninput = function(){ bitQ = q.value; clearTimeout(q._t); q._t = setTimeout(function(){ X.pintar(); var n = $('#bq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }, 250) };
 }};
 })();
+
+window.addEventListener('resize', function(){ var c = document.getElementById('mpBod'); if(c && window.MapaLista) MapaLista.medir(c) });
