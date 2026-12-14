@@ -143,13 +143,14 @@ var NAV = {
     ['entregas', 'Entregas', 'truck'], ['inventario', 'Inventario', 'layers'], ['problemas', 'Problemas', 'alert'], ['showrooms', 'Showrooms', 'store'], ['bitacora', 'Bitácora', 'history']],
   logistica:[['rutas', 'Rutas', 'route'], ['entregas', 'Entregas', 'truck'], ['pedidos', 'Pedidos', 'inbox'], ['produccion', 'Producción', 'columns'], ['showrooms', 'Showrooms', 'store']],
   gerente:[['inicio', 'Inicio', 'home'], ['produccion', 'Producción', 'columns'], ['problemas', 'Problemas', 'alert'], ['pedidos', 'Pedidos', 'inbox'], ['armado', 'Armado', 'calendar']],
-  bodega:[['produccion', 'Producción', 'columns'], ['inventario', 'Inventario', 'layers']]
+  bodega:[['produccion', 'Producción', 'columns'], ['inventario', 'Inventario', 'layers'], ['herreria', 'Herrería', 'anvil']]
 };
 function contador(id){
   var vs = B.S.vehiculos.filter(alcance);
   if(id === 'problemas') { var n = vs.filter(function(v){ return v.problema }).length; return n ? {n:n, rojo:true} : null }
   if(id === 'armado') { var p = vs.filter(function(v){ return v.fase === 'orden' }).length; return p ? {n:p} : null }
   if(id === 'produccion') return {n:vs.filter(B.enProduccion).length};
+  if(id === 'herreria' && window.Vistas && Vistas.herreriaCuenta) return {n:Vistas.herreriaCuenta()};
   if(id === 'entregas') return {n:B.S.embarques.filter(function(e){ return e.estado !== 'entregado' || !e.pagado }).length};
   return null;
 }

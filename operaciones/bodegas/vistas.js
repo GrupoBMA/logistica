@@ -925,6 +925,116 @@ Vistas.bitacora = {titulo:'Bitácora', dibujar:function(c){
       (x.antes != null ? '<br><span class="ant">' + esc(x.antes) + '</span> → <b style="font-weight:600">' + esc(x.despues) + '</b>' : '') + '</span></div>' }).join('') + '</div>';
   var q = $('#bq', c); q.oninput = function(){ bitQ = q.value; clearTimeout(q._t); q._t = setTimeout(function(){ X.pintar(); var n = $('#bq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }, 250) };
 }};
-})();
 
 window.addEventListener('resize', function(){ var c = document.getElementById('mpBod'); if(c && window.MapaLista) MapaLista.medir(c) });
+
+/* ---------- Herrería (14-dic-2026, pedido del usuario) ----------
+   Un conjunto de aditamentos por renglón (caja, toldo y nota), con su paso y para qué es:
+   Venta (se crea solo al guardar la orden), Showroom, Existencia o "Se vende solo". */
+var PASOS_H = [['herreria', 'Herrería', 'anvil'], ['pintura', 'Pintura', 'brush'], ['forrado', 'Forrado', 'scissors'], ['listo', 'Listos para montar', 'package']];
+var BOD_H = {bodega1:'b1', bodega2:'b2'};
+function conjuntos(){
+  var crudo = (window.Datos && Datos.crudo.taller) || [], b = X.bodegaUsuario(), porUnidad = {};
+  B.S.vehiculos.forEach(function(v){ if(v.unidad) porUnidad[v.unidad] = v });
+  return crudo.filter(function(t){ return !b || BOD_H[t.bodega] === b }).map(function(t){
+    var vt = t.venta || {}, veh = t.unidad_id ? porUnidad[t.unidad_id] : null;
+    var para = t.sola ? 'sola' : !t.venta ? 'existencia' : vt.tipo === 'cliente' ? 'venta' : vt.tipo === 'showroom' ? 'showroom' : 'existencia';
+    return {id:'T-' + t.id, real:t.id, etapa:t.etapa === 'montado' ? 'montado' : t.etapa, para:para, veh:veh,
+      nombre:Datos.aditamentos(t.aditamentos, t.sola ? null : t.nota) || (t.sola ? t.nota : '') || 'Aditamento',
+      nota:t.sola ? '' : (t.nota || ''), modelo:t.modelo_id, venta:vt,
+      llegada:Date.parse(vt.fecha || t.creado) || 0, desde:Date.parse(t.etapa_desde || t.creado) || Date.now()};
+  });
+}
+Vistas.herreriaCuenta = function(){ return conjuntos().filter(function(t){ return t.etapa !== 'montado' }).length };
+function pasosH(t){
+  var i = t.etapa === 'montado' ? 4 : PASOS_H.map(function(p){ return p[0] }).indexOf(t.etapa), h = '';
+  PASOS_H.forEach(function(p, k){
+    if(k) h += '<span class="l' + (k <= i ? ' ok' : '') + '"></span>';
+    h += '<span class="p ' + (k < i ? 'ok' : k === i ? 'act' : '') + '" title="' + p[1] + '">' + ico(k < i ? 'check' : p[2]) + '</span>';
+  });
+  return '<span class="prog">' + h + '</span>';
+}
+function remH(t){
+  if(t.para === 'venta' || t.para === 'sola'){
+    var o = t.veh ? B.ordenDe(t.veh) : null, num = t.venta.remision || '', abajo = t.venta.sucursal || (o && o.vendedor) || '';
+    if(t.venta.partes > 1) abajo = [t.venta.parte + ' de ' + t.venta.partes, abajo].filter(Boolean).join(' · ');
+    var largo = String(num).length;
+    return '<div class="rm grande' + (largo >= 7 ? ' l7' : largo === 6 ? ' l6' : '') + '"><b>' + esc(num) + '</b>' + (abajo ? '<small>' + esc(abajo) + '</small>' : '') + '</div>';
+  }
+  return '<div class="rm otro"><b>' + (t.para === 'showroom' ? 'Showroom' : 'Existencia') + '</b></div>';
+}
+function dibH(t){
+  if(t.veh) return X.sil(t.veh);
+  return '<span class="sil-c hr-caja">' + ico('box') + '</span>';
+}
+function dondeVeh(t){
+  if(t.para === 'sola') return t.etapa === 'listo' || t.etapa === 'montado' ? 'Lista para entregar' : 'Se vende sola';
+  if(t.para === 'existencia' && !t.veh) return 'Se queda en bodega';
+  if(!t.veh) return t.para === 'showroom' ? 'Para showroom' : 'Su vehículo todavía no tiene lugar';
+  var f = t.veh.fase;
+  if(f === 'montaje') return t.etapa === 'listo' ? 'Su vehículo ya la espera en Montaje' : '<b class="hr-esp">Su vehículo ya la espera en Montaje</b>';
+  if(f === 'orden' || f === 'plan') return 'Su vehículo todavía no entra a armado';
+  return 'Su vehículo va en ' + B.fase(f).nombre;
+}
+var ETQ_H = {venta:['azul', 'Venta'], showroom:['morado', 'Showroom'], existencia:['verde', 'Existencia'], sola:['naranja', 'Se vende solo']};
+function filaH(t){
+  var x = t.veh ? B.ver(t.veh.version) : null, e = ETQ_H[t.para];
+  var btn = t.etapa === 'montado' ? '<span class="chip verde">' + ico('check') + (t.para === 'sola' ? 'Entregado' : 'Montado') + '</span>'
+    : t.etapa === 'listo' ? (t.para === 'sola' ? '<button class="btn pri chico" data-hacc="' + t.id + '">Entregar</button>' : '<span class="chip gris">Lista para montar</span>')
+    : '<button class="btn pri chico" data-hacc="' + t.id + '">✓ Terminar ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase() + '</button>';
+  return '<div class="hr-f"' + (t.veh ? ' data-veh="' + t.veh.id + '"' : '') + '>' + remH(t) +
+    '<div class="veh">' + dibH(t) + '<div style="min-width:0"><b>' + esc(t.nombre) + '</b><small>' +
+      (x ? X.pc(t.veh.color) + esc(x.modelo + ' · ' + B.color(t.veh.color).nombre) : '') + (t.nota ? (x ? ' · ' : '') + esc(t.nota) : '') + '</small></div></div>' +
+    '<div><span class="chip ' + e[0] + '">' + e[1] + '</span></div>' +
+    '<div class="hr-donde">' + dondeVeh(t) + '</div>' +
+    '<div>' + pasosH(t) + '</div><div class="acc">' + btn + '</div></div>';
+}
+function noGuarda(){ var u = X.U(); X.toastError('Estás viendo como ' + (u ? u.nombre : 'la bodega') + ': aquí todavía no se guarda nada.') }
+// Hacer aditamento: qué aditamento, para qué (Showroom con su sucursal o Existencia) y cuántos
+function hacerAditamento(){
+  var ops = Datos.opcionesAdit(), cars = [], sel = {adit:{}, para:null, suc:null, n:1, nota:''};
+  ops.forEach(function(o){ if(cars.indexOf(o.car) < 0) cars.push(o.car) });
+  function pild(attr, val, txt, on){ return '<button class="pild' + (on ? ' on' : '') + '" data-' + attr + '="' + esc(val) + '">' + esc(txt) + '</button>' }
+  function cuerpo(){
+    var h = '<div class="hr-sec"><b>1. ¿Qué aditamento?</b>' + cars.map(function(c){
+      return '<div class="hr-car"><small>' + esc(c) + '</small><div class="pilds">' + ops.filter(function(o){ return o.car === c }).map(function(o){ return pild('ad', o.id, o.nombre, sel.adit[c] === o.id) }).join('') + '</div></div>';
+    }).join('') + '<div class="hr-car"><small>Nota</small><input class="hr-in" id="hrNota" value="' + esc(sel.nota) + '"></div></div>';
+    h += '<div class="hr-sec"><b>2. ¿Para qué?</b><div class="pilds">' + pild('pa', 'showroom', 'Showroom', sel.para === 'showroom') + pild('pa', 'existencia', 'Existencia', sel.para === 'existencia') + '</div></div>';
+    if(sel.para === 'showroom') h += '<div class="hr-sec"><b>3. ¿A qué sucursal?</b><div class="pilds">' + B.SUCURSALES.map(function(s){ return pild('su', s.id, s.nombre, sel.suc === s.id) }).join('') + '</div></div>';
+    h += '<div class="hr-sec"><b>' + (sel.para === 'showroom' ? '4' : '3') + '. ¿Cuántos?</b><div class="hr-cuantos"><button class="btn sec" data-n="-1">−</button><b>' + sel.n + '</b><button class="btn sec" data-n="1">+</button></div></div>';
+    return h;
+  }
+  var m = X.abrirModal('Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
+  function pintarM(){
+    var nota = $('#hrNota', m); if(nota) sel.nota = nota.value;
+    $('.modal-b', m).innerHTML = cuerpo();
+    $$('[data-ad]', m).forEach(function(b){ b.onclick = function(){ var o = ops.filter(function(x){ return String(x.id) === b.dataset.ad })[0]; sel.adit[o.car] = sel.adit[o.car] === o.id ? null : o.id; pintarM() } });
+    $$('[data-pa]', m).forEach(function(b){ b.onclick = function(){ sel.para = b.dataset.pa; pintarM() } });
+    $$('[data-su]', m).forEach(function(b){ b.onclick = function(){ sel.suc = b.dataset.su; pintarM() } });
+    $$('[data-n]', m).forEach(function(b){ b.onclick = function(){ sel.n = Math.max(1, sel.n + +b.dataset.n); pintarM() } });
+  }
+  pintarM();
+  $('[data-x]', m).onclick = X.cerrarModal;
+  $('[data-ok]', m).onclick = function(){
+    var nota = $('#hrNota', m); if(nota) sel.nota = nota.value.trim();
+    var falta = !Object.keys(sel.adit).some(function(k){ return sel.adit[k] }) && !sel.nota ? 'Escoge un aditamento o escribe una nota.'
+      : !sel.para ? 'Escoge para qué es.' : sel.para === 'showroom' && !sel.suc ? 'Escoge la sucursal.' : '';
+    if(falta){ X.toastError(falta); return }
+    X.cerrarModal(); noGuarda();
+  };
+}
+Vistas.herreria = {titulo:'Herrería', dibujar:function(c){
+  var est = mem('herrEst', 'todos'), ts = conjuntos(), n = {todos:0, montado:0};
+  PASOS_H.forEach(function(p){ n[p[0]] = 0 });
+  ts.forEach(function(t){ n[t.etapa] = (n[t.etapa] || 0) + 1; if(t.etapa !== 'montado') n.todos++ });
+  var vs = ts.filter(function(t){ return est === 'todos' ? t.etapa !== 'montado' : t.etapa === est }).sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
+  var menu = [['todos', 'Todos', 'list']].concat(PASOS_H, [['montado', 'Montados o entregados', 'check']]);
+  c.innerHTML = '<div class="hr-top"><button class="btn pri" data-hnuevo>' + ico('plus') + 'Hacer aditamento</button></div>' +
+    '<div class="lst">' + menuLado(menu, est, n, 'hest') + '<div class="lst-d"><div class="lista">' +
+    (vs.length ? '<div class="hr-f hr-h"><span>Remisión</span><span>Aditamento</span><span>Para</span><span>Su vehículo</span><span>Pasos</span><span style="text-align:right">Siguiente</span></div>' + vs.map(filaH).join('') : vacio('Nada por aquí', '')) +
+    '</div></div></div>';
+  $$('[data-hest]', c).forEach(function(b){ b.onclick = function(){ recordar('herrEst', b.dataset.hest); X.pintar() } });
+  $$('[data-hacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); noGuarda() } });
+  $('[data-hnuevo]', c).onclick = hacerAditamento;
+}};
+})();

@@ -229,6 +229,15 @@ function arrancar(){
   });
 }
 
-window.Datos = {cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo};
+// Opciones de aditamento del catálogo (para "Hacer aditamento" de Herrería)
+function opcionesAdit(){
+  var res = [];
+  (CAT ? CAT.caracteristicas : []).forEach(function(c){
+    if(!carAdit[c.id] || c.activa === false) return;
+    (c.opciones || []).forEach(function(o){ if(o.activa !== false) res.push({id:o.id, nombre:o.nombre, car:c.nombre, carId:c.id}) });
+  });
+  return res;
+}
+window.Datos = {cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo, aditamentos:aditamentos, opcionesAdit:opcionesAdit};
 window.addEventListener('DOMContentLoaded', arrancar);
 })();

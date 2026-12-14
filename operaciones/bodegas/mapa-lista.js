@@ -129,6 +129,8 @@ function dibujar(cajaL, vs, o){
 
   var scroll = cajaL.querySelector('.mv-filas'), arriba = scroll && !o.reiniciar ? scroll.scrollTop : 0;
   cajaL.innerHTML = '<div class="mv"><div class="mv-mapa">' + svg + '</div><div class="mv-lado">' + cab + '<div class="mv-filas">' +
+    // En Herrería, un botón lleva al módulo con todo (también lo de existencia y lo que se vende solo)
+    (k === 'herreria' ? '<button class="btn sec mv-ir" data-mvir>' + ico('anvil') + 'Abrir Herrería</button>' : '') +
     (filas || '<div class="vacio-g"><b>' + (o.q ? 'No hay esa remisión' : 'Sin vehículos aquí') + '</b></div>') + '</div></div></div>';
   medir(cajaL);
   var nuevo = cajaL.querySelector('.mv-filas'); nuevo.scrollTop = arriba;
@@ -136,6 +138,7 @@ function dibujar(cajaL, vs, o){
 
   REPINTAR = o.repintar;
   cajaL.querySelector('.mv').addEventListener('click', function(e){
+    if(e.target.closest('[data-mvir]')){ X.ir('herreria'); return }
     var v = e.target.closest('[data-mv]');
     if(v){ e.stopPropagation(); var id = v.dataset.mv; SEL.veh = SEL.veh === id ? null : id; if(SEL.veh) SEL.area = B.V(id).fase; o.repintar(); return }
     var fl = e.target.closest('[data-mvp]');
