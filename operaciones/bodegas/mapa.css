@@ -223,4 +223,5 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .mv-h .prog{margin-top:6px}
 .content:has(#hmBod){max-width:none}
 #hmBod .mv-mapa{height:auto;align-self:start}#hmBod .mv-svg{height:auto}
-.lm-tit{margin:16px 10px 4px;font-size:13px;font-weight:600;color:var(--muted)}
+.lm-tit{margin:14px 0 4px;padding:7px 10px;border-radius:10px;background:#E9ECF1;font-size:13px;font-weight:700;color:var(--text)}
+.lmenu>.lm-tit:first-child{margin-top:0}

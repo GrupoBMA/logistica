@@ -266,6 +266,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   var vs = vista !== 'lista' ? base : q ? hallados : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : esVenta(v) });
   // Todos · En producción · Por armar · Esperan piezas (abre en Todos para que nada se esconda)
   var est = mem('prodEstado', 'todos'), esH = est.indexOf('h-') === 0, cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0};
+  if(esH && !MENU_H.some(function(m){ return m[0] === est })) est = 'h-todos';
   vs.forEach(function(v){ var g = grupoDe(v); cuentaEst[g]++; if(g !== 'entregado') cuentaEst.todos++ });
   if(vista === 'lista' && !q) vs = vs.filter(function(v){ var g = grupoDe(v); return est === 'todos' ? g !== 'entregado' : g === est });
   // Herrería: los conjuntos de la pestaña Ventas (lo que lleva remisión) o Showroom (showroom y existencia)
@@ -319,7 +320,7 @@ function botonesLado(ops, actual, n, attr){
 }
 // Producción arriba y Herrería abajo, con su título (pedido del usuario, 14-dic-2026)
 function menuProdHerr(est, n, nh){
-  return '<nav class="lmenu">' + botonesLado(EST, est, n, 'est') + '<div class="lm-tit">Herrería</div>' + botonesLado(MENU_H, est, nh, 'est') + '</nav>';
+  return '<nav class="lmenu"><div class="lm-tit">Vehículos</div>' + botonesLado(EST, est, n, 'est') + '<div class="lm-tit">Herrería</div>' + botonesLado(MENU_H, est, nh, 'est') + '</nav>';
 }
 // Menú a la izquierda: [id, nombre, ícono], lo elegido, conteos y el atributo que lo identifica
 function menuLado(ops, actual, n, attr){
@@ -1150,7 +1151,8 @@ function hacerAditamento(){
 /* Herrería ya no es un módulo aparte (pedido del usuario, 14-dic-2026): su submenú va abajo del de Producción, en la Lista,
    y su mapa es la franja de arriba del Mapa de Producción. Quien llegue a #/herreria va a Producción › Lista › Herrería. */
 function esVentaH(t){ return t.para === 'venta' || t.para === 'sola' }
-var MENU_H = [['h-todos', 'Todos', 'list'], ['h-herreria', 'Herrería', 'anvil'], ['h-pintura', 'Pintura', 'brush'], ['h-forrado', 'Forrado', 'scissors'], ['h-listo', 'Listos para montar', 'package'], ['h-montado', 'Montados o entregados', 'check']];
+// Herrería solo con Todos y Listos para montar (pedido del usuario, 14-dic-2026)
+var MENU_H = [['h-todos', 'Todos', 'list'], ['h-listo', 'Listos para montar', 'package']];
 function listaHerreria(ts, est){
   var e = est.slice(2), vs = ts.filter(function(t){ return e === 'todos' ? t.etapa !== 'montado' : t.etapa === e }).sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
   return '<div class="lista">' + (vs.length ? '<div class="hr-f hr-h"><span>Remisión</span><span>Aditamento</span><span>Para</span><span>Su vehículo</span><span>Pasos</span><span style="text-align:right">Siguiente</span></div>' + vs.map(filaH).join('') : vacio('Nada por aquí', '')) + '</div>';
