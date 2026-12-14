@@ -222,3 +222,4 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .mv-h .mv-q .hr-donde{margin-top:2px}
 .mv-h .prog{margin-top:6px}
 .content:has(#hmBod){max-width:none}
+#hmBod .mv-mapa{height:auto;align-self:start}#hmBod .mv-svg{height:auto}

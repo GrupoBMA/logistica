@@ -1156,11 +1156,17 @@ function mapaH(caja, ts){
   var vivos = ts.filter(function(t){ return t.etapa !== 'montado' }).sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
   var por = {}; PASOS_H.forEach(function(p){ por[p[0]] = vivos.filter(function(t){ return t.etapa === p[0] }) });
   if(HSEL.id && !vivos.some(function(t){ return t.id === HSEL.id })) HSEL.id = null;
-  // El plano toma la forma del espacio que hay: alto fijo y el ancho que toque
-  var H = 1000, W = Math.max(900, Math.min(2200, Math.round(H * (mapaH.ratio || 1)))), x0 = 40, gap = 30, w = (W - 2 * x0 - 3 * gap) / 4, y0 = 50, h = 790, s = '';
+  // Columnas bajitas (pedido del usuario, 14-dic-2026): miden lo que ocupan sus aditamentos (mínimo 3 renglones)
+  // y solo crecen hasta lo que cabe en la pantalla; el ancho es fijo y los dibujos van dos por renglón
+  var W = 900, x0 = 30, gap = 24, w = (W - 2 * x0 - 3 * gap) / 4, y0 = 40, s = '';
+  var cols = 2, cw = (w - 16) / cols, ch = cw * .7, mas = 0;
+  PASOS_H.forEach(function(p){ mas = Math.max(mas, por[p[0]].length) });
+  var renglones = Math.max(3, Math.ceil(mas / cols)), maxH = mapaH.maxH || 1e9;
+  while(renglones > 3 && y0 + 104 + renglones * (ch + 8) + 8 + 120 > maxH) renglones--;
+  var h = 104 + renglones * (ch + 8) + 8, H = y0 + h + 130;
   s += '<rect x="6" y="6" width="' + (W - 12) + '" height="' + (H - 12) + '" rx="26" fill="var(--surface)" stroke="#C7C7CC" stroke-width="6"/>';
   // La banda corre abajo de los pasos, de izquierda a derecha, y sale a Montaje
-  var by = y0 + h + 60;
+  var by = y0 + h + 50;
   s += '<path class="mv-banda" d="M 20 ' + by + ' H ' + (W - 70) + '"/><path class="mv-flujo" d="M 20 ' + by + ' H ' + (W - 70) + '"/>' +
     '<path d="M ' + (W - 72) + ' ' + (by - 22) + ' l 44 22 l -44 22 z" fill="#1D4049"/>' +
     '<text class="mv-t" x="' + (W - 60) + '" y="' + (by + 52) + '" style="text-anchor:end">A Montaje</text>';
@@ -1173,14 +1179,14 @@ function mapaH(caja, ts){
       svgIco(p[2], x + w / 2 - 34, y0 + 14, 34, col) +
       '<g transform="translate(' + (x + w / 2 + 20) + ' ' + (y0 + 31) + ')"><circle r="17" fill="' + (en.length ? '#1D1D1F' : '#C7C7CC') + '"/><text class="mv-n" y="6">' + en.length + '</text></g>' +
       '<text class="mv-t" x="' + (x + w / 2) + '" y="' + (y0 + 78) + '" style="text-anchor:middle">' + (p[0] === 'listo' ? 'Para montar' : esc(p[1])) + '</text>';
-    var cols = w > 420 ? 3 : 2, cw = (w - 24) / cols, ch = cw * .66, filas = Math.floor((h - 114) / (ch + 8)), cupo = cols * filas, ver = en.length > cupo ? en.slice(0, cupo - 1) : en;
+    var cupo = cols * renglones, ver = en.length > cupo ? en.slice(0, cupo - 1) : en;
     ver.forEach(function(t, i){
-      var ax = x + 12 + (i % cols) * cw, ay = y0 + 100 + Math.floor(i / cols) * (ch + 8);
+      var ax = x + 8 + (i % cols) * cw, ay = y0 + 100 + Math.floor(i / cols) * (ch + 8);
       s += '<g class="mv-v hm-a' + (HSEL.id === t.id ? ' sel' : '') + '" data-ha="' + t.id + '"><rect class="aro" x="' + (ax + 2) + '" y="' + ay + '" width="' + (cw - 4) + '" height="' + ch + '" rx="10"/>' +
         '<rect x="' + (ax + 5) + '" y="' + (ay + 3) + '" width="' + (cw - 10) + '" height="' + (ch - 6) + '" rx="8" fill="var(--surface)"/>' +
         Vistas.svgAdit(t.nombre + (t.venta.remision ? ' · ' + t.venta.remision : ''), ax + 8, ay + 5, cw - 16, ch - 10) + '</g>';
     });
-    if(en.length > cupo){ var i2 = cupo - 1; s += '<text class="mv-mas" x="' + (x + 12 + (i2 % cols) * cw + cw / 2) + '" y="' + (y0 + 100 + Math.floor(i2 / cols) * (ch + 8) + ch / 2 + 7) + '">+' + (en.length - ver.length) + '</text>' }
+    if(en.length > cupo){ var i2 = cupo - 1; s += '<text class="mv-mas" x="' + (x + 8 + (i2 % cols) * cw + cw / 2) + '" y="' + (y0 + 100 + Math.floor(i2 / cols) * (ch + 8) + ch / 2 + 7) + '">+' + (en.length - ver.length) + '</text>' }
     s += '</g>';
   });
   var k = PASOS_H.map(function(p){ return p[0] }).indexOf(HSEL.paso), P = PASOS_H[k], en = por[HSEL.paso];
@@ -1192,9 +1198,11 @@ function mapaH(caja, ts){
     '<div class="mv-lado">' + cab + '<div class="mv-filas">' + (en.map(function(t){ return Vistas.filaAditMapa(t).replace('class="mv-f mv-h', 'data-hid="' + t.id + '" class="mv-f mv-h' + (HSEL.id === t.id ? ' sel' : '')) }).join('') ||
       '<div class="vacio-g"><b>Sin aditamentos aquí</b></div>') + '</div></div></div>';
   if(window.MapaLista) MapaLista.medir(caja);
-  // Si la forma del espacio cambió, se vuelve a dibujar con el ancho que toca
-  var m = caja.querySelector('.mv-mapa'), r0 = m.clientHeight ? m.clientWidth / m.clientHeight : 1;
-  if(window.innerWidth >= 900 && Math.abs(r0 - (mapaH.ratio || 1)) > .03){ mapaH.ratio = r0; return mapaH(caja, ts) }
+  // La lista más angosta que en Producción, para que el mapa y sus dibujos salgan más grandes
+  var mv = caja.querySelector('.mv'); if(window.innerWidth >= 900) mv.style.gridTemplateColumns = 'minmax(0,1fr) ' + (window.innerWidth < 1250 ? 440 : 520) + 'px';
+  // Lo más alto que puede ser el plano sin salirse de la pantalla; si cambió, se vuelve a dibujar
+  var m = caja.querySelector('.mv-mapa'), mx = m.clientWidth && mv.clientHeight ? Math.round(mv.clientHeight * W / m.clientWidth) : 0;
+  if(window.innerWidth >= 900 && mx && Math.abs(mx - (mapaH.maxH || 0)) > 20){ mapaH.maxH = mx; return mapaH(caja, ts) }
   var filasEl = caja.querySelector('.mv-filas'); filasEl.scrollTop = arriba;
   if(HSEL.id){ var r = filasEl.querySelector('[data-hid="' + HSEL.id + '"]'); if(r) r.scrollIntoView({block:'nearest'}) }
   caja.querySelector('.mv').onclick = function(e){
