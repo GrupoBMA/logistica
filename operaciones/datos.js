@@ -128,7 +128,8 @@ function aditamentos(ops, nota){
   if(nota) res.push(nota);
   return res.join(' · ');
 }
-function remSuc(v){ return v.sucursal ? v.sucursal + '-' + v.remision : v.remision + (v.vendedor ? ' · ' + v.vendedor : '') }
+// La remisión va primero y luego la sucursal: 152 - GDL, nunca GDL-152 (pedido del usuario, 14-dic-2026)
+function remSuc(v){ return v.sucursal ? v.remision + ' - ' + v.sucursal : v.remision + (v.vendedor ? ' · ' + v.vendedor : '') }
 
 /* ---------- Del formato de Supabase al del rediseño ---------- */
 function traducir(r){
@@ -142,7 +143,7 @@ function traducir(r){
     var id = 'O-' + venta_id;
     if(ord[id]) return ord[id];
     var tipo = v.tipo === 'showroom' ? 'showroom' : v.tipo === 'existencia' ? 'existencia' : 'venta';
-    return ord[id] = {id:id, real:venta_id, tipo:tipo, remision:tipo === 'venta' ? remSuc(v) : null, num:tipo === 'venta' ? (v.sucursal ? v.sucursal + '-' : '') + v.remision : null, sucursal:v.sucursal || null,
+    return ord[id] = {id:id, real:venta_id, tipo:tipo, remision:tipo === 'venta' ? remSuc(v) : null, num:tipo === 'venta' ? v.remision + (v.sucursal ? ' - ' + v.sucursal : '') : null, sucursal:v.sucursal || null,
       vendedor:v.vendedor || null, destino:v.destino || (tipo === 'existencia' ? 'Existencia en bodega' : tipo === 'showroom' ? 'Showroom' : ''),
       tipoDestino:v.tipo_destino || null, cp:v.cp || null, fecha:ms(v.fecha), requerida:null, nota:v.nota || '', bodega:BOD[bodega] || bodega};
   }

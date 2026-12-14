@@ -275,3 +275,11 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .np-linea:hover{background:var(--bg)}
 .np-cant{flex:0 0 auto;min-width:38px;padding-right:12px;border-right:1px solid var(--line-2);font-size:22px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 .mv-banda.esp{stroke:#7C5CC4}
+/* Ficha del vehículo en las ventanas de confirmar */
+.cf-veh{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--bg);margin-bottom:12px}
+.cf-veh .sil-c{width:96px}
+.cf-d{min-width:0}
+.cf-d b{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.cf-d span{display:block;font-size:14.5px;font-weight:500;margin-top:2px}
+.cf-d small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:3px}
+.cf-p{margin:0 2px 4px;color:#3A3A3F}

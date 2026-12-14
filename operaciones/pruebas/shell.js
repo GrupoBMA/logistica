@@ -379,9 +379,9 @@ function ejecutar(v, accion){
     case 'empezar': if(hacer('empezar', v)) toast('Trabajo iniciado · ' + B.corto(v)); break;
     case 'terminar': if(v.fase === 'armado') pedirSerie(v); else pasar(v, '¿Terminó detallado y pintura?', v.especial ? 'montaje' : 'final', function(){ return hacer('terminar', v) }); break;
     // Revisión, mecánica y activación: por ahora solo "Pasó la revisión" (lo harán las tablets); la final sigue con su lista
-    case 'revisar': if(v.fase === 'revision') pasar(v, '¿Pasó la revisión, mecánica y activación?', 'pintura', function(){ return hacer('revisar', v, B.CHECK_REV.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó'); else modalRevision(v); break;
+    case 'revisar': if(v.fase === 'revision') pasar(v, '¿Pasó la revisión, mecánica y activación?', 'pintura', function(){ return hacer('revisar', v, B.CHECK_REV.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó', true); else modalRevision(v); break;
     // La Revisión final también, solo con su ventana (pedido del usuario, 14-dic-2026)
-    case 'revisarFinal': pasar(v, '¿Pasó la revisión final?', 'listo', function(){ return hacer('revisar', v, B.CHECK_FINAL.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó'); break;
+    case 'revisarFinal': pasar(v, '¿Pasó la revisión final?', 'listo', function(){ return hacer('revisar', v, B.CHECK_FINAL.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó', true); break;
     case 'reparado': case 'resolver': modalResolver(v); break;
     case 'montar': pasar(v, '¿Terminó el montaje?', 'final', function(){ return hacer('montar', v) }); break;
     case 'embarcar': ir('rutas'); setTimeout(function(){ var r = B.rutaDe(B.ordenDe(v).destino); if(r) Vistas.abrirRuta(r.id, [v.id]); else toastError('Su destino no está en ninguna ruta. Agrégalo a una ruta primero.') }, 0); break;
@@ -389,14 +389,42 @@ function ejecutar(v, accion){
   }
 }
 // Ventana para confirmar que el vehículo pasa a otra estación
-function pasar(v, titulo, destino, fn, btn){
-  confirmar(titulo, B.corto(v) + ' · ' + B.nombreVeh(v) + ' pasa a ' + B.fase(destino).nombre + '.', btn || 'Sí, pasar a ' + B.fase(destino).nombre, function(){
-    if(fn()) toast(B.corto(v) + ' pasa a ' + B.fase(destino).nombre);
-  });
+// La ficha del vehículo arriba de cada ventana, para no confundirse de vehículo (pedido del usuario, 14-dic-2026)
+function fichaVeh(v){
+  var x = B.ver(v.version), c = B.color(v.color), conf = x.conf && x.conf !== 'Normal' ? ' · ' + x.conf : '';
+  return '<div class="cf-veh">' + sil(v) + '<div class="cf-d"><b>' + esc(B.corto(v)) + '</b><span>' + esc(x.modelo + conf) + '</span>' +
+    '<small>' + [c ? pc(v.color) + esc(c.nombre) : '', v.serie ? 'Serie ' + esc(v.serie) : '', esc(B.destinoDe(v) || '')].filter(Boolean).join(' · ') + '</small>' +
+    (v.especial ? '<small>Especial: ' + esc(v.especial.caja) + '</small>' : '') + '</div></div>';
+}
+/* Ventana para confirmar que el vehículo pasa a otra estación. En las revisiones (noPaso) también está "No pasó":
+   pide qué falló y lo manda a Reparación (pedido del usuario, 14-dic-2026) */
+function pasar(v, titulo, destino, fn, btn, noPaso){
+  var a = B.fase(destino).nombre;
+  function inicio(){
+    var m = abrirModal(titulo, fichaVeh(v) + '<p class="cf-p">Pasa a <b>' + esc(a) + '</b>.</p>',
+      (noPaso ? '<button class="btn rojo" data-no style="margin-right:auto">No pasó</button>' : '') +
+      '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>' + esc(btn || 'Sí, pasar a ' + a) + '</button>', {chico:true});
+    $('[data-x]', m).onclick = cerrarModal;
+    $('[data-ok]', m).onclick = function(){ if(fn()){ cerrarModal(); toast(B.corto(v) + ' pasa a ' + a) } };
+    var no = $('[data-no]', m); if(no) no.onclick = falla;
+  }
+  function falla(){
+    var m = abrirModal('No pasó la revisión', fichaVeh(v) + '<div class="grupo"><div class="campo"><label>¿Qué falló?</label><textarea id="cfFalla" rows="3"></textarea></div></div>',
+      '<button class="btn sec" data-x>Atrás</button><button class="btn rojo" data-ok>Mandar a Reparación</button>', {chico:true});
+    $('[data-x]', m).onclick = inicio;
+    $('[data-ok]', m).onclick = function(){
+      var d = $('#cfFalla', m).value.trim(); if(!d){ $('#cfFalla', m).focus(); $('#cfFalla', m).closest('.campo').classList.add('err'); return }
+      var lista = v.fase === 'final' ? B.CHECK_FINAL : B.CHECK_REV;
+      var res = lista.map(function(c, i){ return {t:c.t, r:i ? 'ok' : 'mal', crit:c.crit} });
+      if(hacer('revisar', v, res, {detalle:d}) !== false || v.fase === 'reparacion'){ cerrarModal(); toast(B.corto(v) + ' pasa a Reparación') }
+    };
+    setTimeout(function(){ $('#cfFalla', m).focus() }, 60);
+  }
+  inicio();
 }
 function pedirSerie(v){
   var k = B.S.kits.filter(function(x){ return x.id === v.kit })[0];
-  var m = abrirModal('Terminar armado', '<div class="grupo"><div class="campo"><label>Número de serie</label><input id="serie" value="' + esc(k && k.serie || '') + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div></div>' +
+  var m = abrirModal('Terminar armado', fichaVeh(v) + '<div class="grupo"><div class="campo"><label>Número de serie</label><input id="serie" value="' + esc(k && k.serie || '') + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div></div>' +
     (k ? '<div class="aviso-b azul">' + ico('layers') + '<span>Se llenó con la serie del kit ' + k.id + '. Revisa que coincida con la del chasis.</span></div>' : ''),
     '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Terminar y pasar a Revisión</button>', {chico:true});
   $('[data-x]', m).onclick = cerrarModal;
@@ -442,7 +470,7 @@ function guardarFoto(v, file, fn){
 }
 function modalResolver(v){
   var rep = v.fase === 'reparacion';
-  var m = abrirModal(rep ? 'Confirmar reparación' : 'Resolver problema', '<div class="aviso-b ' + (rep ? 'naranja' : 'rojo') + '">' + ico('alert') + '<span><b>' + esc(v.problema ? v.problema.motivo : 'Problema') + '</b> · ' + esc(v.problema ? v.problema.detalle : '') + '</span></div>' +
+  var m = abrirModal(rep ? 'Confirmar reparación' : 'Resolver problema', fichaVeh(v) + '<div class="aviso-b ' + (rep ? 'naranja' : 'rojo') + '">' + ico('alert') + '<span><b>' + esc(v.problema ? v.problema.motivo : 'Problema') + '</b> · ' + esc(v.problema ? v.problema.detalle : '') + '</span></div>' +
     '<div class="grupo"><div class="campo"><textarea id="sol" placeholder="¿Qué se hizo? Ejemplo: se cambió el arnés"></textarea></div></div>' +
     (rep ? '<div class="aviso-b azul">' + ico('clipboard') + '<span>Regresa a ' + B.fase(v.problema && v.problema.regresa || 'revision').nombre + ' para revisarlo otra vez.</span></div>' : ''),
     '<button class="btn sec" data-x>Cancelar</button><button class="btn verde" data-ok>' + (rep ? 'Reparado, volver a revisar' : 'Marcar como resuelto') + '</button>', {chico:true});

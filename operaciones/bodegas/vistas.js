@@ -27,7 +27,7 @@ function remCelda(v, enLista){
   if(enLista && o.tipo === 'venta'){
     // En Lista (pedido del usuario, 11-dic-2026): el puro número y abajo la sucursal, como los que llevan vendedor
     var abajo = [v.parte, o.sucursal || o.vendedor].filter(Boolean).join(' · ');
-    var num = o.num && o.sucursal && o.num.indexOf(o.sucursal + '-') === 0 ? o.num.slice(o.sucursal.length + 1) : o.num;
+    var num = o.num && o.sucursal && o.num.slice(-(o.sucursal.length + 3)) === ' - ' + o.sucursal ? o.num.slice(0, -(o.sucursal.length + 3)) : o.num;
     // Si la remisión es larga (FACT-13), la letra baja para que se vea completa (pedido del usuario, 12-dic-2026)
     var largo = String(num || '').length, tam = largo >= 7 ? ' l7' : largo === 6 ? ' l6' : '';
     return '<div class="rm grande' + tam + '"><b>' + esc(num) + '</b>' + (abajo ? '<small>' + esc(abajo) + '</small>' : '') + '</div>';
@@ -248,7 +248,7 @@ var PQ = '';
 function qRem(q){ return String(q || '').toLowerCase().replace(/\s+/g, '') }
 function esRem(v, q){
   var o = B.ordenDe(v); if(o.tipo !== 'venta' || !q) return false;
-  var num = qRem(o.num), solo = o.sucursal && num.indexOf(qRem(o.sucursal) + '-') === 0 ? num.slice(o.sucursal.length + 1) : num;
+  var num = qRem(o.num), fin = '-' + qRem(o.sucursal), solo = o.sucursal && num.slice(-fin.length) === fin ? num.slice(0, -fin.length) : num;
   return solo.indexOf(q) === 0 || num.indexOf(q) === 0;
 }
 Vistas.produccion = {titulo:'Producción', dibujar:function(c){
