@@ -323,3 +323,15 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
   .lst-d .lh,.lst-d .lr{grid-template-columns:84px minmax(0,1fr) 130px}
   .lst-d .lh>:nth-child(4),.lst-d .lr>:nth-child(4){display:none}
 }
+
+/* Ficha del aditamento (14-dic-2026) */
+.fa-dib{display:flex;justify-content:center;margin-bottom:14px}
+.exp-top .fa-dib .sil-c{width:200px;margin:0}
+.fa-veh{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--raised);cursor:pointer}
+.fa-veh:active{transform:scale(.99)}
+.fa-veh .sil-c{width:72px;flex:none}
+.fa-veh b{display:flex;align-items:center;gap:6px;font-size:15px}
+.fa-veh small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.fa-ir{margin-left:auto;display:flex;align-items:center;gap:2px;color:var(--blue);font-size:13.5px;font-weight:600;white-space:nowrap}
+.fa-ir svg.i{width:16px;height:16px}
+[data-adit]{cursor:pointer}

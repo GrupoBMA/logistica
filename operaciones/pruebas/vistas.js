@@ -1372,8 +1372,54 @@ Vistas.confirmarTaller = function(id){
   var m = X.abrirModal(tit, ficha + '<p class="cf-p">' + (t.etapa === 'listo' ? 'Se marca como <b>entregado</b>.' : 'Pasa a <b>' + esc(a) + '</b>.') + '</p>',
     '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>' + (t.etapa === 'listo' ? 'Sí, entregar' : 'Sí, pasar a ' + esc(a)) + '</button>', {chico:true});
   $('[data-x]', m).onclick = X.cerrarModal;
-  $('[data-ok]', m).onclick = function(){ X.cerrarModal(); if(Pruebas.taller(t.id)) X.toast(t.etapa === 'listo' ? 'Entregado' : 'Pasa a ' + a) };
+  $('[data-ok]', m).onclick = function(){ X.cerrarModal(); if(Pruebas.taller(t.id)){ X.toast(t.etapa === 'listo' ? 'Entregado' : 'Pasa a ' + a); if(X.UI.panel && X.UI.panel.id === t.id) X.UI.panel.refrescar() } };
 };
+// Ficha del aditamento (pedido del usuario, 14-dic-2026): al picar un aditamento de Herrería se abre la suya, no la del vehículo
+var PASOS_FA = [['porhacer', 'Por hacer', 'inbox']].concat(PASOS_H);
+Vistas.fichaAdit = function(id){
+  var buscar = function(){ return conjuntos().filter(function(c){ return c.id === id })[0] };
+  if(!buscar()) return;
+  var p = X.abrirPanel(function(){ var t = buscar(); return t ? t.nombre : 'Aditamento' }, function(b, pie){
+    var t = buscar(); if(!t){ X.cerrarPanel(); return }
+    var e = ETQ_H[t.para], vt = t.venta || {}, x = t.veh ? B.ver(t.veh.version) : null, o = t.veh ? B.ordenDe(t.veh) : null;
+    var fin = t.para === 'sola' ? 'Entregado' : 'Montado';
+    var i = t.etapa === 'montado' ? PASOS_FA.length : PASOS_FA.map(function(q){ return q[0] }).indexOf(t.etapa);
+    var dato = function(a, v){ return '<div><small>' + a + '</small><b>' + v + '</b></div>' };
+    var h = '<div class="exp-top"><div class="fa-dib">' + icoAdit(t.nombre) + '</div>' +
+      '<h2>' + esc(t.nombre) + '</h2>' + (t.nota ? '<div class="sub">' + esc(t.nota) + '</div>' : '') +
+      '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="chip ' + e[0] + '">' + e[1] + '</span>' +
+        '<span class="chip">' + (t.etapa === 'montado' ? ico('check') + fin : ico((PASOS_FA[i] || [])[2] || 'box') + esc((PASOS_FA[i] || [])[1] || '')) + '</span></div>' +
+      '<div class="datos">' +
+        (vt.remision ? dato('Remisión', esc(vt.remision + (vt.sucursal ? ' - ' + vt.sucursal : ''))) : dato('Para', e[1])) +
+        (vt.partes > 1 ? dato('Parte', vt.parte + ' de ' + vt.partes) : '') +
+        (vt.vendedor || (o && o.vendedor) ? dato('Vendedor', esc(vt.vendedor || o.vendedor)) : '') +
+        (vt.destino ? dato('Destino', esc(vt.destino)) : '') +
+        dato('En este paso desde', X.fecha(t.desde, true)) +
+      '</div></div>';
+    // Su vehículo (si tiene): se puede abrir su ficha
+    if(t.veh) h += '<div class="linea-t"><h4>' + ico('truck') + 'Su vehículo</h4><div class="fa-veh" data-faveh="' + t.veh.id + '">' + X.sil(t.veh) +
+      '<div style="min-width:0"><b>' + X.pc(t.veh.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf) + '</span></b>' +
+      '<small>' + esc(B.color(t.veh.color).nombre) + ' · ' + dondeVeh(t) + '</small></div><span class="fa-ir">Ver ficha ' + ico('chevR') + '</span></div></div>';
+    // Sus pasos
+    h += '<div class="linea-t"><h4>' + ico('anvil') + 'Pasos en Herrería</h4><div class="tl">' + PASOS_FA.concat([['montado', fin, 'check']]).map(function(q, k){
+      var cl = k < i ? 'ok' : k === i ? 'act' : '';
+      return '<div class="tl-p ' + cl + '"><span class="p">' + ico(k < i ? 'check' : q[2]) + '</span><div><b>' + esc(q[1]) + '</b><small>' +
+        (k === i ? 'Desde ' + X.fecha(t.desde, true) : k < i ? 'Hecho' : 'Pendiente') + '</small></div></div>';
+    }).join('') + '</div></div>';
+    b.innerHTML = h;
+    var fv = $('[data-faveh]', b); if(fv) fv.onclick = function(){ X.abrirVeh(fv.dataset.faveh) };
+    // Pie: el botón de su paso
+    var txt = t.etapa === 'montado' ? '' : t.etapa === 'listo' ? (t.para === 'sola' ? 'Entregar' : '') : t.etapa === 'porhacer' ? 'Pasar a herrería' : '✓ Terminar ' + PASOS_H.filter(function(q){ return q[0] === t.etapa })[0][1].toLowerCase();
+    pie.classList.remove('hidden');
+    pie.innerHTML = txt ? '<button class="btn grande pri" style="flex:1" data-faacc>' + esc(txt) + '</button>'
+      : '<span style="flex:1;color:var(--muted);align-self:center">' + (t.etapa === 'listo' ? 'Lista para montar: se monta desde Montaje' : fin) + '</span>';
+    var ba = $('[data-faacc]', pie); if(ba) ba.onclick = function(){ Vistas.confirmarTaller(t.id) };
+  }, {id:id});
+};
+document.addEventListener('click', function(e){
+  var r = e.target.closest('[data-adit]');
+  if(r && !e.target.closest('[data-hacc]') && !e.target.closest('button')) Vistas.fichaAdit(r.dataset.adit);
+});
 // Para el mapa: el dibujo del aditamento dentro del plano (sin trazo fijo, porque el plano se escala)
 Vistas.svgAdit = function(nombre, x, y, w, h){
   var k = tipoAdit(nombre), cont = k ? DIB_ADIT[k]().replace(new RegExp(NS, 'g'), '') : cajaAd(22, 16, 40, 26);
@@ -1395,7 +1441,7 @@ function filaH(t){
   var btn = t.etapa === 'montado' ? '<span class="chip verde">' + ico('check') + (t.para === 'sola' ? 'Entregado' : 'Montado') + '</span>'
     : t.etapa === 'listo' ? (t.para === 'sola' ? '<button class="btn pri chico" data-hacc="' + t.id + '">Entregar</button>' : '<span class="chip gris">Lista para montar</span>')
     : '<button class="btn pri chico" data-hacc="' + t.id + '">' + (t.etapa === 'porhacer' ? 'Pasar a herrería' : '✓ Terminar ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase()) + '</button>';
-  return '<div class="hr-f"' + (t.veh ? ' data-veh="' + t.veh.id + '"' : '') + '>' + remH(t) +
+  return '<div class="hr-f" data-adit="' + t.id + '">' + remH(t) +
     '<div class="veh">' + dibH(t) + '<div style="min-width:0"><b>' + esc(t.nombre) + '</b><small>' +
       (x ? X.pc(t.veh.color) + esc(x.modelo + ' · ' + B.color(t.veh.color).nombre) : '') + (t.nota ? (x ? ' · ' : '') + esc(t.nota) : '') + '</small></div></div>' +
     '<div><span class="chip ' + e[0] + '">' + e[1] + '</span></div>' +
@@ -1411,7 +1457,7 @@ Vistas.filaAditMapa = function(t){
   var e = ETQ_H[t.para], x = t.veh ? B.ver(t.veh.version) : null;
   var btn = t.etapa === 'listo' ? (t.para === 'sola' ? '<button class="btn pri chico" data-hacc="' + t.id + '">Entregar</button>' : '<span class="chip gris">Lista para montar</span>')
     : '<button class="btn pri chico" data-hacc="' + t.id + '">' + (t.etapa === 'porhacer' ? 'Pasar a herrería' : '✓ Terminar ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase()) + '</button>';
-  return '<div class="mv-f mv-h"' + (t.veh ? ' data-veh="' + t.veh.id + '"' : '') + '>' + remH(t) + dibH(t) +
+  return '<div class="mv-f mv-h" data-adit="' + t.id + '">' + remH(t) + dibH(t) +
     '<div class="mv-q"><b>' + esc(t.nombre) + '</b><small><span class="chip ' + e[0] + '">' + e[1] + '</span> ' +
       (x ? X.pc(t.veh.color) + esc(x.modelo + ' · ' + B.color(t.veh.color).nombre) : '') + '</small>' +
       '<small class="hr-donde">' + dondeVeh(t) + '</small>' + pasosH(t) + '</div>' +
