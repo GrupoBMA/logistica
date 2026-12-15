@@ -465,6 +465,20 @@ function pedirSerie(v){
     if(falta){ falta.focus(); return }
     if(hacer('terminar', v, s, mo)){ cerrarModal(); toast(B.corto(v) + ' pasa a Revisión') } };
 }
+// Agregar el código postal que quedó pendiente (15-dic-2026)
+function pedirCP(v, listo){
+  var m = abrirModal('Código postal', fichaVeh(v) + '<div class="grupo"><div class="campo"><label>Código postal</label><input id="cpN" inputmode="numeric" maxlength="5"></div></div>',
+    '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button>', {chico:true});
+  var inp = $('#cpN', m);
+  $('[data-x]', m).onclick = cerrarModal;
+  $('[data-ok]', m).onclick = function(){
+    var c = inp.value.trim(), mal = !/^\d{5}$/.test(c);
+    inp.closest('.campo').classList.toggle('err', mal);
+    if(mal){ inp.focus(); return }
+    if(hacer('ponerCP', v, c)){ cerrarModal(); toast('Código postal guardado'); if(listo) listo() }
+  };
+  setTimeout(function(){ inp.focus() }, 60);
+}
 function modalRevision(v){
   var lista = v.fase === 'final' ? B.CHECK_FINAL : B.CHECK_REV, res = lista.map(function(x){ return {t:x.t, crit:x.crit, r:null} }), fotos = 0;
   if(v.fase === 'final' && !v.especial) res.forEach(function(x){ if(/Caja/.test(x.t)) x.r = 'na' });
@@ -579,6 +593,7 @@ function abrirVeh(id){
         '<div><small>Número de serie</small><b>' + (v.serie || '<span style="color:var(--faint)">Al terminar armado</span>') + '</b></div>' +
         '<div><small>Número de motor</small><b>' + (v.motor ? esc(v.motor) : '<span style="color:var(--faint)">Al terminar armado</span>') + '</b></div>' +
         '<div><small>Destino</small><b>' + esc(B.destinoDe(v)) + '</b></div>' +
+        (o.tipo === 'venta' ? '<div><small>Código postal</small><b>' + (o.cp ? esc(o.cp) : '<span class="chip naranja">Pendiente</span>' + (B.puede(U(), v) ? '<button class="cp-agregar" id="expCP">Agregar</button>' : '')) + '</b></div>' : '') +
         '<div><small>Bodega</small><b>' + B.bodega(v.bodega).nombre + '</b></div>' +
         '<div><small>Orden</small><b>' + o.id + '</b></div>' +
       '</div></div>';
@@ -596,6 +611,7 @@ function abrirVeh(id){
     h += '<div class="grupo" style="padding:4px 14px">' + pestana(v, o, pest) + '</div>';
     b.innerHTML = h;
     $$('.tabs button', b).forEach(function(t){ t.onclick = function(){ pest = t.dataset.t; p.refrescar() } });
+    var bcp = $('#expCP', b); if(bcp) bcp.onclick = function(e){ e.stopPropagation(); pedirCP(v, function(){ p.refrescar() }) };
     var fi = $('#expFoto', b); if(fi) fi.onchange = function(){ guardarFoto(v, fi.files[0], function(){ p.refrescar(); toast('Foto guardada') }) };
     // Pie con la acción principal
     pie.classList.remove('hidden');
@@ -628,7 +644,9 @@ function lineaCaja(v){
 }
 function pestana(v, o, p){
   var fila = function(a, b){ return '<div class="campo" style="min-height:44px"><span class="lab" style="width:140px;color:var(--muted)">' + a + '</span><span style="flex:1">' + b + '</span></div>' };
-  if(p === 'info') return fila('Modelo', esc(B.nombreVeh(v))) + fila('Color', pc(v.color) + ' ' + B.color(v.color).nombre) + fila('Para', o.tipo === 'venta' ? 'Venta · ' + esc(o.vendedor) + ' · ' + esc((B.suc(o.sucursal) || {}).nombre || '') : o.tipo === 'showroom' ? 'Showroom' + (o.sucursal ? ' ' + esc(B.suc(o.sucursal).nombre) : '') : 'Existencia') +
+  var falta = '<span style="color:var(--faint)">Al terminar armado</span>';
+  if(p === 'info') return fila('Modelo', esc(B.nombreVeh(v))) + fila('Color', pc(v.color) + ' ' + B.color(v.color).nombre) +
+    fila('Número de serie', v.serie ? esc(v.serie) : falta) + fila('Número de motor', v.motor ? esc(v.motor) : falta) + fila('Para', o.tipo === 'venta' ? 'Venta · ' + esc(o.vendedor) + ' · ' + esc((B.suc(o.sucursal) || {}).nombre || '') : o.tipo === 'showroom' ? 'Showroom' + (o.sucursal ? ' ' + esc(B.suc(o.sucursal).nombre) : '') : 'Existencia') +
     fila('Fecha de la orden', fecha(o.fecha)) + fila('Fecha requerida', fecha(o.requerida)) + fila('Kit', v.kit ? v.kit : '<span style="color:var(--faint)">Se reserva al programar</span>') + (o.nota ? fila('Observaciones', esc(o.nota)) : '');
   if(p === 'rev') return v.revisiones.length ? v.revisiones.slice().reverse().map(function(r){ return '<div style="padding:10px 0;border-bottom:1px solid var(--line-2)"><b>' + B.fase(r.fase).nombre + '</b> · ' + (r.paso ? '<span class="chip verde">Pasó</span>' : '<span class="chip rojo">No pasó</span>') + '<br><small style="color:var(--muted)">' + fecha(r.ts, true) + ' · ' + esc(r.quien) + '</small><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">' + r.resultados.map(function(x){ return '<span class="chip ' + (x.r === 'ok' ? 'verde' : x.r === 'mal' ? 'rojo' : '') + '">' + esc(x.t) + '</span>' }).join('') + '</div></div>' }).join('') : '<div class="vacio-g">Todavía no tiene revisiones registradas.</div>';
   if(p === 'fotos'){ var f = B.S.fotos[v.id] || []; return '<div style="padding:12px 0"><div class="fotos">' + f.map(function(x){ return '<img src="' + x.src + '" title="' + B.fase(x.fase).nombre + ' · ' + fecha(x.ts, true) + '">' }).join('') + (f.length ? '' : '<div class="ph">' + ico('image') + '</div>') + '</div><label class="btn sec" style="margin-top:10px;cursor:pointer">' + ico('camera') + 'Tomar o subir foto<input type="file" accept="image/*" capture="environment" hidden id="expFoto"></label></div>' }

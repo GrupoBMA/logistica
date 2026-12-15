@@ -286,6 +286,11 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .cf-adit{background:#F1ECFB}
 .cf-adit .cf-d small{margin:0 0 2px}
 .lr .dest small{display:block}
+/* Ventas sin código postal (15-dic-2026): se marcan en la lista; con la tabla angosta (sin Destino) va abajo del vehículo */
+.lr .cp-pend{margin-top:5px;font-size:12px}
+.lr .cp-angosto{display:none}
+@container (max-width:760px){.lst-d .lr .cp-angosto{display:inline-flex}}
+.cp-agregar{margin-left:8px;font-size:13px;font-weight:600;color:var(--blue,#0071e3);background:none;border:0;padding:0;cursor:pointer}
 /* Barra de Producción más grande, como app (pedido del usuario, 14-dic-2026) */
 .pbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
 .pbar .seg{padding:4px;border-radius:14px;gap:3px;background:rgba(118,118,128,.12)}

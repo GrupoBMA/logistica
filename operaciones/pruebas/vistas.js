@@ -52,14 +52,16 @@ function cabLista(){ return '<div class="lh"><span>Remisión</span><span>Vehícu
 function filaLista(v){
   var o = B.ordenDe(v), x = B.ver(v.version);
   return '<div class="lr" data-veh="' + v.id + '">' + remCelda(v, true) +
-    '<div class="veh">' + X.sil(v) + '<div style="min-width:0"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf) + '</span>' + (v.prioridad === 'alta' ? '<span style="color:var(--red)" title="Prioridad">' + ico('star') + '</span>' : '') + '</b><small>' + esc(B.color(v.color).nombre) + (v.especial ? ' · ' + esc(v.especial.caja) : '') + '</small></div></div>' +
+    '<div class="veh">' + X.sil(v) + '<div style="min-width:0"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf) + '</span>' + (v.prioridad === 'alta' ? '<span style="color:var(--red)" title="Prioridad">' + ico('star') + '</span>' : '') + '</b><small>' + esc(B.color(v.color).nombre) + (v.especial ? ' · ' + esc(v.especial.caja) : '') + '</small>' + (sinCP(v) ? '<span class="chip naranja cp-pend cp-angosto">CP pendiente</span>' : '') + '</div></div>' +
     // Entregados: el destino, la fecha y el chofer con que salió (pedido del usuario, 14-dic-2026)
     (v.entregaDatos ? '<div class="dest"><b>' + esc(v.entregaDatos.destino) + '</b><small>' + esc(fechaCorta(v.entregaDatos.fecha)) + '</small><small>Chofer: ' + esc(v.entregaDatos.chofer) + '</small></div>'
-      : '<div class="dest"><b>' + esc(B.destinoDe(v)) + '</b><small>' + B.bodega(v.bodega).nombre + '</small></div>') +
+      : '<div class="dest"><b>' + esc(B.destinoDe(v)) + '</b><small>' + B.bodega(v.bodega).nombre + '</small>' + (sinCP(v) ? '<span class="chip naranja cp-pend">CP pendiente</span>' : '') + '</div>') +
     '<div>' + X.progreso(v) + (v.especial ? '<div style="margin-top:4px;display:flex;align-items:center;gap:6px"><small style="color:var(--muted);font-size:11px">Caja</small>' + X.progresoCaja(v) + '</div>' : '') + '</div>' +
     '<div class="fcompra">' + fechaCompra(o) + '</div><div>' + X.chipEstado(v) + '</div>' +
     '<div class="acc">' + (GRUPO[v.id] === 'espera' ? '<span class="chip morado">' + ico('lock') + 'Esperan piezas</span>' : X.botonAccion(v, true)) + '</div></div>';
 }
+// Venta sin código postal (puede quedar pendiente, pero se marca en la lista; pedido del usuario, 15-dic-2026)
+function sinCP(v){ var o = B.ordenDe(v); return o.tipo === 'venta' && !o.cp && !v.entregaDatos }
 function fechaCorta(iso){ var p = String(iso || '').split('-'); return p.length === 3 ? +p[2] + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][+p[1] - 1] + ' ' + p[0] : iso || '' }
 function fechaCompra(o){
   if(o.tipo !== 'venta' || !o.fecha) return '<span style="color:var(--muted)">—</span>';
@@ -1405,7 +1407,8 @@ Vistas.fichaAdit = function(id){
     // Su vehículo (si tiene): se puede abrir su ficha
     if(t.veh) h += '<div class="linea-t"><h4>' + ico('truck') + 'Su vehículo</h4><div class="fa-veh" data-faveh="' + t.veh.id + '">' + X.sil(t.veh) +
       '<div style="min-width:0"><b>' + X.pc(t.veh.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf) + '</span></b>' +
-      '<small>' + esc(B.color(t.veh.color).nombre) + ' · ' + dondeVeh(t) + '</small></div><span class="fa-ir">Ver ficha ' + ico('chevR') + '</span></div></div>';
+      '<small>' + esc(B.color(t.veh.color).nombre) + ' · ' + dondeVeh(t) + '</small>' +
+      (t.veh.serie || t.veh.motor ? '<small>' + [t.veh.serie && 'Serie ' + esc(t.veh.serie), t.veh.motor && 'Motor ' + esc(t.veh.motor)].filter(Boolean).join(' · ') + '</small>' : '') + '</div><span class="fa-ir">Ver ficha ' + ico('chevR') + '</span></div></div>';
     // Sus pasos
     h += '<div class="linea-t"><h4>' + ico('anvil') + 'Pasos en Herrería</h4><div class="tl">' + PASOS_FA.concat([['montado', fin, 'check']]).map(function(q, k){
       var cl = k < i ? 'ok' : k === i ? 'act' : '';

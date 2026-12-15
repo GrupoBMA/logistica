@@ -315,6 +315,13 @@ var A = {
     return e;
   },
   // Página de pruebas: de Listo directo a Entregados, con destino, fecha y chofer (pedido del usuario, 14-dic-2026)
+  /* Código postal que quedó pendiente en la orden (página de pruebas, 15-dic-2026) */
+  ponerCP: function(v, cp){
+    var o = ordenDe(v); cp = String(cp || '').trim();
+    if(o.tipo !== 'venta') throw 'Solo las ventas llevan código postal';
+    if(!/^\d{5}$/.test(cp)) throw 'El código postal lleva 5 números';
+    o.cp = cp; anotar('Código postal', (o.remision || o.id) + ' · ' + cp);
+  },
   mandarEntregado: function(v, d){
     if(v.fase !== 'listo') throw 'Solo los que están en Listo';
     if(!d || !d.chofer) throw 'Escribe el chofer';
