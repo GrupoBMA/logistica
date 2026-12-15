@@ -403,3 +403,6 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .tb-act.gira svg.i{animation:tbGira .8s linear infinite}
 @keyframes tbGira{to{transform:rotate(360deg)}}
 @media (max-width:760px){.tb-act span{display:none}}
+.tb-esp{flex:1}
+.tb-tit{margin:0;padding:4px 28px 10px;font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+@media (max-width:760px){.tb-tit{padding:2px 16px 8px;font-size:22px}}

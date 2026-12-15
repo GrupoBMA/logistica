@@ -76,10 +76,12 @@ function datosVeh(v){
 function pintar(){
   var c = T.cont; if(!c) return;
   var top = function(titulo, atras){
-    return '<div class="tab-top">' + (atras ? '<button class="tab-atras" data-atras="' + atras + '">' + ico('chevL') + 'Atrás</button>' : '') + '<h1>' + esc(titulo) + '</h1>' +
+    return '<div class="tab-top">' + (atras ? '<button class="tab-atras" data-atras="' + atras + '">' + ico('chevL') + 'Atrás</button>' : '') + '<span class="tb-esp"></span>' +
       (T.bod && !T.rev ? '<button class="tab-atras tb-act' + (T.actualizando ? ' gira' : '') + '" data-act title="Actualizar">' + ico('refresh') + '<span>Actualizar</span></button>' : '') +
       (T.persona ? '<span class="chip" style="height:40px;font-size:16px">' + esc(T.persona.nombre) + '</span><button class="tab-atras" data-salir>Salir</button>'
-        : '<button class="tab-atras" data-demo>' + ico('users') + 'Ver la app como</button>') + '</div>' };
+        : '<button class="tab-atras" data-demo>' + ico('users') + 'Ver la app como</button>') + '</div>' +
+      // El título de la estación va en su propio renglón, abajo de la barra (pedido del usuario, 15-dic-2026: no se alcanzaba a ver)
+      '<h1 class="tb-tit">' + esc(titulo) + '</h1>' };
   var h = '';
   if(!T.bod){
     h = top('¿De qué bodega es esta tablet?') + '<div class="tab-b"><div class="est">' + B.BODEGAS.map(function(b){
