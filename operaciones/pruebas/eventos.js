@@ -109,7 +109,9 @@ B.hacer = function(nombre){
 P.repetir = function(renglones){
   var ahora = Date.now, fallaron = 0;
   P.repitiendo = true; B.bloquear(null);
-  (renglones || []).filter(function(p){ return p.tipo === 'accion' }).forEach(function(p){
+  // En el orden en que se hicieron (por su hora), no en el que llegaron: dos guardados casi juntos pueden llegar al revés (15-dic-2026)
+  (renglones || []).filter(function(p){ return p.tipo === 'accion' }).map(function(p, i){ return {p:p, i:i} })
+    .sort(function(a, b){ return (a.p.ts || 0) - (b.p.ts || 0) || a.i - b.i }).map(function(x){ return x.p }).forEach(function(p){
     Date.now = function(){ return p.ts || ahora() }; P.quienRep = p.quien;
     try{
       if(p.accion === '_taller') avanzarTaller(p.args[0]);

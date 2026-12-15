@@ -77,6 +77,7 @@ function pintar(){
   var c = T.cont; if(!c) return;
   var top = function(titulo, atras){
     return '<div class="tab-top">' + (atras ? '<button class="tab-atras" data-atras="' + atras + '">' + ico('chevL') + 'Atrás</button>' : '') + '<h1>' + esc(titulo) + '</h1>' +
+      (T.bod && !T.rev ? '<button class="tab-atras tb-act' + (T.actualizando ? ' gira' : '') + '" data-act title="Actualizar">' + ico('refresh') + '<span>Actualizar</span></button>' : '') +
       (T.persona ? '<span class="chip" style="height:40px;font-size:16px">' + esc(T.persona.nombre) + '</span><button class="tab-atras" data-salir>Salir</button>'
         : '<button class="tab-atras" data-demo>' + ico('users') + 'Ver la app como</button>') + '</div>' };
   var h = '';
@@ -164,6 +165,7 @@ function clic(e){
   var b = e.target.closest('button'); if(!b || !T.cont.contains(b)) return;
   var d = b.dataset;
   if(d.demo !== undefined){ X.menuDemo(b); return }
+  if(d.act !== undefined){ actualizar(true); return }
   if(d.bod){ T.bod = d.bod; localStorage.setItem('bma-tablet-bodega', d.bod); X.U().bodega = d.bod; pintar(); return }
   if(d.cambod !== undefined){ T.bod = null; localStorage.removeItem('bma-tablet-bodega'); pintar(); return }
   if(d.salir !== undefined){ T.persona = null; X.UI.persona = null; T.elegido = null; T.est = null; cerrarRevision(); T.pin = ''; pintar(); return }
@@ -191,9 +193,16 @@ function clic(e){
 var reloj = null;
 function refrescar(){
   if(!T.cont || !document.body.contains(T.cont) || T.rev || T.guardando || document.hidden) return;
-  if(!T.persona || document.activeElement && document.activeElement.id === 'tbQ') return;
-  Datos.cargar().then(function(){ if(!T.rev) pintar() }, function(){});
+  if(document.activeElement && document.activeElement.id === 'tbQ') return;
+  actualizar(false);
 }
+// Botón Actualizar (pedido del usuario, 15-dic-2026) y cada 20 segundos o al volver a la tablet
+function actualizar(aviso){
+  if(T.actualizando) return;
+  T.actualizando = true; if(aviso) pintar();
+  Datos.cargar().then(function(){ T.actualizando = false; if(!T.rev) pintar() }, function(){ T.actualizando = false; if(!T.rev) pintar(); if(aviso) X.toastError('No se pudo actualizar. Revisa tu conexión.') });
+}
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) refrescar() });
 window.Tablet = {
   abrir:function(c){
     T.cont = c; T.persona = null; T.elegido = null; T.est = null; cerrarRevision(); T.pin = ''; X.UI.persona = null;
