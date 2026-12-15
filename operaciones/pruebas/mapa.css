@@ -365,3 +365,5 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .pl-cab small{font-size:13px;color:var(--muted)}
 .pl-cab .barra{flex:1;height:10px;border-radius:5px;background:var(--line-2);overflow:hidden}
 .pl-cab .barra i{display:block;height:100%;background:#34C759;border-radius:5px}
+/* Cantidades en blanco con el 0 de fondo, opaco (15-dic-2026) */
+.stepper input::placeholder{color:var(--muted);opacity:.35}

@@ -387,6 +387,19 @@ var A = {
     c.numero = d.numero; c.llegada = d.llegada; c.bodega = d.bodega; c.esperado = d.esperado;
     anotar('Contenedor corregido', 'Contenedor ' + d.numero);
   },
+  // Corregir la revisión de un contenedor ya revisado (página de pruebas, 15-dic-2026): rehace los kits que no se han usado
+  corregirRevision: function(c, recibido, danos, faltan){
+    if(c.estado !== 'revisado') throw 'Este contenedor todavía no se revisa';
+    var de = S.kits.filter(function(k){ return k.contenedor === c.id }), usados = function(ver, col){ return de.filter(function(k){ return k.version === ver && k.color === col && k.estado !== 'disponible' }).length };
+    de.filter(function(k){ return k.estado !== 'disponible' }).forEach(function(k){
+      var l = recibido.filter(function(x){ return x.ver === k.version && x.col === k.color })[0], u = usados(k.version, k.color);
+      if(!l || l.n < u) throw 'Ya se usaron ' + u + ' kits ' + nombreVeh({version:k.version}) + ' ' + color(k.color).nombre + ' de este contenedor: no puedes poner menos de ' + u;
+    });
+    for(var i = S.kits.length - 1; i >= 0; i--) if(S.kits[i].contenedor === c.id && S.kits[i].estado === 'disponible') S.kits.splice(i, 1);
+    recibido.forEach(function(l){ for(var j = usados(l.ver, l.col); j < l.n; j++){ S.seq.kit++; S.kits.push({id:'K-' + S.seq.kit, bodega:c.bodega, version:l.ver, color:l.col, estado:'disponible', serie:serieNueva(l.ver), vehiculo:null, contenedor:c.id}) } });
+    c.recibido = recibido; c.danos = danos; c.faltan = faltan;
+    anotar('Revisión corregida', 'Contenedor ' + (c.numero || c.id));
+  },
   anularContenedor: function(c){
     if(c.estado !== 'por revisar') throw 'Ya se revisó: ya no se puede anular';
     c.estado = 'anulado'; anotar('Contenedor anulado', 'Contenedor ' + (c.numero || c.id));

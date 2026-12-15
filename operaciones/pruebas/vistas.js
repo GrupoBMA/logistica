@@ -514,7 +514,7 @@ function pedidoVehiculo(tipo){
     var ds = $('#pvDes', m); if(ds) P.destino = ds.value.trim();
     var cp = $('#pvCp', m); if(cp) P.cp = cp.value.trim();
     var nt = $('#npNota', m); if(nt && P.form) P.form.nota = nt.value.trim();
-    var nn = $('#pvN', m); if(nn && P.form) P.form.n = Math.max(1, parseInt(nn.value, 10) || 1);
+    var nn = $('#pvN', m); if(nn && P.form) P.form.n = nn.value === '' ? null : Math.max(1, parseInt(nn.value, 10) || 1);
   }
   function abrirCampo(id){
     var f = P.form, v = f && f.ver && B.ver(f.ver), opsA = Datos.opcionesAdit();
@@ -561,7 +561,7 @@ function pedidoVehiculo(tipo){
         if(cs.length === 1) cs.push('<span></span>');
         h += '<div class="np-g' + (cs.length === 3 ? ' tres' : ' dos') + '">' + cs.join('') + '</div><div class="grupo" style="margin-top:10px"><div class="campo"><label>Nota</label><input id="npNota" value="' + esc(f.nota || '') + '"></div></div>';
       }
-      h += '<div class="lbl">Cantidad</div><span class="stepper"><button data-n="-1">−</button><input id="pvN" value="' + f.n + '" inputmode="numeric"><button data-n="1">+</button></span>';
+      h += '<div class="lbl">Cantidad</div><span class="stepper"><button data-n="-1">−</button><input id="pvN" value="' + (f.n == null ? '' : f.n) + '" placeholder="0" inputmode="numeric"><button data-n="1">+</button></span>';
     }
     return h + '</div>';
   }
@@ -591,6 +591,7 @@ function pedidoVehiculo(tipo){
     var f = P.form;
     if(!f.ver){ avisoEncima('Escoge el modelo.'); return false }
     if(!f.col){ avisoEncima('Escoge el color.'); return false }
+    if(!f.n){ avisoEncima('Escribe cuántos.'); return false }
     if(f.esp && !f.caja && !f.toldo && !f.nota && f.trasera !== 'En chasis'){ avisoEncima('Es especial: escoge caja, toldo, en chasis o escribe una nota.'); return false }
     var acc = f.esp ? [f.trasera, f.toldo, f.nota].filter(Boolean) : [], caja = f.esp ? f.caja || null : null;
     var nueva = {ver:f.ver, col:f.col, n:f.n, caja:caja, acc:acc, f:JSON.parse(JSON.stringify(f))};
@@ -609,7 +610,7 @@ function pedidoVehiculo(tipo){
   }
   function abrirVehiculo(i){
     vista = 'vehiculo'; edita = i == null ? null : i;
-    P.form = edita != null ? JSON.parse(JSON.stringify(P.lineas[edita].f)) : {n:1};
+    P.form = edita != null ? JSON.parse(JSON.stringify(P.lineas[edita].f)) : {n:null};
     m = X.abrirModal(edita != null ? 'Cambiar vehículo' : 'Agregar vehículo', '',
       '<button class="btn sec" id="pvVolver">Cancelar</button><button class="btn pri" id="pvListo">' + ico('check') + (edita != null ? 'Guardar cambios' : 'Agregar al pedido') + '</button>', {sinFoco:true});
     m.onclick = clic;
@@ -629,7 +630,7 @@ function pedidoVehiculo(tipo){
     if(d.fnew != null){ abrirVehiculo(); return }
     if(d.editar != null){ abrirVehiculo(+d.editar); return }
     if(d.esp){ P.form.esp = d.esp === 'si'; dib() }
-    if(d.n){ P.form.n = Math.max(1, P.form.n + +d.n); dib() }
+    if(d.n){ P.form.n = Math.max(1, (P.form.n || 0) + +d.n); dib() }
     if(d.quitar){ P.lineas.splice(+d.quitar, 1); dib() }
     if(t.id === 'pvVolver') abrirPedido();
     if(t.id === 'pvListo'){ if(agregar()) abrirPedido() }
@@ -1660,7 +1661,7 @@ Vistas.contenedores = {titulo:'Contenedores', dibujar:function(c){
 }};
 // Los tres puntos del contenedor: corregirlo o anularlo mientras no se revise (pedido del usuario, 15-dic-2026)
 function menuCont(ct, btn){
-  if(ct.estado !== 'por revisar'){ X.pop(btn, [{titulo:'Ya se revisó'}, {t:'Ver ficha', fn:function(){ fichaCont(ct) }}]); return }
+  if(ct.estado !== 'por revisar'){ X.pop(btn, [{t:'Corregir revisión', fn:function(){ revisarContP(ct, true) }}, {t:'Ver ficha', fn:function(){ fichaCont(ct) }}]); return }
   X.pop(btn, [{t:'Corregir', fn:function(){ recibirCont(ct) }}, {t:'Anular contenedor', fn:function(){
     var m = X.abrirModal('¿Anular el contenedor ' + esc(numCont(ct)) + '?', '<p class="cf-p">Deja de contar y ya no se puede revisar. Su número queda libre.</p>',
       '<button class="btn sec" data-x>Cancelar</button><button class="btn rojo" data-ok>Sí, anular</button>', {chico:true});
@@ -1715,7 +1716,7 @@ function recibirCont(ct){
     h += x ? '<button class="np-mod" data-campo="modelo">' + X.silVer(x.id, F.cols.length === 1 ? F.cols[0] : null) + '<span class="np-mt"><b>' + x.modelo + '</b><span class="vc-cars">' + carsTxt(x).map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span></span><span class="np-cambiar">Cambiar</span></button>'
       : '<button class="np-c" data-campo="modelo"><span class="np-v">Escoge el modelo</span>' + ico('chevR') + '</button>';
     if(x) h += '<div class="np-g"><button class="np-c' + (F.cols.length ? ' lleno' : '') + '" data-campo="colores"><small>Colores</small><span class="np-v">' + (F.cols.length ? puntos(F.cols) + esc(coloresTxt(F.cols)) : 'Escoge') + '</span>' + ico('chevD') + '</button></div>' +
-      '<div class="lbl">¿Cuántos?</div><span class="stepper"><button data-n="-1">−</button><input id="rcN" value="' + (F.n == null ? '' : F.n) + '" placeholder="?" inputmode="numeric"><button data-n="1">+</button></span>';
+      '<div class="lbl">¿Cuántos?</div><span class="stepper"><button data-n="-1">−</button><input id="rcN" value="' + (F.n == null ? '' : F.n) + '" placeholder="0" inputmode="numeric"><button data-n="1">+</button></span>';
     $('.modal-b', m).innerHTML = h + '</div>';
   }
   function dib(){ leer(); if(vista === 'veh') dibVeh(); else dibCont() }
@@ -1792,9 +1793,12 @@ function recibirCont(ct){
   abrirCont();
 }
 // Revisar: cuántos llegaron de cada color (con un solo color basta "Coincide") y las piezas dañadas
-function revisarContP(ct){
-  var rec = ct.esperado.map(function(l){ return {ver:l.ver, esp:l.n, cols:l.cols.map(function(c){ return {col:c, n:l.cols.length === 1 ? null : 0} })} }), danos = [];
-  var m = X.abrirModal('Revisar contenedor ' + esc(numCont(ct)), '', '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar revisión</button>', {sinFoco:true});
+function revisarContP(ct, corrige){
+  // Las cantidades empiezan en blanco, con el 0 de fondo (pedido del usuario, 15-dic-2026); al corregir, con lo que se contó
+  var ya = function(ver, col){ var r = (ct.recibido || []).filter(function(x){ return x.ver === ver && x.col === col })[0]; return r ? r.n : null };
+  var rec = ct.esperado.map(function(l){ return {ver:l.ver, esp:l.n, cols:l.cols.map(function(c){ return {col:c, n:corrige ? ya(l.ver, c) : null} })} });
+  var danos = corrige ? (ct.danos || []).map(function(d){ return {pieza:d.pieza, n:d.n, reparable:d.reparable !== false} }) : [];
+  var m = X.abrirModal((corrige ? 'Corregir revisión ' : 'Revisar contenedor ') + esc(numCont(ct)), '', '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>' + (corrige ? 'Guardar cambios' : 'Guardar revisión') + '</button>', {sinFoco:true});
   function suma(l){ return l.cols.reduce(function(s, c){ return s + (c.n || 0) }, 0) }
   function dib(){
     var h = '<div class="lbl">Vehículos que llegaron</div><div class="grupo">' + rec.map(function(l, i){
@@ -1803,11 +1807,11 @@ function revisarContP(ct){
         : n === l.esp ? '<span class="chip verde">' + ico('check') + n + ' de ' + l.esp + '</span>' : '<span class="chip naranja">Llevas ' + n + ' de ' + l.esp + '</span>';
       return '<div class="rc-l"><div class="fila-h">' + X.silVer(l.ver, uno ? l.cols[0].col : null) + '<div style="flex:1"><b>' + esc(verTxt(l.ver)) + '</b><small>La hoja dice ' + l.esp + ' · ' + esc(coloresTxt(l.cols.map(function(c){ return c.col }))) + '</small></div><div class="der">' + est + '</div></div>' +
         l.cols.map(function(c, j){
-          return '<div class="rc-c"><span>' + X.pc(c.col) + esc(B.color(c.col).nombre) + '</span><span class="stepper"><button data-d="' + i + '.' + j + '">−</button><input data-c="' + i + '.' + j + '" value="' + (c.n == null ? '' : c.n) + '" placeholder="?" inputmode="numeric"><button data-u="' + i + '.' + j + '">+</button></span></div>';
+          return '<div class="rc-c"><span>' + X.pc(c.col) + esc(B.color(c.col).nombre) + '</span><span class="stepper"><button data-d="' + i + '.' + j + '">−</button><input data-c="' + i + '.' + j + '" value="' + (c.n == null ? '' : c.n) + '" placeholder="0" inputmode="numeric"><button data-u="' + i + '.' + j + '">+</button></span></div>';
         }).join('') + '</div>';
     }).join('') + '</div>';
     h += '<div class="lbl">Piezas dañadas</div><div class="grupo">' + (danos.length ? danos.map(function(d, i){
-      return '<div class="campo rc-d"><input data-dp="' + i + '" value="' + esc(d.pieza) + '" placeholder="Qué pieza"><span class="stepper"><button data-dd="' + i + '">−</button><input value="' + d.n + '" readonly><button data-du="' + i + '">+</button></span>' +
+      return '<div class="campo rc-d"><input data-dp="' + i + '" value="' + esc(d.pieza) + '" placeholder="Qué pieza"><span class="stepper"><button data-dd="' + i + '">−</button><input data-dn="' + i + '" value="' + (d.n == null ? '' : d.n) + '" placeholder="0" inputmode="numeric"><button data-du="' + i + '">+</button></span>' +
         '<button class="pil' + (d.reparable ? ' on' : '') + '" data-dr="' + i + '">' + (d.reparable ? 'Reparable' : 'Irreparable') + '</button><button class="icb" data-dq="' + i + '">' + ico('x') + '</button></div>';
     }).join('') : '<div style="padding:14px;color:var(--muted);font-size:14px">No hay piezas dañadas</div>') + '</div>' +
       '<button class="np-add" data-addd>' + ico('plus') + 'Agregar pieza dañada</button>';
@@ -1819,9 +1823,9 @@ function revisarContP(ct){
     if(d.co) rec[+d.co].cols[0].n = rec[+d.co].esp;
     if(d.d){ var c = ij(d.d); c.n = Math.max(0, (c.n || 0) - 1) }
     if(d.u){ var c2 = ij(d.u); c2.n = (c2.n || 0) + 1 }
-    if(d.addd != null) danos.push({pieza:'', n:1, reparable:true});
-    if(d.dd) danos[+d.dd].n = Math.max(1, danos[+d.dd].n - 1);
-    if(d.du) danos[+d.du].n++;
+    if(d.addd != null) danos.push({pieza:'', n:null, reparable:true});
+    if(d.dd) danos[+d.dd].n = Math.max(1, (danos[+d.dd].n || 0) - 1);
+    if(d.du) danos[+d.du].n = (danos[+d.du].n || 0) + 1;
     if(d.dr) danos[+d.dr].reparable = !danos[+d.dr].reparable;
     if(d.dq) danos.splice(+d.dq, 1);
     if(d.ok != null){
@@ -1830,14 +1834,16 @@ function revisarContP(ct){
       var sinColor = []; rec.forEach(function(l){ l.cols.forEach(function(c){ if(!c.n) sinColor.push(B.color(c.col).nombre + ' (' + B.ver(l.ver).modelo + ')') }) });
       if(sinColor.length){ avisoEncima('La hoja dice que vienen estos colores y no contaste ninguno: ' + sinColor.join(', ') + '.'); return }
       if(danos.some(function(x){ return !x.pieza.trim() })){ avisoEncima('Escribe qué pieza viene dañada.'); return }
+      if(danos.some(function(x){ return !x.n })){ avisoEncima('Escribe cuántas piezas vienen dañadas.'); return }
       var recibido = [], faltan = [];
       rec.forEach(function(l){ l.cols.forEach(function(c){ recibido.push({ver:l.ver, col:c.col, n:c.n}) }); var n = suma(l); if(n < l.esp) faltan.push({pieza:'Kit ' + verTxt(l.ver), n:l.esp - n}) });
+      if(corrige){ if(X.hacer('corregirRevision', ct, recibido, danos.map(function(x){ return {pieza:x.pieza.trim(), n:x.n, reparable:x.reparable} }), faltan)){ X.cerrarModal(); X.toast('Revisión del contenedor ' + numCont(ct) + ' corregida') } return }
       if(X.hacer('recibirContenedor', ct, recibido, danos.map(function(x){ return {pieza:x.pieza.trim(), n:x.n, reparable:x.reparable} }), faltan)){ X.cerrarModal(); X.toast('Contenedor ' + numCont(ct) + ' revisado: sus kits ya están en Inventario') }
       return;
     }
     dib();
   };
-  m.oninput = function(e){ var i = e.target.dataset; if(i.c){ var p = i.c.split('.'); rec[+p[0]].cols[+p[1]].n = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10) || 0) } if(i.dp) danos[+i.dp].pieza = e.target.value };
+  m.oninput = function(e){ var i = e.target.dataset; if(i.c){ var p = i.c.split('.'); rec[+p[0]].cols[+p[1]].n = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10) || 0) } if(i.dp) danos[+i.dp].pieza = e.target.value; if(i.dn) danos[+i.dn].n = e.target.value === '' ? null : Math.max(1, parseInt(e.target.value, 10) || 1) };
   m.onchange = function(e){ if(e.target.dataset.c) dib() };
   dib();
 }
