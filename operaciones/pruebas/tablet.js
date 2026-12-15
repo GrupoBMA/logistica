@@ -61,11 +61,12 @@ function deEst(id){
   return B.S.vehiculos.filter(function(v){ return v.bodega === T.bod && v.fase === id })
     .sort(function(a, b){ return a.desde - b.desde });
 }
-function hecho(t, sub){
-  var d = document.createElement('div'); d.className = 'hecho';
+// Mensaje grande al guardar (consejo, 15-dic-2026: que se vea claro que se guardó y a dónde pasó)
+function hecho(t, sub, rep){
+  var d = document.createElement('div'); d.className = 'hecho tb-hecho' + (rep ? ' rep' : '');
   d.innerHTML = '<div>' + ico('check') + '<span>' + esc(t) + '</span>' + (sub ? '<small style="font-weight:500;color:var(--muted);font-size:16px">' + esc(sub) + '</small>' : '') + '</div>';
   document.body.appendChild(d);
-  setTimeout(function(){ d.remove() }, 1600);
+  d.onclick = function(){ d.remove() }; setTimeout(function(){ d.remove() }, 3500);
 }
 function remDe(v){ return B.corto(v) }
 function datosVeh(v){
@@ -155,9 +156,9 @@ function terminar(){
     }
     var nota = malos.length ? T.det.trim() : null;
     return Promise.all(T.fotos.map(function(p){ return guardar(v, p, nota) })).then(function(){
-      try{ B.hacer('revisar', v, T.rev, malos.length ? {detalle:nota, fotos:T.fotos.length} : null) }
+      try{ B.hacer('revisar', v, T.rev, malos.length ? {detalle:nota, fotos:T.fotos.length, porConfirmar:true} : null) }
       catch(err){ T.guardando = false; pintar(); X.toastError(typeof err === 'string' ? err : err.message); return }
-      hecho(malos.length ? 'Se fue a Reparación' : 'Pasó la revisión', remDe(v) + (malos.length ? '' : fin ? ' · pasa a Listo' : ' · pasa a Detallado y pintura'));
+      hecho(malos.length ? 'Se fue a Reparación' : 'Listo, se guardó', remDe(v) + (malos.length ? ' · el encargado lo va a confirmar' : fin ? ' pasó a Listo' : ' pasó a Detallado y pintura'), malos.length);
       cerrarRevision(); pintar();
     });
   }).catch(function(e){ T.guardando = false; pintar(); X.toastError('No se guardó: ' + (e && e.message || 'revisa tu conexión') + '. Vuelve a intentar.') });

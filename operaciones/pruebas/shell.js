@@ -366,6 +366,8 @@ function accionPrincipal(v){
   if(!B.puede(u, v)) return null;
   if(u.rol === 'logistica' && s.accion !== 'embarcar' && s.accion !== 'entregar') return null;
   // En la lista ya no se programa: pasa directo a armado (pedido del usuario, 14-dic-2026)
+  // Lo que no pasó en la tablet: primero el encargado lo ve y lo confirma (consejo, 15-dic-2026)
+  if(v.problema && v.problema.porConfirmar) return {accion:'confirmarNoPaso', texto:'Ver y confirmar', ok:true};
   if(s.accion === 'programar' && s.ok) return {accion:'pasarArmado', texto:'Pasar a armado', ok:true};
   // Al llegar a una estación no hay "Empezar trabajo": solo el botón de que ya terminó y pasa a la siguiente (mismo pedido)
   if(s.accion === 'empezar' || s.accion === 'terminar') return {accion:'terminar', texto:v.fase === 'armado' ? '✓ Terminó armado' : '✓ Terminó detallado y pintura', ok:true};
@@ -392,6 +394,7 @@ function ejecutar(v, accion){
     // La Revisión final también, solo con su ventana (pedido del usuario, 14-dic-2026)
     case 'revisarFinal': pasar(v, '¿Pasó la revisión final?', 'listo', function(){ return hacer('revisar', v, B.CHECK_FINAL.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó', true); break;
     case 'reparado': case 'resolver': modalResolver(v); break;
+    case 'confirmarNoPaso': modalConfirmarNoPaso(v); break;
     case 'mandarEntregado': mandarEntregado(v); break;
     case 'mandarInventario': pasar(v, '¿Mandar a inventario?', 'inventario', function(){ return hacer('mandarInventario', v) }, 'Sí, mandar a inventario'); break;
     case 'montar': montarAdit(v); break;
@@ -537,6 +540,17 @@ function modalResolver(v){
   $('[data-x]', m).onclick = cerrarModal;
   $('[data-ok]', m).onclick = function(){ if(hacer(rep ? 'reparado' : 'resolver', v, $('#sol', m).value.trim())){ cerrarModal(); toast(rep ? B.corto(v) + ' regresa a revisión' : 'Problema resuelto') } };
 }
+// Revisión que no pasó en la tablet: el encargado ve lo que encontraron y la confirma; el vehículo ya está en Reparación (consejo, 15-dic-2026)
+function modalConfirmarNoPaso(v){
+  var pr = v.problema || {}, fp = (B.S.fotos[v.id] || []).filter(function(f){ return f.ts >= (pr.desde || 0) - 120000 && f.src });
+  var m = abrirModal('No pasó la revisión', fichaVeh(v) +
+    '<div class="aviso-b rojo">' + ico('alert') + '<span><b>' + esc(pr.causa || 'No pasó') + '</b><br>' + esc(pr.detalle || '') + '<br><small>' + esc(B.fase(pr.regresa || 'revision').nombre) + (pr.quien ? ' · la hizo ' + esc(pr.quien) : '') + ' · ' + fecha(pr.desde, true) + '</small></span></div>' +
+    (fp.length ? '<div class="prob-fotos">' + fp.map(function(f){ return '<a href="' + f.src + '" target="_blank" rel="noopener"><img src="' + f.src + '" alt=""></a>' }).join('') + '</div>' : '') +
+    '<div class="aviso-b azul">' + ico('hammer') + '<span>Ya está en Reparación. Si la revisión estuvo mal, regrésalo desde el menú ⋯.</span></div>',
+    '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Confirmar</button>', {chico:true});
+  $('[data-x]', m).onclick = cerrarModal;
+  $('[data-ok]', m).onclick = function(){ if(hacer('confirmarNoPaso', v)){ cerrarModal(); toast('Confirmado · ' + B.corto(v)) } };
+}
 function modalProblema(v){
   var motivo = null;
   var m = abrirModal('Registrar problema', '', '', {chico:true, sinFoco:true});
@@ -678,6 +692,26 @@ window.UIx = {ico:ico, esc:esc, $:$, $$:$$, dur:dur, fecha:fecha, dinero:dinero,
   confirmar:confirmar, toast:toast, toastError:toastError, hacer:hacer, ejecutar:ejecutar, accionPrincipal:accionPrincipal, botonAccion:botonAccion, menuVeh:menuVeh,
   menuDemo:menuDemo, modalProblema:modalProblema, elegirResp:elegirResp, abrirVeh:abrirVeh, guardarFoto:guardarFoto, modalRevision:modalRevision, modalResolver:modalResolver, pedirSerie:pedirSerie};
 B.alCambiar(function(){ pintar() });
+
+// La computadora se vuelve a leer sola cada 20 segundos y avisa lo que se revisó en las tablets (consejo, 15-dic-2026)
+// No lo hace con una ventana o ficha abierta, ni mientras se escribe
+function revisionesVistas(){ var r = {}; (B.S.vehiculos || []).forEach(function(v){ (v.revisiones || []).forEach(function(x){ r[v.id + '|' + x.ts] = 1 }) }); return r }
+var leyendo = false;
+function releer(){
+  var u = U(); if(!u || u.rol === 'tablet' || leyendo || document.hidden) return;
+  if($('.modal') || $('.panel') || $('.pop')) return;
+  var a = document.activeElement; if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  var antes = revisionesVistas(); leyendo = true;
+  Datos.cargar().then(function(){
+    leyendo = false;
+    (B.S.vehiculos || []).forEach(function(v){ (v.revisiones || []).forEach(function(x){
+      if(antes[v.id + '|' + x.ts] || x.quien === u.nombre) return;
+      toast((x.fase === 'final' ? 'Revisión final' : 'Revisión') + ' de ' + B.corto(v) + ' · ' + (x.paso ? 'pasó' : 'no pasó, a Reparación') + (x.quien ? ' · la hizo ' + x.quien : ''));
+    }) });
+  }, function(){ leyendo = false });
+}
+setInterval(releer, 20000);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) releer() });
 window.addEventListener('hashchange', function(){ cerrarPanel(); pintar() });
 // Arranca cuando datos.js ya leyó Supabase
 function arrancar(){

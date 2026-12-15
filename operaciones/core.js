@@ -254,12 +254,19 @@ var A = {
     var de = v.fase;
     S.seq.prob++;
     v.problema = {id:'P-' + S.seq.prob, motivo:'No pasó la revisión', detalle:problema.detalle, causa:malos.map(function(x){ return x.t }).join(', '),
-      desde:Date.now(), resp:null, compromiso:null, prioridad: malos.some(function(x){ return x.crit }) ? 'alta' : 'media', solucion:'', evidencia:problema.fotos || 0, regresa:de};
+      desde:Date.now(), resp:null, compromiso:null, prioridad: malos.some(function(x){ return x.crit }) ? 'alta' : 'media', solucion:'', evidencia:problema.fotos || 0, regresa:de, porConfirmar:!!problema.porConfirmar, quien:usuarioActual()};
     hist(v, 'no pasó', problema.detalle);
     moverA(v, 'reparacion', 'No pasó: ' + problema.detalle);
     v.estado = 'pendiente';
     anotar('No pasó la revisión', v.id + ' · ' + problema.detalle);
     return false;
+  },
+  // Lo que no pasó en la tablet lo confirma el encargado en la computadora; no frena la reparación (consejo, 15-dic-2026)
+  confirmarNoPaso: function(v){
+    if(!v.problema || !v.problema.porConfirmar) throw 'Ya estaba confirmado';
+    v.problema.porConfirmar = false; v.problema.confirmo = usuarioActual(); v.problema.confirmado = Date.now();
+    hist(v, 'confirmó', 'Confirmó que no pasó la revisión');
+    anotar('Confirmó que no pasó', v.id);
   },
   reparado: function(v, solucion){
     var regresa = v.problema && v.problema.regresa || 'revision';
