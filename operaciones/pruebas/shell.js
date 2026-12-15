@@ -171,8 +171,11 @@ function montar(){
     '</aside><main class="main"><header class="top" id="top"><h1 id="titulo"></h1><span class="esp"></span>' +
             (u.rol === 'bodega' ? '<span class="chip navy">' + esc(B.bodega(u.bodega).nombre + ' · ' + B.bodega(u.bodega).apodo) + '</span>' :
         '<button class="fil" id="selBod">' + ico('layers') + '<span id="selBodT"></span>' + ico('chevD') + '</button>') +
+    '<button class="demo-top" id="demo2" title="Ver la app como"><span class="av" style="background:' + u.color + '">' + u.ini + '</span></button>' +
     '</header><div class="content" id="content"></div></main></div>';
   $('#demo').onclick = menuDemo;
+  // En pantallas chicas (tablet de 7", celular) el menú de abajo no trae la cuenta: va arriba a la derecha (15-dic-2026)
+  $('#demo2').onclick = function(){ menuDemo($('#demo2')) };
   var sb = $('#selBod'); if(sb) sb.onclick = function(){ pop(sb, [['todas', 'Las dos bodegas']].concat(B.BODEGAS.map(function(b){ return [b.id, b.nombre + ' · ' + b.apodo] })).map(function(o){
     return {t:o[1], on:UI.bodega === o[0], fn:function(){ UI.bodega = o[0]; localStorage.setItem('bma-demo-bodega', o[0]); pintar() }} }) ) };
   window.onscroll = function(){ $('#top') && $('#top').classList.toggle('sombra', scrollY > 4) };

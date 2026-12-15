@@ -394,3 +394,8 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .foto-f figcaption b{display:block;color:var(--text);font-weight:600}
 .prob-fotos{display:flex;gap:8px;margin:-4px 0 12px;flex-wrap:wrap}
 .prob-fotos img{width:96px;height:72px;object-fit:cover;border-radius:10px;display:block}
+.demo-top{display:none;background:none;padding:0;margin-left:10px}
+.demo-top .av{width:38px;height:38px;font-size:13px}
+@media (max-width:760px){.demo-top{display:grid}}
+/* Tablet de 7" (15-dic-2026): la barra de arriba en un renglón */
+@media (max-width:760px){.tab-top{padding:12px 16px;gap:10px;height:64px}.tab-top h1{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.tab-top .tab-atras,.tab-top .chip{flex:0 0 auto}}
