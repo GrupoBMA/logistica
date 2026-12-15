@@ -470,8 +470,10 @@ function avisoEncima(t){
 }
 /* Pedido de vehículos en una sola pantalla (pedido del usuario, 14-dic-2026): arriba los datos del pedido y abajo los vehículos.
    "Agregar vehículo" abre el formulario; ya agregado uno, sale "Agregar otro vehículo" (como agregar otra parada en Uber). */
-function pedidoVehiculo(tipo){
-  var u = X.U(), P = {bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:'', destino:'', cp:'', lineas:[], form:null, err:false};
+/* tipo: venta o existencia (antes showroom; desde el 15-dic-2026 Existencia, sin sucursal). opts.plan = 'hoy'|'manana': Agregar al plan de armado */
+function pedidoVehiculo(tipo, opts){
+  opts = opts || {};
+  var u = X.U(), P = {tomados:[], bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), remision:'', sucursal:null, vendedor:'', destino:'', cp:'', lineas:[], form:null, err:false};
   var m = null, vista = 'pedido', edita = null;
   function carsDe(v){ return v.conf && v.conf !== 'Normal' ? v.conf.split(' · ') : [] }
   function kitsTxt(k){ return k ? k + (k === 1 ? ' kit' : ' kits') : 'Sin kits' }
@@ -571,7 +573,7 @@ function pedidoVehiculo(tipo){
     if(vista === 'vehiculo'){ b.innerHTML = formHTML(); return }
     if(!u.bodega) h += '<div class="lbl">Bodega que lo arma</div><div class="seg" style="margin-bottom:6px">' + B.BODEGAS.map(function(bb){ return '<button data-bod="' + bb.id + '" class="' + (P.bodega === bb.id ? 'on' : '') + '">' + bb.nombre + '</button>' }).join('') + '</div>';
     var suc = P.sucursal && SUC_PED().filter(function(x){ return x.id === P.sucursal })[0], vends = P.sucursal ? Datos.vendedores(P.sucursal) : [];
-    h += '<div class="lbl">Datos del pedido</div><div class="grupo">' +
+    if(venta) h += '<div class="lbl">Datos del pedido</div><div class="grupo">' +
       (venta ? '<div class="campo' + (e && !P.remision ? ' err' : '') + '"><label>Remisión</label><input id="pvRem" inputmode="numeric" value="' + esc(P.remision) + '"></div>' : '') +
       '<div class="campo' + (e && !P.sucursal ? ' err' : '') + '"><label>Sucursal</label><button class="val" data-np="sucursal">' + (suc ? esc(suc.id === 'IND' ? suc.nombre : suc.id + ' · ' + suc.nombre) : '<span class="ph">Escoge</span>') + ico('chevD') + '</button></div>' +
       (venta ? '<div class="campo' + (e && !P.vendedor ? ' err' : '') + '"><label>Vendedor</label>' + (P.sucursal && !vends.length ? '<input id="pvVen" value="' + esc(P.vendedor) + '">'
@@ -579,13 +581,29 @@ function pedidoVehiculo(tipo){
         '<div class="campo' + (e && !P.destino ? ' err' : '') + '"><label>Destino</label><input id="pvDes" value="' + esc(P.destino) + '"></div>' +
         '<div class="campo' + (e && P.cp && !/^\d{5}$/.test(P.cp) ? ' err' : '') + '"><label>Código postal</label><input id="pvCp" inputmode="numeric" maxlength="5" value="' + esc(P.cp) + '"></div>' : '') + '</div>';
     h += '<div class="lbl">Vehículos</div>';
+    // Lo que se toma del Plan de armado (pedido del usuario, 15-dic-2026): no se vuelve a capturar
+    if(P.tomados.length) h += '<div class="grupo">' + P.tomados.map(function(id, i){
+      var v = B.V(id), xx = v && B.ver(v.version); if(!v) return '';
+      return '<div class="fila-h np-linea"><span class="np-cant">1</span>' + X.silVer(v.version, v.color) + '<div><b>' + xx.modelo + (xx.conf && xx.conf !== 'Normal' ? ' · ' + xx.conf : '') + '</b><small>' + B.color(v.color).nombre + '</small></div>' +
+        '<div class="der"><span class="chip azul">Del plan de armado</span><button class="icb" data-quitarp="' + i + '" title="Quitar">' + ico('x') + '</button></div></div>';
+    }).join('') + '</div>';
     if(P.lineas.length) h += '<div class="grupo">' + P.lineas.map(function(l, i){
       var d = disp(l, l), xx = B.ver(l.ver), extra = [l.caja].concat(l.acc).filter(Boolean);
       return '<div class="fila-h np-linea" data-editar="' + i + '" title="Cambiar este vehículo"><span class="np-cant">' + l.n + '</span>' + X.silVer(l.ver, l.col) + '<div><b>' + xx.modelo + (xx.conf && xx.conf !== 'Normal' ? ' · ' + xx.conf : '') + '</b><small>' + B.color(l.col).nombre + (extra.length ? ' · Especial: ' + esc(extra.join(', ')) : '') + '</small></div><div class="der">' +
         '<span class="chip ' + (d >= 0 ? 'verde' : 'naranja') + '">' + (d >= 0 ? 'Hay kits' : 'Faltan kits') + '</span><button class="icb" data-quitar="' + i + '" title="Quitar">' + ico('x') + '</button></div></div>';
     }).join('') + '</div>';
-    h += '<button class="np-add" data-fnew>' + ico('plus') + (P.lineas.length ? 'Agregar otro vehículo' : 'Agregar vehículo') + '</button>';
+    h += '<button class="np-add" data-fnew>' + ico('plus') + (P.lineas.length || P.tomados.length ? 'Agregar otro vehículo' : 'Agregar vehículo') + '</button>';
+    if(venta && delPlan().length) h += '<button class="np-add" data-tomar style="margin-top:8px">' + ico('calendar') + 'Tomar del plan de armado <span style="color:var(--muted);font-weight:500;margin-left:auto">' + delPlan().length + '</span></button>';
     b.innerHTML = h;
+  }
+  // Vehículos de existencia o showroom que están en el Plan de armado y todavía no pasan a armado
+  function delPlan(){ return S().vehiculos.filter(function(v){ return v.fase === 'plan' && v.bodega === P.bodega && B.ordenDe(v).tipo !== 'venta' && P.tomados.indexOf(v.id) < 0 }) }
+  function tomar(){
+    var xs = delPlan();
+    ventana('Tomar del plan de armado', '<div class="np-ops">' + xs.map(function(v){
+      var xx = B.ver(v.version);
+      return '<button class="np-op" data-val="' + v.id + '">' + X.silVer(v.version, v.color) + '<span>' + xx.modelo + (xx.conf && xx.conf !== 'Normal' ? ' · ' + xx.conf : '') + '<small>' + B.color(v.color).nombre + ' · ' + (v.planDia === diaDe('hoy') ? 'hoy' : v.planDia < diaDe('hoy') ? 'pendiente' : 'mañana') + '</small></span></button>';
+    }).join('') + '</div>', false, function(d){ P.tomados.push(d.val); cerrarV(); dib() });
   }
   function agregar(){
     var f = P.form;
@@ -604,8 +622,8 @@ function pedidoVehiculo(tipo){
   }
   function abrirPedido(){
     vista = 'pedido'; edita = null; P.form = null;
-    m = X.abrirModal('Nuevo pedido · Vehículo para ' + (tipo === 'venta' ? 'venta' : 'showroom'), '',
-      '<button class="btn sec" id="pvAtras">Atrás</button><button class="btn pri" id="pvGuardar">Guardar pedido</button>', {sinFoco:true});
+    m = X.abrirModal(opts.plan ? 'Agregar al plan de ' + (opts.plan === 'hoy' ? 'hoy' : 'mañana') : 'Nuevo pedido · Vehículo para ' + (tipo === 'venta' ? 'venta' : 'existencia'), '',
+      '<button class="btn sec" id="pvAtras">' + (opts.plan ? 'Cancelar' : 'Atrás') + '</button><button class="btn pri" id="pvGuardar">' + (opts.plan ? 'Agregar al plan' : 'Guardar pedido') + '</button>', {sinFoco:true});
     m.onclick = clic; dib();
   }
   function abrirVehiculo(i){
@@ -633,15 +651,17 @@ function pedidoVehiculo(tipo){
     // dib() vuelve a leer la casilla: se escribe antes el número, si no, con la casilla vacía el + no ponía el 1 (15-dic-2026)
     if(d.n){ P.form.n = Math.max(1, (P.form.n || 0) + +d.n); var pn = $('#pvN', m); if(pn) pn.value = P.form.n; dib() }
     if(d.quitar){ P.lineas.splice(+d.quitar, 1); dib() }
+    if(d.quitarp){ P.tomados.splice(+d.quitarp, 1); dib() }
+    if(d.tomar != null){ tomar(); return }
     if(t.id === 'pvVolver') abrirPedido();
     if(t.id === 'pvListo'){ if(agregar()) abrirPedido() }
-    if(t.id === 'pvAtras') nuevoPedido({que:'vehiculo', para:tipo});
+    if(t.id === 'pvAtras'){ if(opts.plan) X.cerrarModal(); else nuevoPedido({que:'vehiculo', para:tipo}) }
     if(t.id === 'pvGuardar'){
-      var falta = tipo === 'venta' && (!P.remision || !P.sucursal || !P.vendedor || !P.destino) || tipo === 'showroom' && !P.sucursal;
+      var falta = tipo === 'venta' && (!P.remision || !P.sucursal || !P.vendedor || !P.destino);
       if(falta){ P.err = true; dib(); avisoEncima('Faltan datos del pedido.'); return }
       if(tipo === 'venta' && P.cp && !/^\d{5}$/.test(P.cp)){ P.err = true; dib(); avisoEncima('El código postal lleva 5 números.'); return }
-      if(!P.lineas.length){ dib(); avisoEncima('Agrega al menos un vehículo.'); return }
-      var datos = {tipo:'vehiculo', para:tipo, bodega:BOD_SB[P.bodega] || 'bodega1', sucursal:P.sucursal,
+      if(!P.lineas.length && !P.tomados.length){ dib(); avisoEncima('Agrega al menos un vehículo.'); return }
+      var datos = {tipo:'vehiculo', para:tipo, bodega:BOD_SB[P.bodega] || 'bodega1', sucursal:tipo === 'venta' ? P.sucursal : null, tomados:P.tomados.slice(),
         remision:tipo === 'venta' ? P.remision : null, vendedor:tipo === 'venta' ? P.vendedor : null, destino:tipo === 'venta' ? P.destino : null, cp:tipo === 'venta' ? P.cp || null : null,
         lineas:P.lineas.map(function(l){
           var f = l.f, x = B.ver(f.ver);
@@ -649,7 +669,14 @@ function pedidoVehiculo(tipo){
             aditamentos:f.esp ? [f.caja, f.toldo, f.trasera === 'En chasis' ? 'En chasis' : null].filter(Boolean).map(Datos.opId).filter(function(v){ return v != null }) : [],
             nota:f.esp ? f.nota || null : null};
         })};
-      guardando(t, Datos.guardarPedido(datos));
+      if(!opts.plan){ guardando(t, Datos.guardarPedido(datos)); return }
+      // Agregar al plan: se guarda como pedido de existencia y sus vehículos entran al plan de ese día
+      var total = datos.lineas.reduce(function(s, l){ return s + l.n }, 0);
+      t.disabled = true; t.textContent = 'Guardando…';
+      Datos.guardarPedido(datos).then(function(id){
+        for(var k = 1; k <= total; k++){ var v = B.V('U-P' + id + '-' + k); if(v) X.hacer('programar', v, opts.plan) }
+        X.cerrarModal(); X.toast(total + ' al plan de ' + (opts.plan === 'hoy' ? 'hoy' : 'mañana')); X.pintar();
+      }, function(){ t.disabled = false; t.textContent = 'Agregar al plan'; avisoEncima('No se guardó. Revisa tu conexión y vuelve a intentar.') });
     }
   }
   abrirPedido();
@@ -1516,7 +1543,7 @@ function guardando(btn, prom){
 function nuevoPedido(antes){
   var sel = antes || {que:null, para:null};
   var QUE = [['vehiculo', 'Vehículo', 'Motocarro o mototaxi', 'truck'], ['aditamento', 'Aditamento', 'Caja, toldo o lo que haga Herrería', 'package']];
-  var PARA = {vehiculo:[['venta', 'Venta', 'Para un cliente', 'file'], ['showroom', 'Showroom', 'Exhibición en una sucursal', 'store']],
+  var PARA = {vehiculo:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Existencia', 'Se queda en bodega', 'layers']],
     aditamento:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Existencia', 'Se queda en bodega', 'layers']]};
   function cartas(ops, actual, attr){
     return '<div class="esc" style="grid-template-columns:repeat(2,1fr)">' + ops.map(function(o){
@@ -1863,65 +1890,8 @@ function filaPlan(v, der){
     '<small>' + esc(B.color(v.color).nombre) + (v.especial ? ' · Especial: ' + esc(v.especial.caja) : '') + '</small></div><div class="der">' + der + '</div></div>';
 }
 function fechaLarga(iso){ var d = new Date(iso + 'T12:00:00'); var t = d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}); return t.charAt(0).toUpperCase() + t.slice(1) }
-/* Agregar al plan (pedido del usuario, 15-dic-2026): como Nuevo pedido, pero se escoge de los kits que hay en la bodega.
-   El plan es sobre todo para showrooms: se crea un pedido de Showroom (con su sucursal) o de Existencia y sus vehículos entran al plan del día */
-function agregarAlPlan(dia, enPlan){
-  var u = X.U(), bod = u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1');
-  var sel = {ver:null, col:null, n:null};
-  // Kits libres de la bodega (lo que ya está en el plan ya apartó su kit)
-  var libres = function(ver, col){ return B.kitsLibres(bod, ver, col).length };
-  var vers = B.VERS.filter(function(z){ return libres(z.id) > 0 });
-  var m = X.abrirModal('Agregar al plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana'), '', '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>' + ico('plus') + 'Agregar al plan</button>', {sinFoco:true});
-  m.classList.add('ancha');
-  function colores(){
-    var c = {}; B.kitsLibres(bod, sel.ver).forEach(function(k){ if(k.color) c[k.color] = 1 });
-    return Object.keys(c).map(function(k){ return [k, libres(sel.ver, k)] }).filter(function(x){ return x[1] > 0 });
-  }
-  function dib(){
-    // Sin "¿Para qué?" ni sucursal (pedido del usuario, 15-dic-2026): se guarda como showroom sin sucursal
-    var h = '<div class="lbl">1. ¿Qué kit?</div>';
-    if(!vers.length) h += '<div class="grupo">' + vacio('No hay kits disponibles en ' + B.bodega(bod).nombre, '') + '</div>';
-    var fams = []; vers.forEach(function(z){ if(fams.indexOf(z.fam) < 0) fams.push(z.fam) });
-    fams.forEach(function(fa){
-      h += '<div class="esc-fila">' + vers.filter(function(z){ return z.fam === fa }).map(function(z){
-        var n = libres(z.id);
-        return '<button class="esc-o vcard' + (sel.ver === z.id ? ' on' : '') + '" data-ver="' + z.id + '">' + X.silVer(z.id) + '<b>' + esc(z.modelo) + '</b><span class="vc-cars">' + String(z.conf || '').split(' · ').map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span><span class="vc-kits hay">' + n + ' kit' + (n === 1 ? '' : 's') + '</span></button>';
-      }).join('') + '</div>';
-    });
-    if(sel.ver){
-      var cs = colores();
-      h += '<div class="lbl">2. Color</div><div class="pild">' + (cs.length ? cs.map(function(x){ return '<button class="pil' + (sel.col === x[0] ? ' on' : '') + '" data-col="' + x[0] + '">' + X.pc(x[0]) + esc(B.color(x[0]).nombre) + ' <span style="color:var(--muted)">' + x[1] + '</span></button>' }).join('') : '<span style="color:var(--muted);font-size:14px">Estos kits no dicen color</span>') + '</div>';
-      h += '<div class="lbl">3. ¿Cuántos?</div><span class="stepper"><button data-n="-1">−</button><input id="apN" value="' + (sel.n == null ? '' : sel.n) + '" placeholder="0" inputmode="numeric"><button data-n="1">+</button></span>';
-    }
-    $('.modal-b', m).innerHTML = h;
-  }
-  function leer(){ var i = $('#apN', m); if(i) sel.n = i.value === '' ? null : Math.max(1, parseInt(i.value, 10) || 1) }
-  m.onclick = function(e){
-    var t = e.target.closest('button'); if(!t || !m.contains(t)) return; var d = t.dataset; leer();
-    if(d.x != null){ X.cerrarModal(); return }
-    if(d.ver){ sel.ver = d.ver; sel.col = null; var cs0 = colores(); if(cs0.length === 1) sel.col = cs0[0][0] }
-    if(d.col) sel.col = d.col;
-    if(d.n) sel.n = Math.max(1, (sel.n || 0) + +d.n);
-    if(d.ok != null){
-      if(!sel.ver){ avisoEncima('Escoge el kit.'); return }
-      var cs = colores();
-      if(cs.length && !sel.col){ avisoEncima('Escoge el color.'); return }
-      if(!sel.n){ avisoEncima('Escribe cuántos.'); return }
-      var max = libres(sel.ver, sel.col || null);
-      if(sel.n > max){ avisoEncima('Solo hay ' + max + ' kit' + (max === 1 ? '' : 's') + (sel.col ? ' de ese color.' : '.')); return }
-      var x = B.ver(sel.ver), n = sel.n;
-      t.disabled = true; t.textContent = 'Guardando…';
-      Datos.guardarPedido({tipo:'vehiculo', para:'showroom', bodega:BOD_SB[bod] || 'bodega1', sucursal:null,
-        lineas:[{modelo_id:x.modelo_id, opciones:x.ops, color_id:sel.col ? +String(sel.col).slice(1) : null, n:n, especial:false, aditamentos:[], nota:null}]}).then(function(id){
-        for(var k = 1; k <= n; k++){ var v = B.V('U-P' + id + '-' + k); if(v) X.hacer('programar', v, dia) }
-        X.cerrarModal(); X.toast(n + ' al plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana')); X.pintar();
-      }, function(){ t.disabled = false; t.innerHTML = ico('plus') + 'Agregar al plan'; avisoEncima('No se guardó. Revisa tu conexión y vuelve a intentar.') });
-      return;
-    }
-    dib(); if(d.n){ var i = $('#apN', m); if(i) i.value = sel.n }
-  };
-  dib();
-}
+/* Agregar al plan (pedido del usuario, 15-dic-2026): el mismo formulario de Nuevo pedido, para existencia, y entra al plan del día */
+function agregarAlPlan(dia){ pedidoVehiculo('existencia', {plan:dia}) }
 Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   var dia = mem('planDia', 'hoy'); if(dia !== 'manana') dia = 'hoy';
   var hoy = diaDe('hoy'), vs = mios(), puede = puedeCapturar();

@@ -227,7 +227,7 @@ function dePedidos(ps){
     if(p.tipo === 'contenedor'){ conts.push({id:'P' + p.id, numero:p.numero, bodega:p.bodega, fecha:p.fecha, estado:'por revisar', danos:0, lineas:p.lineas || [], nota:p.nota || '', prueba:true}); return }
     var tipo = p.para === 'venta' ? 'cliente' : p.para, suc = p.sucursal === 'IND' ? null : p.sucursal || null, dia = String(p.creado || '').slice(0, 10);
     var base = {tipo:tipo, remision:p.remision || null, sucursal:suc, vendedor:p.vendedor || null, destino:p.destino || null, cp:p.cp || null, fecha:dia, creado:p.creado};
-    var total = (p.lineas || []).reduce(function(s, l){ return s + (+l.n || 1) }, 0), parte = 0;
+    var total = (p.lineas || []).reduce(function(s, l){ return s + (+l.n || 1) }, 0) + (p.tomados || []).length, parte = 0;
     (p.lineas || []).forEach(function(l, i){
       for(var k = 0; k < (+l.n || 1); k++){
         parte++;
@@ -242,6 +242,14 @@ function dePedidos(ps){
             aditamentos:adit, nota:l.nota || null, sola:p.para === 'venta', venta:p.para === 'existencia' ? null : Object.assign({}, base, {partes:total, parte:parte})});
         }
       }
+    });
+    // Vehículos tomados del Plan de armado (15-dic-2026): pasan a ser de este pedido, con todo lo que ya traían
+    (p.tomados || []).forEach(function(vid){
+      var un = String(vid).replace(/^U-/, ''), ven = ventas.filter(function(x){ return x.unidad_id === un })[0];
+      if(!ven) return;
+      parte++;
+      Object.assign(ven, base, {id:'P' + p.id, partes:total, parte:parte});
+      taller.forEach(function(t){ if(t.unidad_id === un) t.venta = Object.assign({}, base, {partes:total, parte:parte}) });
     });
   });
   return {ventas:ventas, taller:taller, conts:conts};
