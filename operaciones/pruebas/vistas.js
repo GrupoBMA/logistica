@@ -272,10 +272,11 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   // Al buscar, la Lista deja solo las remisiones buscadas (sin importar la pestaña Ventas/Showroom)
   var vs = vista !== 'lista' ? base : q ? hallados : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : esVenta(v) });
   // Todos · En producción · Por armar · Esperan piezas (abre en Todos para que nada se esconda)
-  var est = mem('prodEstado', 'todos'), esH = est.indexOf('h-') === 0, cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0};
+  var est = mem('prodEstado', 'todos'), esH = est.indexOf('h-') === 0, cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0, cp:0};
   if(esH && !MENU_H.some(function(m){ return m[0] === est })) est = 'h-todos';
-  vs.forEach(function(v){ var g = grupoDe(v); cuentaEst[g]++; if(g !== 'entregado') cuentaEst.todos++ });
-  if(vista === 'lista' && !q) vs = vs.filter(function(v){ var g = grupoDe(v); return est === 'todos' ? g !== 'entregado' : g === est });
+  // CP pendiente (15-dic-2026): las ventas sin código postal, en cualquier paso menos entregadas
+  vs.forEach(function(v){ var g = grupoDe(v); cuentaEst[g]++; if(g !== 'entregado') cuentaEst.todos++; if(g !== 'entregado' && sinCP(v)) cuentaEst.cp++ });
+  if(vista === 'lista' && !q) vs = vs.filter(function(v){ var g = grupoDe(v); return est === 'todos' ? g !== 'entregado' : est === 'cp' ? g !== 'entregado' && sinCP(v) : g === est });
   // Herrería: los conjuntos de la pestaña Ventas (lo que lleva remisión) o Showroom (showroom y existencia)
   var tsTodos = deTaller(), nVenH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && esVentaH(t) }).length, nSrH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && !esVentaH(t) }).length;
   var ts = tsTodos.filter(function(t){ return para === 'showroom' ? !esVentaH(t) : esVentaH(t) });
@@ -316,7 +317,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
    Al que le toca kit queda "Por armar"; al que no (o está marcado esperando piezas), "Esperan piezas". */
 var GRUPO = {};
 // Orden del menú pedido por el usuario (14-dic-2026); Todos no lleva los entregados
-var EST = [['todos','Todos','list'],['listo','Listos para enviar','flag'],['prod','En producción','wrench'],['armar','Por armar','package'],['espera','Esperando piezas','lock'],['entregado','Entregados','check']];
+var EST = [['todos','Todos','list'],['listo','Listos para enviar','flag'],['prod','En producción','wrench'],['armar','Por armar','package'],['espera','Esperando piezas','lock'],['entregado','Entregados','check'],['cp','CP pendiente','pin']];
 function grupoDe(v){ return !B.enFlujo(v) ? 'entregado' : v.fase === 'listo' ? 'listo' : GRUPO[v.id] || 'prod' }
 // Menú de la izquierda de la Lista, como el de la app de Logística (pedido del usuario, 14-dic-2026)
 function menuEst(est, n){ return menuLado(EST, est, n, 'est') }
