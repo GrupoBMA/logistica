@@ -411,3 +411,15 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .tb-hecho svg.i{width:88px;height:88px;padding:18px}
 .tb-hecho.rep svg.i{background:var(--orange,#E8890C)}
 .chip.por-conf{margin-top:4px;width:max-content}
+/* Plan de armado: kits disponibles por versión (15-dic-2026) */
+.pl-kits{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px;scrollbar-width:thin}
+.pl-kit{flex:none;display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:14px;padding:8px 14px 8px 8px;min-width:210px}
+.pl-kit .sil-c{width:58px;flex:none}
+.pl-kit>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.pl-kit>div>b{font-size:14px;font-weight:650}
+.pl-kit small{font-size:12px;color:var(--muted);white-space:nowrap}
+.pl-kit span{font-size:13px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.pl-kit span b{font-size:17px;color:var(--ink,#1d1d1f);font-weight:700}
+.pl-kit.en{box-shadow:inset 0 0 0 1.5px var(--blue,#0A66E8)}
+.pl-kit.falta{box-shadow:inset 0 0 0 1.5px var(--red,#E5484D)}
+.pl-kit.falta span{color:var(--red,#E5484D)}

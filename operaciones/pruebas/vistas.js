@@ -1874,6 +1874,16 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   var ped = vs.filter(function(v){ return v.fase === 'orden' }).sort(function(a, b){ return (B.ordenDe(a).fecha || 0) - (B.ordenDe(b).fecha || 0) });
   var cli = ped.filter(function(v){ return B.ordenDe(v).tipo === 'venta' }), sr = ped.filter(function(v){ return B.ordenDe(v).tipo !== 'venta' });
   var h = '<div class="pbar">' + seg([['hoy', 'Hoy', null, nHoy], ['manana', 'Mañana', null, nMan]], dia, 'pd') + '<span class="pl-fecha">' + esc(fechaLarga(diaDe(dia))) + '</span></div>';
+  // Kits disponibles de la bodega, por versión, con cuántos ya están en el plan del día (pedido del usuario, 15-dic-2026)
+  var kd = S().kits.filter(function(k){ return k.estado === 'disponible' && X.alcance({bodega:k.bodega}) }), kv = {};
+  kd.forEach(function(k){ kv[k.version] = (kv[k.version] || 0) + 1 });
+  porArmar.forEach(function(v){ if(!(v.version in kv)) kv[v.version] = 0 });
+  var vers = B.VERS.filter(function(z){ return z.id in kv });
+  h += '<div class="lbl">Kits disponibles <span style="color:var(--muted);font-weight:500">' + kd.length + '</span></div>' + (vers.length ? '<div class="pl-kits">' + vers.map(function(z){
+    var n = kv[z.id], enPlan = porArmar.filter(function(v){ return v.version === z.id }).length, falta = enPlan > n;
+    return '<div class="pl-kit' + (enPlan ? ' en' : '') + (falta ? ' falta' : '') + '">' + X.silVer(z.id) + '<div><b>' + esc(z.modelo) + '</b><small>' + esc(z.conf) + '</small>' +
+      '<span><b>' + n + '</b> kit' + (n === 1 ? '' : 's') + (enPlan ? ' · ' + enPlan + ' en el plan' : '') + '</span></div></div>';
+  }).join('') + '</div>' : '<div class="grupo">' + vacio('No hay kits disponibles', '') + '</div>');
   h += '<div class="lbl">Lo que se va a armar</div><div class="grupo">' + (porArmar.length ? porArmar.map(function(v){
     var der = v.fase !== 'plan' ? '<span class="chip ' + (v.fase === 'armado' ? 'azul' : 'verde') + '">' + ico(v.fase === 'armado' ? 'wrench' : 'check') + (v.fase === 'armado' ? 'En armado' : 'Armado') + '</span>'
       : (v.planDia < hoy ? '<span class="chip naranja">Pendiente del ' + esc(X.fecha(new Date(v.planDia + 'T12:00:00').getTime())) + '</span>' : '') +
