@@ -268,7 +268,7 @@ function ponerFotos(renglones){
     B.avisar();
   });
 }
-function guardarPedido(d){ return rpc('prueba_pedido_guardar', {p_datos:d}).then(function(){ return cargar() }) }
+function guardarPedido(d){ return rpc('prueba_pedido_guardar', {p_datos:d}).then(function(id){ return cargar().then(function(){ return id }) }) }
 // Id de una opción del catálogo por su nombre (En chasis, Caja venta…)
 function opId(nombre){ var r = null; (CAT ? CAT.caracteristicas : []).forEach(function(c){ (c.opciones || []).forEach(function(o){ if(!r && sinAcentos(o.nombre) === sinAcentos(nombre)) r = o.id }) }); return r }
 
