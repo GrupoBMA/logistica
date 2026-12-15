@@ -203,7 +203,8 @@ function traducir(r){
   // Contenedores
   (r.cont || []).filter(function(c){ return c.estado !== 'anulado' }).forEach(function(c){
     S.contenedores.push({id:'Contenedor ' + c.numero, real:c.id, bodega:BOD[c.bodega], llegada:ms(c.fecha), estado:c.estado === 'revisado' ? 'revisado' : 'por revisar',
-      esperado:[], recibido:[], danos:+c.danos ? [{pieza:'Piezas dañadas', n:+c.danos}] : [], faltan:[]});
+      esperado:(c.lineas || []).map(function(l){ return {ver:version(l.modelo_id, l.opciones || []), cols:(l.colores || []).map(function(x){ return 'c' + x }), n:+l.n || 1} }),
+      recibido:[], danos:+c.danos ? [{pieza:'Piezas dañadas', n:+c.danos}] : [], faltan:[], prueba:!!c.prueba, nota:c.nota || ''});
   });
   S.bitacora.push({ts:Date.now(), quien:'Sistema', accion:'Datos leídos de Supabase', detalle:S.vehiculos.length + ' vehículos · ' + S.kits.length + ' kits'});
   return S;
@@ -219,9 +220,11 @@ function vendedoresDe(ventas){
 function vendedores(suc){ return Object.keys(VEND[suc] || {}).sort(function(a, b){ return a.localeCompare(b, 'es') }) }
 /* ---------- Pedidos de la página de pruebas: se vuelven órdenes y conjuntos de Herrería como los de Supabase ---------- */
 function dePedidos(ps){
-  var ventas = [], taller = [];
+  var ventas = [], taller = [], conts = [];
   ps.forEach(function(p){
     if(p.tipo === 'accion') return;
+    // Contenedores recibidos en la página de pruebas (15-dic-2026)
+    if(p.tipo === 'contenedor'){ conts.push({id:'P' + p.id, numero:p.numero, bodega:p.bodega, fecha:p.fecha, estado:'por revisar', danos:0, lineas:p.lineas || [], nota:p.nota || '', prueba:true}); return }
     var tipo = p.para === 'venta' ? 'cliente' : p.para, suc = p.sucursal === 'IND' ? null : p.sucursal || null, dia = String(p.creado || '').slice(0, 10);
     var base = {tipo:tipo, remision:p.remision || null, sucursal:suc, vendedor:p.vendedor || null, destino:p.destino || null, cp:p.cp || null, fecha:dia, creado:p.creado};
     var total = (p.lineas || []).reduce(function(s, l){ return s + (+l.n || 1) }, 0), parte = 0;
@@ -241,7 +244,7 @@ function dePedidos(ps){
       }
     });
   });
-  return {ventas:ventas, taller:taller};
+  return {ventas:ventas, taller:taller, conts:conts};
 }
 function guardarAccion(d){ return rpc('prueba_pedido_guardar', {p_datos:d}) }
 function guardarPedido(d){ return rpc('prueba_pedido_guardar', {p_datos:d}).then(function(){ return cargar() }) }
@@ -262,7 +265,7 @@ function cargar(){
   ]).then(function(x){
     vendedoresDe(x[1] || []);
     // Página de pruebas (operaciones/pruebas): igual a bodegas pero sin vehículos, órdenes ni aditamentos; solo los pedidos que se guardan ahí
-    if(window.SIN_VEHICULOS){ var pp = dePedidos(x[7] || []); x[0] = []; x[1] = pp.ventas; x[2] = pp.taller; x[5] = null; x[6] = null }
+    if(window.SIN_VEHICULOS){ var pp = dePedidos(x[7] || []); x[0] = []; x[1] = pp.ventas; x[2] = pp.taller; x[4] = (x[4] || []).concat(pp.conts); x[5] = null; x[6] = null }
     B.VERS.length = 0;
     crudo.prod = x[0]; crudo.taller = x[2]; crudo.inv = x[3];
     var S = traducir({prod:x[0], ventas:x[1], taller:x[2], inv:x[3], cont:x[4], plan:[x[5], x[6]].filter(Boolean)});

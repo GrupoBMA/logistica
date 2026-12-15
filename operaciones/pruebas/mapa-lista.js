@@ -75,9 +75,9 @@ function viajeAditamentos(svg){
   var espera = {};
   if(!GH) return espera;
   Object.keys(PREVA).forEach(function(id){
-    var a = PREVA[id]; if(CURA[id] || a.etapa !== 'listo') return;
+    var a = PREVA[id]; if(CURA[id] || a.etapa !== 'listo' || !a.veh) return;
     var cx = a.x + a.w / 2, cy = a.y + a.h / 2;
-    var pts = [{x:cx, y:cy}, {x:a.xc, y:cy}, {x:a.xc, y:GH.ly}, {x:GH.c4, y:GH.ly}, {x:GH.c4, y:GH.by}, {x:GH.mx, y:GH.by}, {x:GH.mx, y:GH.my + 30}]
+    var pts = [{x:cx, y:cy}, {x:GH.xo, y:cy}, {x:GH.xo, y:GH.by}, {x:GH.mx, y:GH.by}, {x:GH.mx, y:GH.my + 30}]
       .map(function(p){ return {x:p.x - a.w / 2, y:p.y - a.h / 2} });
     var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', 'mv-adv');
@@ -130,7 +130,7 @@ function caja(k, x, y, w, h, color, base){
   return (on ? '<rect class="mv-halo" x="' + (x - 9) + '" y="' + (y - 9) + '" width="' + (w + 18) + '" height="' + (h + 18) + '" rx="26" stroke="' + color + '"/>' : '') +
     '<rect class="mv-fondo" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="18" fill="' + color + '" fill-opacity="' + (on ? .24 : base) + '" stroke="' + color + '" stroke-opacity="' + (on ? 1 : .45) + '" stroke-width="' + (on ? 6 : 2) + '"/>';
 }
-function conteo(x, y, n){ return '<g transform="translate(' + x + ' ' + y + ')"><circle r="16" fill="' + (n ? '#1D1D1F' : '#C7C7CC') + '"/><text class="mv-n" y="7">' + n + '</text></g>' }
+function conteo(x, y, n){ return '<g transform="translate(' + x + ' ' + y + ')"><circle r="18" fill="' + (n ? '#1D1D1F' : '#C7C7CC') + '"/><text class="mv-n" y="7">' + n + '</text></g>' }
 function estacion(k, vs){
   var e = EST[k], on = SEL.area === k, w = anchoEst(k);
   var s = '<g class="mv-z' + (on ? ' on' : '') + '" data-mvz="' + k + '">' + caja(k, e.x, e.y, w, e.h, e.color, .1) +
@@ -148,16 +148,19 @@ function herreria(vs, W){
   var zx = 20, zy = 20, zw = W - 40, zh = 330, gap = 24, np = PASOS_T.length, sw = (zw - 40 - (np - 1) * gap) / np, by = 80, bh = 214;
   var s = '<rect x="' + zx + '" y="' + zy + '" width="' + zw + '" height="' + zh + '" rx="20" fill="#6C7A91" fill-opacity=".05" stroke="#6C7A91" stroke-opacity=".35" stroke-width="2"/>' +
     icono('anvil', zx + 20, zy + 16, 28, '#6C7A91') + '<text class="mv-t" x="' + (zx + 58) + '" y="' + (zy + 39) + '">Herrería</text>' +
-    conteo(zx + 58 + 104, zy + 32, vs.length);
-  var c4 = zx + 20 + (np - 1) * (sw + gap) + sw / 2, mx = EST.montaje.x + SW / 2, ly = zy + zh - 16;
-  var camino = 'M ' + (zx + 20) + ' ' + ly + ' H ' + c4 + ' V ' + (BANDA_Y - 28) + ' H ' + mx + ' V ' + EST.montaje.y;
-  s += '<path class="mv-banda del esp" d="' + camino + '"/><path class="mv-flujo" d="' + camino + '"/>';
-  GH = {ly:ly, c4:c4, by:BANDA_Y - 28, mx:mx, my:EST.montaje.y};
+    conteo(zx + 58 + 124, zy + 32, vs.length);
+  // La banda empieza en Por hacer; a Para montar le entra una banda que viene de Forrado y le sale otra hacia Montaje (pedido del usuario, 15-dic-2026)
+  var x4 = zx + 20 + (np - 1) * (sw + gap), xi = x4 + sw * .3, xo = x4 + sw * .7, c4 = x4 + sw / 2, mx = EST.montaje.x + SW / 2, ly = zy + zh - 16;
+  var entra = 'M ' + (zx + 20 + sw / 2) + ' ' + ly + ' H ' + xi + ' V ' + (by + bh);
+  var sale = 'M ' + xo + ' ' + (by + bh) + ' V ' + (BANDA_Y - 28) + ' H ' + mx + ' V ' + EST.montaje.y;
+  s += '<path class="mv-banda del esp" d="' + entra + '"/><path class="mv-flujo" d="' + entra + '"/>' +
+    '<path class="mv-banda del esp" d="' + sale + '"/><path class="mv-flujo" d="' + sale + '"/>';
+  GH = {ly:ly, c4:c4, xo:xo, by:BANDA_Y - 28, mx:mx, my:EST.montaje.y};
   PASOS_T.forEach(function(p, k){
     var id = 'h-' + p[0], en = vs.filter(function(t){ return t.etapa === p[0] }), x = zx + 20 + k * (sw + gap), on = SEL.area === id;
     var cw = 64, ch = 44, cols = Math.max(1, Math.floor((sw - 20) / cw)), filas = Math.floor((bh - 60) / ch), cupo = cols * filas;
     var ver = en.length > cupo ? en.slice(0, cupo - 1) : en, x0 = x + (sw - cols * cw) / 2;
-    s += '<line x1="' + (x + sw / 2) + '" y1="' + (by + bh) + '" x2="' + (x + sw / 2) + '" y2="' + ly + '" stroke="#7C5CC4" stroke-opacity=".85" stroke-width="8"/>' +
+    s += (k < np - 1 ? '<line x1="' + (x + sw / 2) + '" y1="' + (by + bh) + '" x2="' + (x + sw / 2) + '" y2="' + ly + '" stroke="#7C5CC4" stroke-opacity=".85" stroke-width="8"/>' : '') +
       '<g class="mv-z' + (on ? ' on' : '') + '" data-mvz="' + id + '">' + caja(id, x, by, sw, bh, p[3], .1) +
       icoT(p[0], x + 14, by + 12, 26, p[3]) +
       '<text class="mv-t" x="' + (x + 48) + '" y="' + (by + 34) + '">' + esc(p[2]) + '</text>' + conteo(x + sw - 24, by + 26, en.length);

@@ -106,7 +106,7 @@ function tiempo(v){
 function progreso(v){
   var c = B.recorrido(v), i = c.indexOf(v.fase), h = '';
   if(v.fase === 'orden' || v.fase === 'plan') i = -1;
-  if(v.fase === 'embarcado' || v.fase === 'entregado') i = c.length;
+  if(v.fase === 'embarcado' || v.fase === 'entregado' || v.fase === 'inventario') i = c.length;
   c.forEach(function(f, k){
     var F = B.fase(f), cl = k < i ? 'ok' : k === i ? 'act' + (v.estado === 'bloqueado' ? ' bloq' : B.atraso(v) ? ' tarde' : '') : '';
     if(f === 'reparacion' && k < i) cl = 'rep';
@@ -143,12 +143,14 @@ var NAV = {
     ['entregas', 'Entregas', 'truck'], ['inventario', 'Inventario', 'layers'], ['problemas', 'Problemas', 'alert'], ['showrooms', 'Showrooms', 'store'], ['bitacora', 'Bitácora', 'history']],
   logistica:[['rutas', 'Rutas', 'route'], ['entregas', 'Entregas', 'truck'], ['pedidos', 'Pedidos', 'inbox'], ['produccion', 'Producción', 'columns'], ['showrooms', 'Showrooms', 'store']],
   gerente:[['inicio', 'Inicio', 'home'], ['produccion', 'Producción', 'columns'], ['problemas', 'Problemas', 'alert'], ['pedidos', 'Pedidos', 'inbox'], ['armado', 'Armado', 'calendar']],
-  bodega:[['produccion', 'Producción', 'columns'], ['inventario', 'Inventario', 'layers']]
+  // Producción, Plan de armado, Inventario y Contenedores (pedido del usuario, 15-dic-2026)
+  bodega:[['produccion', 'Producción', 'columns'], ['armado', 'Plan de armado', 'calendar'], ['inventario', 'Inventario', 'layers'], ['contenedores', 'Contenedores', 'box']]
 };
 function contador(id){
   var vs = B.S.vehiculos.filter(alcance);
   if(id === 'problemas') { var n = vs.filter(function(v){ return v.problema }).length; return n ? {n:n, rojo:true} : null }
-  if(id === 'armado') { var p = vs.filter(function(v){ return v.fase === 'orden' }).length; return p ? {n:p} : null }
+  if(id === 'armado') { var p = vs.filter(function(v){ return v.fase === 'plan' }).length; return p ? {n:p} : null }
+  if(id === 'contenedores') { var nc = B.S.contenedores.filter(function(c){ return c.estado === 'por revisar' && alcance({bodega:c.bodega}) }).length; return nc ? {n:nc} : null }
   if(id === 'produccion') return {n:vs.filter(B.enProduccion).length};
   if(id === 'herreria' && window.Vistas && Vistas.herreriaCuenta) return {n:Vistas.herreriaCuenta()};
   if(id === 'entregas') return {n:B.S.embarques.filter(function(e){ return e.estado !== 'entregado' || !e.pagado }).length};
@@ -365,6 +367,8 @@ function accionPrincipal(v){
   if(s.accion === 'empezar' || s.accion === 'terminar') return {accion:'terminar', texto:v.fase === 'armado' ? '✓ Terminó armado' : '✓ Terminó detallado y pintura', ok:true};
   if(s.accion === 'revisar' || s.accion === 'revisarFinal') return {accion:s.accion, texto:'✓ Pasó la revisión' + (s.accion === 'revisarFinal' ? ' final' : ''), ok:true};
   if(s.accion === 'montar' && s.ok) return {accion:'montar', texto:'Montar aditamento', ok:true};
+  // Lo de showroom o existencia no se entrega: pasa a Inventario (pedido del usuario, 15-dic-2026)
+  if(s.accion === 'embarcar' && B.ordenDe(v).tipo !== 'venta') return {accion:'mandarInventario', texto:'Mandar a inventario', ok:true};
   if(s.accion === 'embarcar') return {accion:'mandarEntregado', texto:'Mandar a entregados', ok:true};
   return s;
 }
@@ -376,7 +380,7 @@ function ejecutar(v, accion){
     case 'programar': pop(document.activeElement || document.body, [{titulo:'Programar armado'}, {t:'Para hoy', fn:function(){ if(hacer('programar', v, 'hoy')) toast(B.corto(v) + ' programado para hoy') }}, {t:'Para mañana', fn:function(){ if(hacer('programar', v, 'manana')) toast(B.corto(v) + ' programado para mañana') }}]); break;
     // Cada paso de estación pide confirmar, por si se le dio clic sin querer (pedido del usuario, 14-dic-2026)
     case 'pasarArmado': pasar(v, '¿Pasar a Armado?', 'armado', function(){ return hacer('programar', v, 'hoy') && hacer('iniciar', v) }); break;
-    case 'iniciar': if(hacer('iniciar', v)) toast('Armado iniciado · ' + B.corto(v)); break;
+    case 'iniciar': pasar(v, '¿Pasar a Armado?', 'armado', function(){ return hacer('iniciar', v) }); break;
     case 'empezar': if(hacer('empezar', v)) toast('Trabajo iniciado · ' + B.corto(v)); break;
     case 'terminar': if(v.fase === 'armado') pedirSerie(v); else pasar(v, '¿Terminó detallado y pintura?', v.especial ? 'montaje' : 'final', function(){ return hacer('terminar', v) }); break;
     // Revisión, mecánica y activación: por ahora solo "Pasó la revisión" (lo harán las tablets); la final sigue con su lista
@@ -385,6 +389,7 @@ function ejecutar(v, accion){
     case 'revisarFinal': pasar(v, '¿Pasó la revisión final?', 'listo', function(){ return hacer('revisar', v, B.CHECK_FINAL.map(function(c){ return {t:c.t, r:'ok', crit:c.crit} })) }, 'Sí, pasó', true); break;
     case 'reparado': case 'resolver': modalResolver(v); break;
     case 'mandarEntregado': mandarEntregado(v); break;
+    case 'mandarInventario': pasar(v, '¿Mandar a inventario?', 'inventario', function(){ return hacer('mandarInventario', v) }, 'Sí, mandar a inventario'); break;
     case 'montar': montarAdit(v); break;
     case 'embarcar': ir('rutas'); setTimeout(function(){ var r = B.rutaDe(B.ordenDe(v).destino); if(r) Vistas.abrirRuta(r.id, [v.id]); else toastError('Su destino no está en ninguna ruta. Agrégalo a una ruta primero.') }, 0); break;
     case 'entregar': ir('entregas'); break;
@@ -618,7 +623,7 @@ function abrirVeh(id){
   }, {id:id});
 }
 function lineaTiempo(v){
-  var c = B.recorrido(v).concat(['embarcado', 'entregado']), i = c.indexOf(v.fase), h = '';
+  var c = B.recorrido(v).concat(B.ordenDe(v).tipo === 'venta' ? ['embarcado', 'entregado'] : ['inventario']), i = c.indexOf(v.fase), h = '';
   if(v.fase === 'orden' || v.fase === 'plan') i = -1;
   c.forEach(function(f, k){
     var F = B.fase(f), ent = v.historial.filter(function(x){ return x.fase === f && x.accion === 'entra' });

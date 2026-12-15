@@ -94,9 +94,9 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .mv-z{cursor:pointer}
 .mv-halo{fill:none;stroke-width:5;stroke-opacity:.35}
 .mv-ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mv-t{font:700 21px var(--font);fill:var(--text)}
-.mv-st{font:500 18px var(--font);fill:var(--muted)}
-.mv-n{font:700 17px var(--font);fill:#fff;text-anchor:middle}
+.mv-t{font:700 25px var(--font);fill:var(--text)}
+.mv-st{font:500 20px var(--font);fill:var(--muted)}
+.mv-n{font:700 19px var(--font);fill:#fff;text-anchor:middle}
 .mv-mas{font:700 20px var(--font);fill:var(--muted);text-anchor:middle}
 .mv-paso{font:700 17px var(--font)}
 .mv-pn{font:700 18px var(--font);fill:var(--text);text-anchor:middle}
@@ -342,3 +342,26 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .fa-ir{margin-left:auto;display:flex;align-items:center;gap:2px;color:var(--blue);font-size:13.5px;font-weight:600;white-space:nowrap}
 .fa-ir svg.i{width:16px;height:16px}
 [data-adit]{cursor:pointer}
+/* Contenedores y Plan de armado (15-dic-2026) */
+.ct-f,.pl-f{cursor:pointer;gap:14px}
+.ct-f:hover,.pl-f:hover{background:var(--bg)}
+.ct-num{min-width:76px;padding-right:14px;border-right:1px solid var(--line-2);display:flex;flex-direction:column;gap:2px}
+.ct-num b{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.ct-num b.l{font-size:15px}
+.ct-num small{font-size:12.5px;font-weight:600;color:var(--muted)}
+.ct-dib{display:flex;gap:4px}
+.fila-h .der{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.ct-datos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:6px}
+.np-vp{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px 14px}
+.rc-l{border-bottom:1px solid var(--line-2)}
+.rc-l:last-child{border-bottom:0}
+.rc-c{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px 10px 76px;font-size:14px}
+.rc-c>span:first-child{display:flex;align-items:center;gap:6px}
+.rc-d{display:flex;align-items:center;gap:8px}
+.rc-d input[data-dp]{flex:1}
+.pl-fecha{margin-left:auto;font-size:15px;font-weight:600;color:var(--muted)}
+.pl-cab{display:flex;align-items:center;gap:18px;padding:16px 18px;margin:4px 0 8px;background:var(--surface);border-radius:16px;box-shadow:var(--shadow)}
+.pl-cab b{display:block;font-size:17px}
+.pl-cab small{font-size:13px;color:var(--muted)}
+.pl-cab .barra{flex:1;height:10px;border-radius:5px;background:var(--line-2);overflow:hidden}
+.pl-cab .barra i{display:block;height:100%;background:#34C759;border-radius:5px}

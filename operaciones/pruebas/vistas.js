@@ -261,7 +261,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   if(vista === 'flujo') vista = 'lista';
   // La Lista lleva también los pedidos que no han entrado a producción (pedido del usuario, 12-dic-2026); Flujo y Mapa no
   // Mapa: también Por armar (lo que tiene kit), abajo de Armado (pedido del usuario, 14-dic-2026)
-  var base = mios().filter(function(v){ return vista === 'lista' || B.enFlujo(v) });
+  var base = mios().filter(function(v){ return v.fase !== 'inventario' && (vista === 'lista' || B.enFlujo(v)) });
   GRUPO = repartirKits(base);
   if(vista !== 'lista') base = base.filter(function(v){ return (v.fase !== 'orden' && v.fase !== 'plan') || GRUPO[v.id] !== 'espera' });
   // Ventas = órdenes de cliente; Showroom = showroom y existencia
@@ -1076,14 +1076,15 @@ Vistas.entregas = {titulo:'Entregas', dibujar:function(c){
 Vistas.inventario = {titulo:'Inventario', dibujar:function(c){
   // En la página de bodegas solo van Kits y Piezas (pedido del usuario, 14-dic-2026)
   var tab = mem('invTabBod', 'kits'), kt = mem('kitTab', 'disponible'), pt = mem('pzTab', 'disponible'), at = mem('aditTab', 'disponible');
-  if(['kits', 'piezas', 'adit'].indexOf(tab) < 0) tab = 'kits';
+  if(['kits', 'piezas', 'veh', 'adit'].indexOf(tab) < 0) tab = 'kits';
   // Aditamentos hechos para existencia: Disponibles (ya listos) y En el taller (todavía en Herrería, Pintura o Forrado)
-  var adits = conjuntos().filter(function(t){ return t.para === 'existencia' && t.etapa !== 'montado' });
-  var aDisp = adits.filter(function(t){ return t.etapa === 'listo' }), aTaller = adits.filter(function(t){ return t.etapa !== 'listo' });
+  var adits = conjuntos().filter(function(t){ return sinVehH(t) && t.etapa !== 'montado' });
+  var aDisp = adits.filter(enInventarioH), aTaller = adits.filter(function(t){ return !enInventarioH(t) });
+  var vInv = mios().filter(function(v){ return v.fase === 'inventario' });
   var ks = S().kits.filter(function(k){ return X.alcance({bodega:k.bodega}) });
   var conts = S().contenedores.filter(function(x){ return X.alcance({bodega:x.bodega}) });
   var term = mios().filter(function(v){ return v.fase === 'listo' && B.ordenDe(v).tipo !== 'venta' });
-  var h = '<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">' + seg([['kits', 'Kits', null, ks.filter(function(k){ return k.estado === 'disponible' }).length], ['piezas', 'Piezas'], ['adit', 'Aditamentos', null, aDisp.length]], tab, 'it') + '</div>';
+  var h = '<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">' + seg([['kits', 'Kits', null, ks.filter(function(k){ return k.estado === 'disponible' }).length], ['piezas', 'Piezas'], ['veh', 'Vehículos', null, vInv.length], ['adit', 'Aditamentos', null, aDisp.length]], tab, 'it') + '</div>';
   if(tab === 'cont'){
     h += '<div class="cont-l">' + conts.map(function(ct){
       var esp = ct.esperado.reduce(function(s, l){ return s + l.n }, 0), rec = ct.recibido ? ct.recibido.reduce(function(s, l){ return s + l.n }, 0) : null;
@@ -1134,6 +1135,8 @@ Vistas.inventario = {titulo:'Inventario', dibujar:function(c){
       }).join('') + '</div>' : '<div class="grupo">' + vacio(at === 'taller' ? 'Nada en el taller' : 'Sin aditamentos disponibles', '') + '</div>') + '</div></div>';
   }
   if(tab === 'term') h += lista(term);
+  // Vehículos de showroom o existencia que ya pasaron la revisión final (Mandar a inventario)
+  if(tab === 'veh') h += vInv.length ? lista(vInv) : '<div class="grupo">' + vacio('Sin vehículos en inventario', '') + '</div>';
   c.innerHTML = h;
   $$('[data-it]', c).forEach(function(b){ b.onclick = function(){ recordar('invTabBod', b.dataset.it); X.pintar() } });
   $$('[data-kt]', c).forEach(function(b){ b.onclick = function(){ recordar('kitTab', b.dataset.kt); X.pintar() } });
@@ -1255,7 +1258,9 @@ function conjuntos(){
   });
 }
 // Lo hecho para existencia, ya listo, es inventario: sale de Herrería y va a Inventario › Aditamentos (pedido del usuario, 14-dic-2026)
-function enInventarioH(t){ return t.para === 'existencia' && t.etapa === 'listo' }
+function sinVehH(t){ return !t.veh && (t.para === 'existencia' || t.para === 'showroom') }
+// Desde el 15-dic-2026 pasa con el botón Mandar a inventario (etapa 'inventario')
+function enInventarioH(t){ return t.etapa === 'inventario' }
 function deTaller(){ return conjuntos().filter(function(t){ return !enInventarioH(t) }) }
 Vistas.herreriaCuenta = function(){ return deTaller().filter(function(t){ return t.etapa !== 'montado' }).length };
 function pasosH(t){
@@ -1370,16 +1375,16 @@ Vistas.icoAdit = icoAdit;
 var SIG_H = {porhacer:'Herrería', herreria:'Pintura', pintura:'Forrado', forrado:'Listo para montar'};
 Vistas.confirmarTaller = function(id){
   var t = conjuntos().filter(function(c){ return c.id === id || String(c.real) === String(id).replace(/^T-/, '') })[0]; if(!t) return;
-  var a = t.etapa === 'listo' ? 'Entregado' : SIG_H[t.etapa], e = ETQ_H[t.para], x = t.veh ? B.ver(t.veh.version) : null;
+  var aInv = t.etapa === 'listo' && sinVehH(t), a = aInv ? 'Inventario' : t.etapa === 'listo' ? 'Entregado' : SIG_H[t.etapa], e = ETQ_H[t.para], x = t.veh ? B.ver(t.veh.version) : null;
   var rem = t.venta && t.venta.remision ? 'Rem. ' + t.venta.remision + (t.venta.sucursal ? ' - ' + t.venta.sucursal : '') : e[1];
   var ficha = '<div class="cf-veh">' + icoAdit(t.nombre) + '<div class="cf-d"><b>' + esc(rem) + '</b><span>' + esc(t.nombre) + '</span>' +
     '<small><span class="chip ' + e[0] + '">' + e[1] + '</span></small>' +
     (x ? '<small>' + X.pc(t.veh.color) + esc(x.modelo + ' · ' + B.color(t.veh.color).nombre) + '</small>' : '') + '</div></div>';
-  var tit = t.etapa === 'listo' ? '¿Entregar?' : t.etapa === 'porhacer' ? '¿Pasar a Herrería?' : '¿Terminó ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase() + '?';
-  var m = X.abrirModal(tit, ficha + '<p class="cf-p">' + (t.etapa === 'listo' ? 'Se marca como <b>entregado</b>.' : 'Pasa a <b>' + esc(a) + '</b>.') + '</p>',
-    '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>' + (t.etapa === 'listo' ? 'Sí, entregar' : 'Sí, pasar a ' + esc(a)) + '</button>', {chico:true});
+  var tit = aInv ? '¿Mandar a inventario?' : t.etapa === 'listo' ? '¿Entregar?' : t.etapa === 'porhacer' ? '¿Pasar a Herrería?' : '¿Terminó ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase() + '?';
+  var m = X.abrirModal(tit, ficha + '<p class="cf-p">' + (t.etapa === 'listo' && !aInv ? 'Se marca como <b>entregado</b>.' : 'Pasa a <b>' + esc(a) + '</b>.') + '</p>',
+    '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>' + (aInv ? 'Sí, mandar a inventario' : t.etapa === 'listo' ? 'Sí, entregar' : 'Sí, pasar a ' + esc(a)) + '</button>', {chico:true});
   $('[data-x]', m).onclick = X.cerrarModal;
-  $('[data-ok]', m).onclick = function(){ X.cerrarModal(); if(Pruebas.taller(t.id)){ X.toast(t.etapa === 'listo' ? 'Entregado' : 'Pasa a ' + a); if(X.UI.panel && X.UI.panel.id === t.id) X.UI.panel.refrescar() } };
+  $('[data-ok]', m).onclick = function(){ X.cerrarModal(); if(Pruebas.taller(t.id)){ X.toast(t.etapa === 'listo' && !aInv ? 'Entregado' : 'Pasa a ' + a); if(X.UI.panel && X.UI.panel.id === t.id) X.UI.panel.refrescar() } };
 };
 // Ficha del aditamento (pedido del usuario, 14-dic-2026): al picar un aditamento de Herrería se abre la suya, no la del vehículo
 var PASOS_FA = [['porhacer', 'Por hacer', 'inbox']].concat(PASOS_H);
@@ -1389,11 +1394,11 @@ Vistas.fichaAdit = function(id){
   var p = X.abrirPanel(function(){ var t = buscar(); return t ? t.nombre : 'Aditamento' }, function(b, pie){
     var t = buscar(); if(!t){ X.cerrarPanel(); return }
     var e = ETQ_H[t.para], vt = t.venta || {}, x = t.veh ? B.ver(t.veh.version) : null, o = t.veh ? B.ordenDe(t.veh) : null;
-    var fin = t.para === 'sola' ? 'Entregado' : 'Montado';
-    var i = t.etapa === 'montado' ? PASOS_FA.length : PASOS_FA.map(function(q){ return q[0] }).indexOf(t.etapa);
+    var fin = t.para === 'sola' ? 'Entregado' : sinVehH(t) ? 'En inventario' : 'Montado';
+    var i = t.etapa === 'montado' || t.etapa === 'inventario' ? PASOS_FA.length : PASOS_FA.map(function(q){ return q[0] }).indexOf(t.etapa);
     var dato = function(a, v){ return '<div><small>' + a + '</small><b>' + v + '</b></div>' };
     var entro = function(et){ var hs = t.hist.filter(function(x){ return x.etapa === et }); return hs.length ? hs[hs.length - 1].ts : et === 'porhacer' ? t.creado : null };
-    var nomEt = function(et){ var q = PASOS_FA.concat([['montado', fin]]).filter(function(z){ return z[0] === et })[0]; return q ? q[1] : et };
+    var nomEt = function(et){ var q = PASOS_FA.concat([['montado', fin], ['inventario', fin]]).filter(function(z){ return z[0] === et })[0]; return q ? q[1] : et };
     var h = '<div class="exp-top"><div class="fa-dib">' + icoAdit(t.nombre) + '</div>' +
       '<h2>' + esc(t.nombre) + '</h2>' + (t.nota ? '<div class="sub">' + esc(t.nota) + '</div>' : '') +
       '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="chip ' + e[0] + '">' + e[1] + '</span>' +
@@ -1424,10 +1429,10 @@ Vistas.fichaAdit = function(id){
     b.innerHTML = h;
     var fv = $('[data-faveh]', b); if(fv) fv.onclick = function(){ X.abrirVeh(fv.dataset.faveh) };
     // Pie: el botón de su paso
-    var txt = t.etapa === 'montado' ? '' : t.etapa === 'listo' ? (t.para === 'sola' ? 'Entregar' : '') : t.etapa === 'porhacer' ? 'Pasar a herrería' : '✓ Terminar ' + PASOS_H.filter(function(q){ return q[0] === t.etapa })[0][1].toLowerCase();
+    var txt = t.etapa === 'montado' ? '' : t.etapa === 'inventario' ? '' : t.etapa === 'listo' ? (t.para === 'sola' ? 'Entregar' : sinVehH(t) ? 'Mandar a inventario' : '') : t.etapa === 'porhacer' ? 'Pasar a herrería' : '✓ Terminar ' + PASOS_H.filter(function(q){ return q[0] === t.etapa })[0][1].toLowerCase();
     pie.classList.remove('hidden');
     pie.innerHTML = txt ? '<button class="btn grande pri" style="flex:1" data-faacc>' + esc(txt) + '</button>'
-      : '<span style="flex:1;color:var(--muted);align-self:center">' + (t.etapa === 'listo' ? 'Lista para montar: se monta desde Montaje' : fin) + '</span>';
+      : '<span style="flex:1;color:var(--muted);align-self:center">' + (t.etapa === 'listo' ? 'Lista para montar: se monta desde Montaje' : t.etapa === 'inventario' ? 'En inventario' : fin) + '</span>';
     var ant = Pruebas.anteriorTaller ? Pruebas.anteriorTaller(t) : null;
     if(ant) pie.innerHTML += '<button class="btn grande sec" data-famenu title="Más acciones">' + ico('more') + '</button>';
     var ba = $('[data-faacc]', pie); if(ba) ba.onclick = function(){ Vistas.confirmarTaller(t.id) };
@@ -1467,7 +1472,7 @@ var ETQ_H = {venta:['azul', 'Venta'], showroom:['morado', 'Showroom'], existenci
 function filaH(t){
   var x = t.veh ? B.ver(t.veh.version) : null, e = ETQ_H[t.para];
   var btn = t.etapa === 'montado' ? '<span class="chip verde">' + ico('check') + (t.para === 'sola' ? 'Entregado' : 'Montado') + '</span>'
-    : t.etapa === 'listo' ? (t.para === 'sola' ? '<button class="btn pri chico" data-hacc="' + t.id + '">Entregar</button>' : '<span class="chip gris">Lista para montar</span>')
+    : t.etapa === 'listo' ? (t.para === 'sola' ? '<button class="btn pri chico" data-hacc="' + t.id + '">Entregar</button>' : sinVehH(t) ? '<button class="btn pri chico" data-hacc="' + t.id + '">Mandar a inventario</button>' : '<span class="chip gris">Lista para montar</span>')
     : '<button class="btn pri chico" data-hacc="' + t.id + '">' + (t.etapa === 'porhacer' ? 'Pasar a herrería' : '✓ Terminar ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase()) + '</button>';
   return '<div class="hr-f" data-adit="' + t.id + '">' + remH(t) +
     '<div class="veh">' + dibH(t) + '<div style="min-width:0"><b>' + esc(t.nombre) + '</b><small>' +
@@ -1483,7 +1488,7 @@ Vistas.conjuntosMapa = function(q){
 };
 Vistas.filaAditMapa = function(t){
   var e = ETQ_H[t.para], x = t.veh ? B.ver(t.veh.version) : null;
-  var btn = t.etapa === 'listo' ? (t.para === 'sola' ? '<button class="btn pri chico" data-hacc="' + t.id + '">Entregar</button>' : '<span class="chip gris">Lista para montar</span>')
+  var btn = t.etapa === 'listo' ? (t.para === 'sola' ? '<button class="btn pri chico" data-hacc="' + t.id + '">Entregar</button>' : sinVehH(t) ? '<button class="btn pri chico" data-hacc="' + t.id + '">Mandar a inventario</button>' : '<span class="chip gris">Lista para montar</span>')
     : '<button class="btn pri chico" data-hacc="' + t.id + '">' + (t.etapa === 'porhacer' ? 'Pasar a herrería' : '✓ Terminar ' + PASOS_H.filter(function(p){ return p[0] === t.etapa })[0][1].toLowerCase()) + '</button>';
   return '<div class="mv-f mv-h" data-adit="' + t.id + '">' + remH(t) + dibH(t) +
     '<div class="mv-q"><b>' + esc(t.nombre) + '</b><small><span class="chip ' + e[0] + '">' + e[1] + '</span> ' +
@@ -1586,4 +1591,285 @@ function cuentaHerreria(ts){
   return n;
 }
 Vistas.herreria = {titulo:'Herrería', dibujar:function(c){ recordar('prodVistaBod', 'lista'); recordar('prodEstado', 'h-todos'); X.ir('produccion') }};
+
+/* ======================================================================
+   CONTENEDORES Y PLAN DE ARMADO (página de pruebas, 15-dic-2026, pedido del usuario)
+   Los mismos módulos de la app de siempre, con el diseño de Operaciones: menú a la izquierda,
+   botón principal arriba a la derecha, ventanas para escoger y confirmar.
+   ====================================================================== */
+var VEN = null;
+function cerrarVen(){ if(VEN){ VEN.v.remove(); VEN.w.remove(); VEN = null } }
+function ventanita(tit, cuerpo, ancha, alPicar, pie){
+  cerrarVen();
+  var v = document.createElement('div'); v.className = 'np-velo';
+  var w = document.createElement('div'); w.className = 'np-ven' + (ancha ? ' ancha' : '');
+  w.innerHTML = '<div class="np-vh"><b>' + tit + '</b><button class="icb" data-vx>' + ico('x') + '</button></div><div class="np-vb">' + cuerpo + '</div>' + (pie ? '<div class="np-vp">' + pie + '</div>' : '');
+  document.body.appendChild(v); document.body.appendChild(w); VEN = {v:v, w:w};
+  v.onclick = cerrarVen;
+  w.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; if(b.dataset.vx != null){ cerrarVen(); return } if(b.disabled) return; alPicar(b.dataset, w) };
+  return w;
+}
+document.addEventListener('keydown', function(e){ if(VEN && e.key === 'Escape'){ e.stopImmediatePropagation(); cerrarVen() } }, true);
+function carsTxt(z){ return z.conf && z.conf !== 'Normal' ? z.conf.split(' · ') : [] }
+function catalogoVer(actual){
+  var fams = []; B.VERS.forEach(function(z){ if(fams.indexOf(z.fam) < 0) fams.push(z.fam) });
+  return fams.map(function(fa){
+    return '<div class="esc-fila">' + B.VERS.filter(function(z){ return z.fam === fa }).map(function(z){
+      return '<button class="esc-o vcard' + (actual === z.id ? ' on' : '') + '" data-ver="' + z.id + '">' + X.silVer(z.id) + '<b>' + z.modelo + '</b>' +
+        '<span class="vc-cars">' + carsTxt(z).map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span></button>';
+    }).join('') + '</div>';
+  }).join('');
+}
+function verTxt(id){ var x = B.ver(id); return x.modelo + (x.conf && x.conf !== 'Normal' ? ' · ' + x.conf : '') }
+function coloresTxt(cs){ return cs.map(function(c){ return B.color(c).nombre }).join(', ') }
+function puntos(cs){ return cs.map(function(c){ return X.pc(c) }).join('') }
+function hoyISO(d){ d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
+function numCont(ct){ return String(ct.id).replace(/^Contenedor /, '') }
+function contsMios(){ return S().contenedores.filter(function(x){ return X.alcance({bodega:x.bodega}) }) }
+function totalCont(ct){ return ct.esperado.reduce(function(s, l){ return s + l.n }, 0) }
+function puedeCapturar(){ return rol() === 'bodega' || rol() === 'admin' }
+
+/* ---------- Contenedores: Por revisar · Revisados, y Recibir contenedor ---------- */
+function filaCont(ct){
+  var tot = totalCont(ct), rec = ct.recibido && ct.recibido.length ? ct.recibido.reduce(function(s, l){ return s + l.n }, 0) : null;
+  var dan = (ct.danos || []).reduce(function(s, d){ return s + d.n }, 0);
+  return '<div class="fila-h ct-f" data-ct="' + esc(ct.id) + '"><div class="ct-num"><b>' + esc(numCont(ct)) + '</b><small>' + B.bodega(ct.bodega).nombre + '</small></div>' +
+    '<div class="ct-dib">' + ct.esperado.slice(0, 3).map(function(l){ return X.silVer(l.ver, l.cols.length === 1 ? l.cols[0] : null) }).join('') + '</div>' +
+    '<div style="min-width:0;flex:1"><b>' + (tot ? tot + (tot === 1 ? ' vehículo' : ' vehículos') : 'Sin detalle') + '</b><small>Llegó ' + X.fecha(ct.llegada) + '</small></div>' +
+    '<div class="der">' + (rec != null ? '<span class="chip ' + (rec === tot ? 'verde' : 'naranja') + '">Llegaron ' + rec + ' de ' + tot + '</span>' : '') +
+      (dan ? '<span class="chip rojo">' + dan + (dan === 1 ? ' dañada' : ' dañadas') + '</span>' : '') +
+      (ct.estado === 'por revisar' && ct.esperado.length && puedeCapturar() ? '<button class="btn pri chico" data-rev="' + esc(ct.id) + '">Revisar</button>' : '') + '</div></div>';
+}
+Vistas.contenedores = {titulo:'Contenedores', dibujar:function(c){
+  var cs = contsMios().sort(function(a, b){ return (b.llegada || 0) - (a.llegada || 0) });
+  var est = mem('contEst', 'revisar'), por = cs.filter(function(x){ return x.estado === 'por revisar' }), rev = cs.filter(function(x){ return x.estado !== 'por revisar' });
+  if(est !== 'revisados') est = 'revisar';
+  var vs = est === 'revisados' ? rev : por;
+  c.innerHTML = '<div class="pbar">' + (puedeCapturar() ? '<button class="btn pri" data-recibir style="margin-left:auto">' + ico('plus') + 'Recibir contenedor</button>' : '') + '</div>' +
+    '<div class="lst">' + menuLado([['revisar', 'Por revisar', 'inbox'], ['revisados', 'Revisados', 'check']], est, {revisar:por.length, revisados:rev.length}, 'ce') +
+    '<div class="lst-d"><div class="grupo">' + (vs.length ? vs.map(filaCont).join('') : vacio(est === 'revisados' ? 'Ningún contenedor revisado' : 'No hay contenedores por revisar', '')) + '</div></div></div>';
+  $$('[data-ce]', c).forEach(function(b){ b.onclick = function(){ recordar('contEst', b.dataset.ce); X.pintar() } });
+  var r = $('[data-recibir]', c); if(r) r.onclick = recibirCont;
+  $$('[data-ct]', c).forEach(function(f){ f.onclick = function(e){
+    var ct = cs.filter(function(x){ return x.id === f.dataset.ct })[0];
+    if(e.target.closest('[data-rev]')) revisarContP(ct); else fichaCont(ct);
+  } });
+}};
+function fichaCont(ct){
+  var tot = totalCont(ct), dan = ct.danos || [];
+  var h = '<div class="datos ct-datos"><div><small>Llegó el</small><b>' + X.fecha(ct.llegada) + '</b></div><div><small>Bodega</small><b>' + B.bodega(ct.bodega).nombre + '</b></div>' +
+    '<div><small>Vehículos</small><b>' + (tot || '—') + '</b></div><div><small>Estado</small><b>' + (ct.estado === 'por revisar' ? 'Por revisar' : 'Revisado') + '</b></div></div>';
+  h += '<div class="lbl">Contenido</div><div class="grupo">' + (ct.esperado.length ? ct.esperado.map(function(l){
+    var cont = (ct.recibido || []).filter(function(x){ return x.ver === l.ver && l.cols.indexOf(x.col) >= 0 }), n = cont.reduce(function(s, x){ return s + x.n }, 0);
+    return '<div class="fila-h"><span class="np-cant">' + l.n + '</span>' + X.silVer(l.ver, l.cols.length === 1 ? l.cols[0] : null) + '<div style="flex:1"><b>' + esc(verTxt(l.ver)) + '</b><small>' + puntos(l.cols) + esc(coloresTxt(l.cols)) + '</small>' +
+      (cont.length ? '<small>Se contaron: ' + cont.filter(function(x){ return x.n }).map(function(x){ return B.color(x.col).nombre + ' ' + x.n }).join(', ') + '</small>' : '') + '</div>' +
+      (cont.length && n !== l.n ? '<span class="chip naranja">' + (n < l.n ? 'Faltan ' + (l.n - n) : 'Sobran ' + (n - l.n)) + '</span>' : '') + '</div>';
+  }).join('') : '<div style="padding:14px;color:var(--muted)">Este contenedor no tiene el detalle en la página de pruebas.</div>') + '</div>';
+  if(ct.estado !== 'por revisar') h += '<div class="lbl">Piezas dañadas</div><div class="grupo">' + (dan.length ? dan.map(function(d){
+    return '<div class="fila-h"><div style="flex:1"><b>' + d.n + ' × ' + esc(d.pieza) + '</b></div>' + (d.reparable == null ? '' : '<span class="chip ' + (d.reparable ? 'azul' : 'rojo') + '">' + (d.reparable ? 'Reparable' : 'Irreparable') + '</span>') + '</div>';
+  }).join('') : '<div style="padding:14px;color:var(--muted)">No hubo daños</div>') + '</div>';
+  var rv = ct.estado === 'por revisar' && ct.esperado.length && puedeCapturar();
+  var m = X.abrirModal('Contenedor ' + esc(numCont(ct)), h, '<button class="btn sec" data-x>Cerrar</button>' + (rv ? '<button class="btn pri" data-ok>Revisar contenedor</button>' : ''), {chico:true});
+  $('[data-x]', m).onclick = X.cerrarModal;
+  var ok = $('[data-ok]', m); if(ok) ok.onclick = function(){ revisarContP(ct) };
+}
+// Recibir contenedor: datos arriba y "Lo que trae" con "+ Agregar vehículo" (como Nuevo pedido); varios colores y el total
+function recibirCont(){
+  var u = X.U(), R = {bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), numero:'', fecha:hoyISO(), lineas:[], err:false}, m = null, vista = 'cont', edita = null, F = null;
+  function leer(){
+    var n = $('#rcNum', m); if(n) R.numero = n.value.trim();
+    var f = $('#rcFecha', m); if(f) R.fecha = f.value;
+    var c = $('#rcN', m); if(c && F) F.n = c.value === '' ? null : Math.max(1, parseInt(c.value, 10) || 1);
+  }
+  function dibCont(){
+    var e = R.err, h = '';
+    if(!u.bodega) h += '<div class="lbl">Bodega</div><div class="seg" style="margin-bottom:6px">' + B.BODEGAS.map(function(bb){ return '<button data-bod="' + bb.id + '" class="' + (R.bodega === bb.id ? 'on' : '') + '">' + bb.nombre + '</button>' }).join('') + '</div>';
+    h += '<div class="lbl">Contenedor</div><div class="grupo">' +
+      '<div class="campo' + (e && !R.numero ? ' err' : '') + '"><label>Número</label><input id="rcNum" value="' + esc(R.numero) + '"></div>' +
+      '<div class="campo' + (e && !R.fecha ? ' err' : '') + '"><label>Fecha de llegada</label><input id="rcFecha" type="date" value="' + R.fecha + '"></div></div>';
+    h += '<div class="lbl">Lo que trae</div>';
+    if(R.lineas.length) h += '<div class="grupo">' + R.lineas.map(function(l, i){
+      return '<div class="fila-h np-linea" data-editar="' + i + '" title="Cambiar"><span class="np-cant">' + l.n + '</span>' + X.silVer(l.ver, l.cols.length === 1 ? l.cols[0] : null) +
+        '<div style="flex:1"><b>' + esc(verTxt(l.ver)) + '</b><small>' + puntos(l.cols) + esc(coloresTxt(l.cols)) + '</small></div><div class="der"><button class="icb" data-quitar="' + i + '" title="Quitar">' + ico('x') + '</button></div></div>';
+    }).join('') + '</div>';
+    h += '<button class="np-add" data-fnew>' + ico('plus') + (R.lineas.length ? 'Agregar otro vehículo' : 'Agregar vehículo') + '</button>';
+    $('.modal-b', m).innerHTML = h;
+  }
+  function dibVeh(){
+    var x = F.ver && B.ver(F.ver), h = '<div class="np-fv">';
+    h += x ? '<button class="np-mod" data-campo="modelo">' + X.silVer(x.id, F.cols.length === 1 ? F.cols[0] : null) + '<span class="np-mt"><b>' + x.modelo + '</b><span class="vc-cars">' + carsTxt(x).map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span></span><span class="np-cambiar">Cambiar</span></button>'
+      : '<button class="np-c" data-campo="modelo"><span class="np-v">Escoge el modelo</span>' + ico('chevR') + '</button>';
+    if(x) h += '<div class="np-g"><button class="np-c' + (F.cols.length ? ' lleno' : '') + '" data-campo="colores"><small>Colores</small><span class="np-v">' + (F.cols.length ? puntos(F.cols) + esc(coloresTxt(F.cols)) : 'Escoge') + '</span>' + ico('chevD') + '</button></div>' +
+      '<div class="lbl">¿Cuántos?</div><span class="stepper"><button data-n="-1">−</button><input id="rcN" value="' + (F.n == null ? '' : F.n) + '" placeholder="?" inputmode="numeric"><button data-n="1">+</button></span>';
+    $('.modal-b', m).innerHTML = h + '</div>';
+  }
+  function dib(){ leer(); if(vista === 'veh') dibVeh(); else dibCont() }
+  function abrirModelo(){ ventanita('Modelo', catalogoVer(F.ver), true, function(d){ if(!d.ver) return; F.ver = d.ver; cerrarVen(); dib(); if(!F.cols.length) abrirColores() }) }
+  function abrirColores(){
+    var sel = F.cols.slice();
+    function cuerpo(){ return '<div class="np-ops">' + B.COLORES.map(function(c){ var on = sel.indexOf(c.id) >= 0; return '<button class="np-op' + (on ? ' on' : '') + '" data-col="' + c.id + '"><i class="np-sw" style="background:' + (c.hex || '#ccc') + '"></i><span>' + esc(c.nombre) + '</span>' + (on ? ico('check') : '') + '</button>' }).join('') + '</div>' }
+    ventanita('Colores', cuerpo(), false, function(d, w){
+      if(d.col){ var i = sel.indexOf(d.col); if(i >= 0) sel.splice(i, 1); else sel.push(d.col); $('.np-vb', w).innerHTML = cuerpo(); return }
+      if(d.listo != null){ F.cols = sel; cerrarVen(); dib() }
+    }, '<button class="btn pri" data-listo>Listo</button>');
+  }
+  function agregar(){
+    leer();
+    if(!F.ver){ avisoEncima('Escoge el modelo.'); return false }
+    if(!F.cols.length){ avisoEncima('Escoge al menos un color.'); return false }
+    if(!F.n){ avisoEncima('Escribe cuántos vehículos trae.'); return false }
+    // Candado: no puede haber más colores que vehículos
+    if(F.cols.length > F.n){ avisoEncima('Hay más colores que vehículos: ' + F.cols.length + ' colores y ' + F.n + (F.n === 1 ? ' vehículo.' : ' vehículos.')); return false }
+    if(edita != null) R.lineas.splice(edita, 1);
+    var igual = R.lineas.filter(function(l){ return l.ver === F.ver })[0];
+    if(igual){ igual.n += F.n; F.cols.forEach(function(c){ if(igual.cols.indexOf(c) < 0) igual.cols.push(c) }) }
+    else if(edita != null) R.lineas.splice(edita, 0, {ver:F.ver, cols:F.cols, n:F.n}); else R.lineas.push({ver:F.ver, cols:F.cols, n:F.n});
+    return true;
+  }
+  function abrirCont(){
+    vista = 'cont'; edita = null; F = null;
+    m = X.abrirModal('Recibir contenedor', '', '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" id="rcGuardar">Guardar contenedor</button>', {sinFoco:true});
+    m.onclick = clic; dib();
+  }
+  function abrirVeh(i){
+    vista = 'veh'; edita = i == null ? null : i;
+    var l = edita != null ? R.lineas[edita] : null;
+    F = l ? {ver:l.ver, cols:l.cols.slice(), n:l.n} : {ver:null, cols:[], n:null};
+    m = X.abrirModal(edita != null ? 'Cambiar vehículo' : 'Agregar vehículo', '', '<button class="btn sec" id="rcVolver">Cancelar</button><button class="btn pri" id="rcListo">' + ico('check') + (edita != null ? 'Guardar cambios' : 'Agregar al contenedor') + '</button>', {sinFoco:true});
+    m.onclick = clic;
+    $('.cerrar', m).onclick = m.previousElementSibling.onclick = abrirCont;
+    dib();
+    if(!F.ver) abrirModelo();
+  }
+  function clic(e){
+    var t = e.target.closest('button,[data-editar]'); if(!t || !m.contains(t)) return;
+    var d = t.dataset; leer();
+    if(d.x != null){ X.cerrarModal(); return }
+    if(d.campo === 'modelo'){ abrirModelo(); return }
+    if(d.campo === 'colores'){ abrirColores(); return }
+    if(d.bod){ R.bodega = d.bod; dib() }
+    if(d.n){ F.n = Math.max(1, (F.n || 0) + +d.n); dib() }
+    if(d.quitar != null){ e.stopPropagation(); R.lineas.splice(+d.quitar, 1); dib(); return }
+    if(d.fnew != null){ abrirVeh(); return }
+    if(d.editar != null){ abrirVeh(+d.editar); return }
+    if(t.id === 'rcVolver') abrirCont();
+    if(t.id === 'rcListo'){ if(agregar()) abrirCont() }
+    if(t.id === 'rcGuardar'){
+      if(!R.numero || !R.fecha){ R.err = true; dib(); avisoEncima('Faltan datos del contenedor.'); return }
+      var norm = function(s){ return String(s).replace(/\s+/g, '').toLowerCase() };
+      if(S().contenedores.some(function(x){ return norm(numCont(x)) === norm(R.numero) })){ R.err = true; dib(); avisoEncima('Ya hay un contenedor con ese número.'); return }
+      if(!R.lineas.length){ avisoEncima('Agrega al menos un vehículo.'); return }
+      var datos = {tipo:'contenedor', bodega:BOD_SB[R.bodega] || 'bodega1', numero:R.numero, fecha:R.fecha,
+        lineas:R.lineas.map(function(l){ var x = B.ver(l.ver); return {modelo_id:x.modelo_id, opciones:x.ops, colores:l.cols.map(function(c){ return +String(c).slice(1) }), n:l.n} })};
+      t.disabled = true; t.textContent = 'Guardando…';
+      Datos.guardarPedido(datos).then(function(){ X.cerrarModal(); X.toast('Contenedor ' + R.numero + ' guardado'); recordar('contEst', 'revisar'); X.ir('contenedores') },
+        function(){ t.disabled = false; t.textContent = 'Guardar contenedor'; avisoEncima('No se guardó. Revisa tu conexión y vuelve a intentar.') });
+    }
+  }
+  document.addEventListener('keydown', function esc2(e){
+    if(!m || !m.isConnected){ if(m) document.removeEventListener('keydown', esc2, true); return }
+    if(vista === 'veh' && !VEN && e.key === 'Escape'){ e.stopImmediatePropagation(); abrirCont() }
+  }, true);
+  abrirCont();
+}
+// Revisar: cuántos llegaron de cada color (con un solo color basta "Coincide") y las piezas dañadas
+function revisarContP(ct){
+  var rec = ct.esperado.map(function(l){ return {ver:l.ver, esp:l.n, cols:l.cols.map(function(c){ return {col:c, n:l.cols.length === 1 ? null : 0} })} }), danos = [];
+  var m = X.abrirModal('Revisar contenedor ' + esc(numCont(ct)), '', '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar revisión</button>', {sinFoco:true});
+  function suma(l){ return l.cols.reduce(function(s, c){ return s + (c.n || 0) }, 0) }
+  function dib(){
+    var h = '<div class="lbl">Vehículos que llegaron</div><div class="grupo">' + rec.map(function(l, i){
+      var n = suma(l), uno = l.cols.length === 1;
+      var est = uno && l.cols[0].n == null ? '<button class="btn sec chico" data-co="' + i + '">' + ico('check') + 'Coincide</button>'
+        : n === l.esp ? '<span class="chip verde">' + ico('check') + n + ' de ' + l.esp + '</span>' : '<span class="chip naranja">Llevas ' + n + ' de ' + l.esp + '</span>';
+      return '<div class="rc-l"><div class="fila-h">' + X.silVer(l.ver, uno ? l.cols[0].col : null) + '<div style="flex:1"><b>' + esc(verTxt(l.ver)) + '</b><small>La hoja dice ' + l.esp + ' · ' + esc(coloresTxt(l.cols.map(function(c){ return c.col }))) + '</small></div><div class="der">' + est + '</div></div>' +
+        l.cols.map(function(c, j){
+          return '<div class="rc-c"><span>' + X.pc(c.col) + esc(B.color(c.col).nombre) + '</span><span class="stepper"><button data-d="' + i + '.' + j + '">−</button><input data-c="' + i + '.' + j + '" value="' + (c.n == null ? '' : c.n) + '" placeholder="?" inputmode="numeric"><button data-u="' + i + '.' + j + '">+</button></span></div>';
+        }).join('') + '</div>';
+    }).join('') + '</div>';
+    h += '<div class="lbl">Piezas dañadas</div><div class="grupo">' + (danos.length ? danos.map(function(d, i){
+      return '<div class="campo rc-d"><input data-dp="' + i + '" value="' + esc(d.pieza) + '" placeholder="Qué pieza"><span class="stepper"><button data-dd="' + i + '">−</button><input value="' + d.n + '" readonly><button data-du="' + i + '">+</button></span>' +
+        '<button class="pil' + (d.reparable ? ' on' : '') + '" data-dr="' + i + '">' + (d.reparable ? 'Reparable' : 'Irreparable') + '</button><button class="icb" data-dq="' + i + '">' + ico('x') + '</button></div>';
+    }).join('') : '<div style="padding:14px;color:var(--muted);font-size:14px">No hay piezas dañadas</div>') + '</div>' +
+      '<button class="np-add" data-addd>' + ico('plus') + 'Agregar pieza dañada</button>';
+    $('.modal-b', m).innerHTML = h;
+  }
+  m.onclick = function(e){
+    var t = e.target.closest('button'); if(!t) return; var d = t.dataset, ij = function(s){ var p = s.split('.'); return rec[+p[0]].cols[+p[1]] };
+    if(d.x != null){ X.cerrarModal(); return }
+    if(d.co) rec[+d.co].cols[0].n = rec[+d.co].esp;
+    if(d.d){ var c = ij(d.d); c.n = Math.max(0, (c.n || 0) - 1) }
+    if(d.u){ var c2 = ij(d.u); c2.n = (c2.n || 0) + 1 }
+    if(d.addd != null) danos.push({pieza:'', n:1, reparable:true});
+    if(d.dd) danos[+d.dd].n = Math.max(1, danos[+d.dd].n - 1);
+    if(d.du) danos[+d.du].n++;
+    if(d.dr) danos[+d.dr].reparable = !danos[+d.dr].reparable;
+    if(d.dq) danos.splice(+d.dq, 1);
+    if(d.ok != null){
+      if(rec.some(function(l){ return l.cols.length === 1 && l.cols[0].n == null })){ avisoEncima('Falta contar algunos vehículos.'); return }
+      // Candado: cada color que dice la hoja debe tener al menos un vehículo contado
+      var sinColor = []; rec.forEach(function(l){ l.cols.forEach(function(c){ if(!c.n) sinColor.push(B.color(c.col).nombre + ' (' + B.ver(l.ver).modelo + ')') }) });
+      if(sinColor.length){ avisoEncima('La hoja dice que vienen estos colores y no contaste ninguno: ' + sinColor.join(', ') + '.'); return }
+      if(danos.some(function(x){ return !x.pieza.trim() })){ avisoEncima('Escribe qué pieza viene dañada.'); return }
+      var recibido = [], faltan = [];
+      rec.forEach(function(l){ l.cols.forEach(function(c){ recibido.push({ver:l.ver, col:c.col, n:c.n}) }); var n = suma(l); if(n < l.esp) faltan.push({pieza:'Kit ' + verTxt(l.ver), n:l.esp - n}) });
+      if(X.hacer('recibirContenedor', ct, recibido, danos.map(function(x){ return {pieza:x.pieza.trim(), n:x.n, reparable:x.reparable} }), faltan)){ X.cerrarModal(); X.toast('Contenedor ' + numCont(ct) + ' revisado: sus kits ya están en Inventario') }
+      return;
+    }
+    dib();
+  };
+  m.oninput = function(e){ var i = e.target.dataset; if(i.c){ var p = i.c.split('.'); rec[+p[0]].cols[+p[1]].n = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10) || 0) } if(i.dp) danos[+i.dp].pieza = e.target.value };
+  m.onchange = function(e){ if(e.target.dataset.c) dib() };
+  dib();
+}
+
+/* ---------- Plan de armado: Hoy · Mañana, lo que se va a armar y las recomendaciones ---------- */
+function diaDe(k){ var d = new Date(); if(k === 'manana') d.setDate(d.getDate() + 1); return hoyISO(d) }
+function remCorta(v){
+  var o = B.ordenDe(v);
+  var rem = String(o.remision || '—'); if(o.sucursal && rem.slice(-(o.sucursal.length + 3)) === ' - ' + o.sucursal) rem = rem.slice(0, -(o.sucursal.length + 3));
+  if(o.tipo === 'venta') return '<div class="ct-num"><b' + (rem.length > 5 ? ' class="l"' : '') + '>' + esc(rem) + '</b><small>' + esc(o.sucursal || o.vendedor || '') + '</small></div>';
+  return '<div class="ct-num"><b class="l">' + (o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</b><small>' + esc(o.sucursal || '') + '</small></div>';
+}
+function filaPlan(v, der){
+  var x = B.ver(v.version);
+  return '<div class="fila-h pl-f" data-veh="' + v.id + '">' + remCorta(v) + X.sil(v) + '<div style="min-width:0;flex:1"><b>' + X.pc(v.color) + esc(x.modelo) + ' <span style="font-weight:500;color:var(--muted)">' + esc(x.conf && x.conf !== 'Normal' ? x.conf : '') + '</span></b>' +
+    '<small>' + esc(B.color(v.color).nombre) + (v.especial ? ' · Especial: ' + esc(v.especial.caja) : '') + '</small></div><div class="der">' + der + '</div></div>';
+}
+function fechaLarga(iso){ var d = new Date(iso + 'T12:00:00'); var t = d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}); return t.charAt(0).toUpperCase() + t.slice(1) }
+Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
+  var dia = mem('planDia', 'hoy'); if(dia !== 'manana') dia = 'hoy';
+  var hoy = diaDe('hoy'), vs = mios(), puede = puedeCapturar();
+  var delDia = function(k){ var f = diaDe(k); return vs.filter(function(v){ return v.planDia && v.fase !== 'orden' && (v.planDia === f || k === 'hoy' && v.fase === 'plan' && v.planDia < f) }) };
+  var plan = delDia(dia), nHoy = delDia('hoy').filter(function(v){ return v.fase === 'plan' }).length, nMan = delDia('manana').filter(function(v){ return v.fase === 'plan' }).length;
+  var porArmar = plan.filter(function(v){ return v.fase === 'plan' }), entro = plan.filter(function(v){ return v.fase !== 'plan' });
+  var armados = entro.filter(function(v){ return v.fase !== 'armado' }).length;
+  GRUPO = repartirKits(vs);
+  var ped = vs.filter(function(v){ return v.fase === 'orden' }).sort(function(a, b){ return (B.ordenDe(a).fecha || 0) - (B.ordenDe(b).fecha || 0) });
+  var cli = ped.filter(function(v){ return B.ordenDe(v).tipo === 'venta' }), sr = ped.filter(function(v){ return B.ordenDe(v).tipo !== 'venta' });
+  var h = '<div class="pbar">' + seg([['hoy', 'Hoy', null, nHoy], ['manana', 'Mañana', null, nMan]], dia, 'pd') + '<span class="pl-fecha">' + esc(fechaLarga(diaDe(dia))) + '</span></div>';
+  h += '<div class="pl-cab"><div><b>' + armados + ' de ' + plan.length + ' armados</b><small>' + porArmar.length + ' por pasar a armado · ' + (entro.length - armados) + ' en armado</small></div><div class="barra"><i style="width:' + (plan.length ? armados / plan.length * 100 : 0) + '%"></i></div></div>';
+  h += '<div class="lbl">Lo que se va a armar</div><div class="grupo">' + (plan.length ? porArmar.concat(entro).map(function(v){
+    var der = v.fase !== 'plan' ? '<span class="chip ' + (v.fase === 'armado' ? 'azul' : 'verde') + '">' + ico(v.fase === 'armado' ? 'wrench' : 'check') + (v.fase === 'armado' ? 'En armado' : 'Armado') + '</span>'
+      : (v.planDia < hoy ? '<span class="chip naranja">Pendiente del ' + esc(X.fecha(new Date(v.planDia + 'T12:00:00').getTime())) + '</span>' : '') +
+        (puede && dia === 'hoy' ? '<button class="btn pri chico" data-iniciar="' + v.id + '">Pasar a armado</button>' : '') +
+        (puede ? '<button class="icb" data-quitar="' + v.id + '" title="Quitar del plan">' + ico('x') + '</button>' : '');
+    return filaPlan(v, der);
+  }).join('') : vacio('Nada en el plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana'), 'Agrégalo de las recomendaciones.')) + '</div>';
+  function recs(tit, xs){
+    if(!xs.length) return '';
+    return '<div class="lbl">' + tit + ' <span style="color:var(--muted);font-weight:500">' + xs.length + '</span></div><div class="grupo">' + xs.map(function(v){
+      var hay = GRUPO[v.id] === 'armar';
+      return filaPlan(v, '<span class="chip ' + (hay ? 'verde' : 'morado') + '">' + ico(hay ? 'check' : 'lock') + (hay ? 'Hay kit' : 'Sin kit de esta versión') + '</span>' +
+        (puede && hay ? '<button class="btn sec chico" data-alplan="' + v.id + '">' + ico('plus') + 'Al plan</button>' : ''));
+    }).join('') + '</div>';
+  }
+  h += '<div class="sec-t"><h2>Recomendaciones</h2></div>' + (ped.length ? recs('Ventas', cli) + recs('Showroom y existencia', sr) : '<div class="grupo">' + vacio('No hay pedidos por programar', '') + '</div>');
+  c.innerHTML = h;
+  $$('[data-pd]', c).forEach(function(b){ b.onclick = function(){ recordar('planDia', b.dataset.pd); X.pintar() } });
+  $$('[data-alplan]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.alplan); if(X.hacer('programar', v, dia)) X.toast(B.corto(v) + ' al plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana')) } });
+  $$('[data-iniciar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); X.ejecutar(B.V(b.dataset.iniciar), 'iniciar') } });
+  $$('[data-quitar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.quitar); if(X.hacer('desprogramar', v)) X.toast(B.corto(v) + ' regresa a las recomendaciones') } });
+  $$('.pl-f', c).forEach(function(f){ f.onclick = function(){ X.abrirVeh(f.dataset.veh) } });
+}};
 })();

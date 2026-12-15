@@ -34,7 +34,7 @@ function grabar(accion, args){
 
 /* Herrería: los conjuntos vienen de Datos.crudo.taller. Orden real: Herrería → Pintura → Forrado → Listo */
 var SIG = {porhacer:'herreria', herreria:'pintura', pintura:'forrado', forrado:'listo'};
-var ANT = {herreria:'porhacer', pintura:'herreria', forrado:'pintura', listo:'forrado', montado:'listo'};
+var ANT = {herreria:'porhacer', pintura:'herreria', forrado:'pintura', listo:'forrado', montado:'listo', inventario:'listo'};
 var FASE_VEH = {porhacer:'pendiente', herreria:'herreria', pintura:'pintura', forrado:'forrado', listo:'lista', montado:'montada'};
 function fila(id){ id = String(id).replace(/^T-/, ''); return (Datos.crudo.taller || []).filter(function(t){ return String(t.id) === id })[0] }
 function vehDe(unidad){ return unidad ? B.S.vehiculos.filter(function(v){ return v.unidad === unidad })[0] : null }
@@ -52,7 +52,10 @@ function moverTaller(t, etapa, regresa){
 }
 function avanzarTaller(id){
   var t = fila(id); if(!t) throw 'No se encontró ese aditamento';
-  if(t.etapa === 'listo'){ if(!t.sola) throw 'Ya está listo para montar'; moverTaller(t, 'montado'); return 'Entregado' }
+  if(t.etapa === 'listo'){
+    // Sin vehículo (showroom o existencia): pasa a Inventario (pedido del usuario, 15-dic-2026)
+    if(!t.sola && !t.unidad_id){ moverTaller(t, 'inventario'); return 'inventario' }
+    if(!t.sola) throw 'Ya está listo para montar'; moverTaller(t, 'montado'); return 'Entregado' }
   var n = SIG[t.etapa]; if(!n) throw 'Ya no tiene más pasos';
   moverTaller(t, n);
   return n;

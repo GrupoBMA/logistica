@@ -31,7 +31,8 @@ var FASES = [
   {id:'final', nombre:'Revisión final', corto:'Rev. final', ico:'shield', obj:4},
   {id:'listo', nombre:'Listo', corto:'Listo', ico:'flag', obj:72},
   {id:'embarcado', nombre:'Embarcado', corto:'Embarcado', ico:'truck', obj:0},
-  {id:'entregado', nombre:'Entregado', corto:'Entregado', ico:'check', obj:0}
+  {id:'entregado', nombre:'Entregado', corto:'Entregado', ico:'check', obj:0},
+  {id:'inventario', nombre:'Inventario', corto:'Inventario', ico:'layers', obj:0}
 ];
 var FASES_CAJA = [
   {id:'pendiente', nombre:'Pendiente de fabricación', corto:'Pendiente', ico:'inbox', obj:24},
@@ -116,7 +117,7 @@ function atraso(v){
   var o = objetivo(v.fase); if(!o || v.fase === 'embarcado' || v.fase === 'entregado') return 0;
   var h = horasEn(v); return h > 2 * o ? 2 : h > o ? 1 : 0;
 }
-function enFlujo(v){ return v.fase !== 'embarcado' && v.fase !== 'entregado' }
+function enFlujo(v){ return v.fase !== 'embarcado' && v.fase !== 'entregado' && v.fase !== 'inventario' }
 function enProduccion(v){ return ['armado', 'revision', 'reparacion', 'pintura', 'montaje', 'final'].indexOf(v.fase) >= 0 }
 function nombreVeh(v){ var x = ver(v.version); return x.modelo + ' · ' + x.conf }
 function etiqueta(v){
@@ -198,6 +199,8 @@ var A = {
     var k = kitsLibres(v.bodega, v.version, v.color)[0] || kitsLibres(v.bodega, v.version)[0];
     if(!k) throw 'No hay kits disponibles de ' + nombreVeh(v) + ' en ' + bodega(v.bodega).nombre;
     k.estado = 'reservado'; k.vehiculo = v.id; v.kit = k.id; v.dia = dia || 'hoy';
+    // Día del plan (Plan de armado de la página de pruebas, 15-dic-2026)
+    var fd = new Date(Date.now() + (dia === 'manana' ? DIA : 0)); v.planDia = fd.getFullYear() + '-' + String(fd.getMonth() + 1).padStart(2, '0') + '-' + String(fd.getDate()).padStart(2, '0');
     moverA(v, 'plan', 'Programado para ' + (dia === 'manana' ? 'mañana' : 'hoy'));
   },
   desprogramar: function(v){
@@ -321,6 +324,12 @@ var A = {
     if(o.tipo !== 'venta') throw 'Solo las ventas llevan código postal';
     if(!/^\d{5}$/.test(cp)) throw 'El código postal lleva 5 números';
     o.cp = cp; anotar('Código postal', (o.remision || o.id) + ' · ' + cp);
+  },
+  // Showroom y existencia: de Listo a Inventario (página de pruebas, 15-dic-2026)
+  mandarInventario: function(v){
+    if(v.fase !== 'listo') throw 'Solo los que están en Listo';
+    if(ordenDe(v).tipo === 'venta') throw 'Las ventas van a entregados';
+    moverA(v, 'inventario', 'Pasó a inventario');
   },
   mandarEntregado: function(v, d){
     if(v.fase !== 'listo') throw 'Solo los que están en Listo';
