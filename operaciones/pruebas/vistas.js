@@ -1868,14 +1868,13 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   var hoy = diaDe('hoy'), vs = mios(), puede = puedeCapturar();
   var delDia = function(k){ var f = diaDe(k); return vs.filter(function(v){ return v.planDia && v.fase !== 'orden' && (v.planDia === f || k === 'hoy' && v.fase === 'plan' && v.planDia < f) }) };
   var plan = delDia(dia), nHoy = delDia('hoy').filter(function(v){ return v.fase === 'plan' }).length, nMan = delDia('manana').filter(function(v){ return v.fase === 'plan' }).length;
-  var porArmar = plan.filter(function(v){ return v.fase === 'plan' }), entro = plan.filter(function(v){ return v.fase !== 'plan' });
-  var armados = entro.filter(function(v){ return v.fase !== 'armado' }).length;
+  // Solo lo que falta pasar a armado; lo que ya entró o ya se armó no sale (pedido del usuario, 15-dic-2026)
+  var porArmar = plan.filter(function(v){ return v.fase === 'plan' });
   GRUPO = repartirKits(vs);
   var ped = vs.filter(function(v){ return v.fase === 'orden' }).sort(function(a, b){ return (B.ordenDe(a).fecha || 0) - (B.ordenDe(b).fecha || 0) });
   var cli = ped.filter(function(v){ return B.ordenDe(v).tipo === 'venta' }), sr = ped.filter(function(v){ return B.ordenDe(v).tipo !== 'venta' });
   var h = '<div class="pbar">' + seg([['hoy', 'Hoy', null, nHoy], ['manana', 'Mañana', null, nMan]], dia, 'pd') + '<span class="pl-fecha">' + esc(fechaLarga(diaDe(dia))) + '</span></div>';
-  h += '<div class="pl-cab"><div><b>' + armados + ' de ' + plan.length + ' armados</b><small>' + porArmar.length + ' por pasar a armado · ' + (entro.length - armados) + ' en armado</small></div><div class="barra"><i style="width:' + (plan.length ? armados / plan.length * 100 : 0) + '%"></i></div></div>';
-  h += '<div class="lbl">Lo que se va a armar</div><div class="grupo">' + (plan.length ? porArmar.concat(entro).map(function(v){
+  h += '<div class="lbl">Lo que se va a armar</div><div class="grupo">' + (porArmar.length ? porArmar.map(function(v){
     var der = v.fase !== 'plan' ? '<span class="chip ' + (v.fase === 'armado' ? 'azul' : 'verde') + '">' + ico(v.fase === 'armado' ? 'wrench' : 'check') + (v.fase === 'armado' ? 'En armado' : 'Armado') + '</span>'
       : (v.planDia < hoy ? '<span class="chip naranja">Pendiente del ' + esc(X.fecha(new Date(v.planDia + 'T12:00:00').getTime())) + '</span>' : '') +
         (puede && dia === 'hoy' ? '<button class="btn pri chico" data-iniciar="' + v.id + '">Pasar a armado</button>' : '') +
