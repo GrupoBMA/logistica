@@ -423,7 +423,7 @@ function fichaVeh(v){
   var x = B.ver(v.version), c = B.color(v.color), conf = x.conf && x.conf !== 'Normal' ? ' · ' + x.conf : '';
   return '<div class="cf-veh">' + sil(v) + '<div class="cf-d"><b>' + esc(B.corto(v)) + '</b><span>' + esc(x.modelo + conf) + '</span>' +
     (v.especial ? '<small>Especial: ' + esc(v.especial.caja) + '</small>' : '') +
-    [c ? pc(v.color) + esc(c.nombre) : '', v.serie ? 'Serie ' + esc(v.serie) : '', esc(B.destinoDe(v) || '')].filter(Boolean).map(function(t){ return '<small>' + t + '</small>' }).join('') +
+    [c ? pc(v.color) + esc(c.nombre) : '', v.serie ? 'Serie ' + esc(v.serie) : '', v.motor ? 'Motor ' + esc(v.motor) : '', esc(B.destinoDe(v) || '')].filter(Boolean).map(function(t){ return '<small>' + t + '</small>' }).join('') +
     '</div></div>';
 }
 /* Ventana para confirmar que el vehículo pasa a otra estación. En las revisiones (noPaso) también está "No pasó":
@@ -453,11 +453,17 @@ function pasar(v, titulo, destino, fn, btn, noPaso){
 }
 function pedirSerie(v){
   var k = B.S.kits.filter(function(x){ return x.id === v.kit })[0];
-  var m = abrirModal('Terminar armado', fichaVeh(v) + '<div class="grupo"><div class="campo"><label>Número de serie</label><input id="serie" value="' + esc(k && k.serie || '') + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div></div>' +
+  var m = abrirModal('Terminar armado', fichaVeh(v) + '<div class="grupo"><div class="campo"><label>Número de serie</label><input id="serie" value="' + esc(k && k.serie || '') + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div>' +
+    '<div class="campo"><label>Número de motor</label><input id="motor" value="' + esc(v.motor || '') + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div></div>' +
     (k ? '<div class="aviso-b azul">' + ico('layers') + '<span>Se llenó con la serie del kit ' + k.id + '. Revisa que coincida con la del chasis.</span></div>' : ''),
     '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Terminar y pasar a Revisión</button>', {chico:true});
   $('[data-x]', m).onclick = cerrarModal;
-  $('[data-ok]', m).onclick = function(){ var s = $('#serie', m).value; if(hacer('terminar', v, s)){ cerrarModal(); toast(B.corto(v) + ' pasa a Revisión') } };
+  $('[data-ok]', m).onclick = function(){
+    var s = $('#serie', m).value, mo = $('#motor', m).value, falta = null;
+    // Lo que falta se marca en rojo sin cerrar la ventana (15-dic-2026)
+    [['#serie', s], ['#motor', mo]].forEach(function(c){ var bad = !c[1].trim(); $(c[0], m).closest('.campo').classList.toggle('err', bad); if(bad && !falta) falta = $(c[0], m) });
+    if(falta){ falta.focus(); return }
+    if(hacer('terminar', v, s, mo)){ cerrarModal(); toast(B.corto(v) + ' pasa a Revisión') } };
 }
 function modalRevision(v){
   var lista = v.fase === 'final' ? B.CHECK_FINAL : B.CHECK_REV, res = lista.map(function(x){ return {t:x.t, crit:x.crit, r:null} }), fotos = 0;
@@ -571,6 +577,7 @@ function abrirVeh(id){
         '<div><small>' + (v.serie ? 'Serie' : 'Para') + '</small><b>' + esc(v.serie || B.corto(v)) + '</b></div>' +
         '<div><small>' + (o.tipo === 'venta' ? 'Remisión' : 'Tipo') + '</small><b>' + (o.tipo === 'venta' ? esc(o.remision) : o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</b></div>' +
         '<div><small>Número de serie</small><b>' + (v.serie || '<span style="color:var(--faint)">Al terminar armado</span>') + '</b></div>' +
+        '<div><small>Número de motor</small><b>' + (v.motor ? esc(v.motor) : '<span style="color:var(--faint)">Al terminar armado</span>') + '</b></div>' +
         '<div><small>Destino</small><b>' + esc(B.destinoDe(v)) + '</b></div>' +
         '<div><small>Bodega</small><b>' + B.bodega(v.bodega).nombre + '</b></div>' +
         '<div><small>Orden</small><b>' + o.id + '</b></div>' +

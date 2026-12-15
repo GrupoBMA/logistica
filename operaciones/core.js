@@ -215,14 +215,22 @@ var A = {
   },
   empezar: function(v){ v.estado = 'trabajo'; hist(v, 'inicia'); anotar('Inicia trabajo', v.id + ' · ' + fase(v.fase).nombre) },
   /* Terminar armado pide el número de serie */
-  terminar: function(v, serie){
+  terminar: function(v, serie, motor){
     if(v.fase === 'armado'){
       serie = (serie || '').trim().toUpperCase();
       if(!serie) throw 'Falta el número de serie';
       var otro = S.vehiculos.filter(function(x){ return x.serie === serie && x.id !== v.id })[0];
       if(otro) throw 'Ese número de serie ya lo tiene ' + otro.id;
+      // Número de motor (página de pruebas, 15-dic-2026): si la pantalla lo pide, es obligatorio y no se repite
+      if(motor !== undefined){
+        motor = (motor || '').trim().toUpperCase();
+        if(!motor) throw 'Falta el número de motor';
+        var otroM = S.vehiculos.filter(function(x){ return x.motor === motor && x.id !== v.id })[0];
+        if(otroM) throw 'Ese número de motor ya lo tiene ' + otroM.id;
+        v.motor = motor;
+      }
       v.serie = serie;
-      moverA(v, 'revision', 'Serie ' + serie);
+      moverA(v, 'revision', 'Serie ' + serie + (v.motor ? ' · Motor ' + v.motor : ''));
     } else if(v.fase === 'pintura'){
       moverA(v, v.especial ? 'montaje' : 'final');
       if(v.especial && v.especial.fase !== 'lista' && v.especial.fase !== 'montada') v.estado = 'espera';

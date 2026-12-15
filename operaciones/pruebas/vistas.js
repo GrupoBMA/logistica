@@ -487,6 +487,7 @@ function pedidoVehiculo(tipo){
     return '';
   }
   function limpiar(f){ var v = B.ver(f.ver); ['trasera', 'caja', 'toldo'].forEach(function(k){ if(f[k] && noVa(f[k], v)) f[k] = null }) }
+  function esToldo(n){ return !!n && /toldo/i.test(n) }
   var VA = null;
   function cerrarV(){ if(VA){ VA.v.remove(); VA.w.remove(); VA = null } }
   function ventana(tit, cuerpo, ancha, alPicar){
@@ -534,8 +535,10 @@ function pedidoVehiculo(tipo){
     if(id === 'trasera') ventana('Parte trasera', lista([['', 'Pick up', ''], ['En chasis', 'En chasis', noVa('En chasis', v)]], f.trasera || ''), false, function(d){ f.trasera = d.val || null; cerrarV(); dib() });
     if(id === 'caja' || id === 'toldo'){
       var car = id === 'caja' ? 'Caja' : 'Toldo';
-      ventana(car, lista([['', id === 'caja' ? 'Ninguna' : 'Ninguno', '']].concat(opsA.filter(function(o){ return o.car === car }).map(function(o){ return [o.nombre, o.nombre, noVa(o.nombre, v)] })), f[id] || ''), false,
-        function(d){ f[id] = d.val || null; if(id === 'caja' && f.caja) f.trasera = null; cerrarV(); dib() });
+      // En Caja también se puede escoger un toldo (toldo o toldo corto; la cachucha no), pedido del usuario 15-dic-2026
+      var deCaja = function(o){ return o.car === car || id === 'caja' && o.car === 'Toldo' && !/cachucha/i.test(o.nombre) };
+      ventana(car, lista([['', id === 'caja' ? 'Ninguna' : 'Ninguno', '']].concat(opsA.filter(deCaja).map(function(o){ return [o.nombre, o.nombre, noVa(o.nombre, v)] })), f[id] || ''), false,
+        function(d){ f[id] = d.val || null; if(id === 'caja' && f.caja){ f.trasera = null; if(esToldo(f.caja)) f.toldo = null } cerrarV(); dib() });
     }
   }
   function formHTML(){
@@ -551,7 +554,8 @@ function pedidoVehiculo(tipo){
         var hid = /hidr/i.test(x.conf), cs = [];
         if(!hid) cs.push(campoNP('caja', 'Caja', f.caja || 'Ninguna', true));
         if(!f.caja) cs.push(campoNP('trasera', 'Parte trasera', f.trasera || 'Pick up', true));
-        cs.push(campoNP('toldo', 'Toldo', f.toldo || 'Ninguno', true));
+        if(!esToldo(f.caja)) cs.push(campoNP('toldo', 'Toldo', f.toldo || 'Ninguno', true));
+        if(cs.length === 1) cs.push('<span></span>');
         h += '<div class="np-g' + (cs.length === 3 ? ' tres' : ' dos') + '">' + cs.join('') + '</div><div class="grupo" style="margin-top:10px"><div class="campo"><label>Nota</label><input id="npNota" value="' + esc(f.nota || '') + '"></div></div>';
       }
       h += '<div class="lbl">Cantidad</div><span class="stepper"><button data-n="-1">−</button><input id="pvN" value="' + f.n + '" inputmode="numeric"><button data-n="1">+</button></span>';
