@@ -630,7 +630,8 @@ function pedidoVehiculo(tipo){
     if(d.fnew != null){ abrirVehiculo(); return }
     if(d.editar != null){ abrirVehiculo(+d.editar); return }
     if(d.esp){ P.form.esp = d.esp === 'si'; dib() }
-    if(d.n){ P.form.n = Math.max(1, (P.form.n || 0) + +d.n); dib() }
+    // dib() vuelve a leer la casilla: se escribe antes el número, si no, con la casilla vacía el + no ponía el 1 (15-dic-2026)
+    if(d.n){ P.form.n = Math.max(1, (P.form.n || 0) + +d.n); var pn = $('#pvN', m); if(pn) pn.value = P.form.n; dib() }
     if(d.quitar){ P.lineas.splice(+d.quitar, 1); dib() }
     if(t.id === 'pvVolver') abrirPedido();
     if(t.id === 'pvListo'){ if(agregar()) abrirPedido() }
@@ -1764,7 +1765,7 @@ function recibirCont(ct){
     if(d.campo === 'modelo'){ abrirModelo(); return }
     if(d.campo === 'colores'){ abrirColores(); return }
     if(d.bod){ R.bodega = d.bod; dib() }
-    if(d.n){ F.n = Math.max(1, (F.n || 0) + +d.n); dib() }
+    if(d.n){ F.n = Math.max(1, (F.n || 0) + +d.n); var rn = $('#rcN', m); if(rn) rn.value = F.n; dib() }
     if(d.quitar != null){ e.stopPropagation(); R.lineas.splice(+d.quitar, 1); dib(); return }
     if(d.fnew != null){ abrirVeh(); return }
     if(d.editar != null){ abrirVeh(+d.editar); return }
