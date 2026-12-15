@@ -1867,7 +1867,7 @@ function fechaLarga(iso){ var d = new Date(iso + 'T12:00:00'); var t = d.toLocal
    El plan es sobre todo para showrooms: se crea un pedido de Showroom (con su sucursal) o de Existencia y sus vehículos entran al plan del día */
 function agregarAlPlan(dia, enPlan){
   var u = X.U(), bod = u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1');
-  var sel = {para:null, suc:null, ver:null, col:null, n:null};
+  var sel = {ver:null, col:null, n:null};
   // Kits libres de la bodega (lo que ya está en el plan ya apartó su kit)
   var libres = function(ver, col){ return B.kitsLibres(bod, ver, col).length };
   var vers = B.VERS.filter(function(z){ return libres(z.id) > 0 });
@@ -1878,9 +1878,8 @@ function agregarAlPlan(dia, enPlan){
     return Object.keys(c).map(function(k){ return [k, libres(sel.ver, k)] }).filter(function(x){ return x[1] > 0 });
   }
   function dib(){
-    var h = '<div class="lbl">1. ¿Para qué?</div><div class="pild">' + [['showroom', 'Showroom'], ['existencia', 'Existencia']].map(function(o){ return '<button class="pil' + (sel.para === o[0] ? ' on' : '') + '" data-para="' + o[0] + '">' + o[1] + '</button>' }).join('') + '</div>';
-    if(sel.para === 'showroom') h += '<div class="lbl">Sucursal</div><div class="pild">' + B.SUCURSALES.slice().sort(porNombre).map(function(x){ return '<button class="pil' + (sel.suc === x.id ? ' on' : '') + '" data-suc="' + x.id + '">' + esc(x.nombre) + '</button>' }).join('') + '</div>';
-    h += '<div class="lbl">2. ¿Qué kit?</div>';
+    // Sin "¿Para qué?" ni sucursal (pedido del usuario, 15-dic-2026): se guarda como showroom sin sucursal
+    var h = '<div class="lbl">1. ¿Qué kit?</div>';
     if(!vers.length) h += '<div class="grupo">' + vacio('No hay kits disponibles en ' + B.bodega(bod).nombre, '') + '</div>';
     var fams = []; vers.forEach(function(z){ if(fams.indexOf(z.fam) < 0) fams.push(z.fam) });
     fams.forEach(function(fa){
@@ -1891,8 +1890,8 @@ function agregarAlPlan(dia, enPlan){
     });
     if(sel.ver){
       var cs = colores();
-      h += '<div class="lbl">3. Color</div><div class="pild">' + (cs.length ? cs.map(function(x){ return '<button class="pil' + (sel.col === x[0] ? ' on' : '') + '" data-col="' + x[0] + '">' + X.pc(x[0]) + esc(B.color(x[0]).nombre) + ' <span style="color:var(--muted)">' + x[1] + '</span></button>' }).join('') : '<span style="color:var(--muted);font-size:14px">Estos kits no dicen color</span>') + '</div>';
-      h += '<div class="lbl">4. ¿Cuántos?</div><span class="stepper"><button data-n="-1">−</button><input id="apN" value="' + (sel.n == null ? '' : sel.n) + '" placeholder="0" inputmode="numeric"><button data-n="1">+</button></span>';
+      h += '<div class="lbl">2. Color</div><div class="pild">' + (cs.length ? cs.map(function(x){ return '<button class="pil' + (sel.col === x[0] ? ' on' : '') + '" data-col="' + x[0] + '">' + X.pc(x[0]) + esc(B.color(x[0]).nombre) + ' <span style="color:var(--muted)">' + x[1] + '</span></button>' }).join('') : '<span style="color:var(--muted);font-size:14px">Estos kits no dicen color</span>') + '</div>';
+      h += '<div class="lbl">3. ¿Cuántos?</div><span class="stepper"><button data-n="-1">−</button><input id="apN" value="' + (sel.n == null ? '' : sel.n) + '" placeholder="0" inputmode="numeric"><button data-n="1">+</button></span>';
     }
     $('.modal-b', m).innerHTML = h;
   }
@@ -1900,14 +1899,10 @@ function agregarAlPlan(dia, enPlan){
   m.onclick = function(e){
     var t = e.target.closest('button'); if(!t || !m.contains(t)) return; var d = t.dataset; leer();
     if(d.x != null){ X.cerrarModal(); return }
-    if(d.para){ sel.para = d.para; if(d.para !== 'showroom') sel.suc = null }
-    if(d.suc) sel.suc = d.suc;
     if(d.ver){ sel.ver = d.ver; sel.col = null; var cs0 = colores(); if(cs0.length === 1) sel.col = cs0[0][0] }
     if(d.col) sel.col = d.col;
     if(d.n) sel.n = Math.max(1, (sel.n || 0) + +d.n);
     if(d.ok != null){
-      if(!sel.para){ avisoEncima('Escoge si es para showroom o existencia.'); return }
-      if(sel.para === 'showroom' && !sel.suc){ avisoEncima('Escoge la sucursal del showroom.'); return }
       if(!sel.ver){ avisoEncima('Escoge el kit.'); return }
       var cs = colores();
       if(cs.length && !sel.col){ avisoEncima('Escoge el color.'); return }
@@ -1916,7 +1911,7 @@ function agregarAlPlan(dia, enPlan){
       if(sel.n > max){ avisoEncima('Solo hay ' + max + ' kit' + (max === 1 ? '' : 's') + (sel.col ? ' de ese color.' : '.')); return }
       var x = B.ver(sel.ver), n = sel.n;
       t.disabled = true; t.textContent = 'Guardando…';
-      Datos.guardarPedido({tipo:'vehiculo', para:sel.para, bodega:BOD_SB[bod] || 'bodega1', sucursal:sel.para === 'showroom' ? sel.suc : null,
+      Datos.guardarPedido({tipo:'vehiculo', para:'showroom', bodega:BOD_SB[bod] || 'bodega1', sucursal:null,
         lineas:[{modelo_id:x.modelo_id, opciones:x.ops, color_id:sel.col ? +String(sel.col).slice(1) : null, n:n, especial:false, aditamentos:[], nota:null}]}).then(function(id){
         for(var k = 1; k <= n; k++){ var v = B.V('U-P' + id + '-' + k); if(v) X.hacer('programar', v, dia) }
         X.cerrarModal(); X.toast(n + ' al plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana')); X.pintar();
