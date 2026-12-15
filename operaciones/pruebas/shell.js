@@ -588,14 +588,12 @@ function abrirVeh(id){
       '<div class="sub">' + c.nombre + (v.especial ? ' · Especial: ' + esc(v.especial.caja) : '') + (v.accesorios.length ? ' · ' + esc(v.accesorios.join(', ')) : '') + '</div>' +
       '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">' + chipEstado(v) + '<span class="chip">' + ico(B.fase(v.fase).ico) + B.fase(v.fase).nombre + '</span>' + tiempo(v) + (v.prioridad === 'alta' ? '<span class="chip rojo">' + ico('star') + 'Prioridad</span>' : '') + '</div>' +
       '<div class="datos">' +
-        '<div><small>' + (v.serie ? 'Serie' : 'Para') + '</small><b>' + esc(v.serie || B.corto(v)) + '</b></div>' +
         '<div><small>' + (o.tipo === 'venta' ? 'Remisión' : 'Tipo') + '</small><b>' + (o.tipo === 'venta' ? esc(o.remision) : o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</b></div>' +
         '<div><small>Número de serie</small><b>' + (v.serie || '<span style="color:var(--faint)">Al terminar armado</span>') + '</b></div>' +
         '<div><small>Número de motor</small><b>' + (v.motor ? esc(v.motor) : '<span style="color:var(--faint)">Al terminar armado</span>') + '</b></div>' +
         '<div><small>Destino</small><b>' + esc(B.destinoDe(v)) + '</b></div>' +
         (o.tipo === 'venta' ? '<div><small>Código postal</small><b>' + (o.cp ? esc(o.cp) : '<span class="chip naranja">Pendiente</span>' + (B.puede(U(), v) ? '<button class="cp-agregar" id="expCP">Agregar</button>' : '')) + '</b></div>' : '') +
         '<div><small>Bodega</small><b>' + B.bodega(v.bodega).nombre + '</b></div>' +
-        '<div><small>Orden</small><b>' + o.id + '</b></div>' +
       '</div></div>';
     if(v.problema) h += '<div class="aviso-b rojo">' + ico('alert') + '<span><b>' + esc(v.problema.motivo) + ':</b> ' + esc(v.problema.detalle) + '<br><small>Desde ' + fecha(v.problema.desde, true) + (v.problema.resp ? ' · Responsable: ' + esc(B.persona(v.problema.resp).nombre) : ' · Sin responsable') + (v.problema.compromiso ? ' · Compromiso: ' + fecha(v.problema.compromiso) : '') + '</small></span></div>';
     else if(s && !s.ok) h += '<div class="aviso-b naranja">' + ico('clock') + '<span>' + esc(s.motivo || s.texto) + '</span></div>';
