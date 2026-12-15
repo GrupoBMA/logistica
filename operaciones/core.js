@@ -381,6 +381,16 @@ var A = {
     S.vehiculos.forEach(function(v){ if(v.fase === 'orden' && v.estado === 'espera' && kitsLibres(v.bodega, v.version).length) v.estado = 'pendiente' });
     anotar('Contenedor revisado', c.id + ' · ' + recibido.reduce(function(s, l){ return s + l.n }, 0) + ' kits nuevos');
   },
+  // Página de pruebas (15-dic-2026): corregir o anular un contenedor que no se ha revisado
+  corregirContenedor: function(c, d){
+    if(c.estado !== 'por revisar') throw 'Ya se revisó: ya no se puede corregir';
+    c.numero = d.numero; c.llegada = d.llegada; c.bodega = d.bodega; c.esperado = d.esperado;
+    anotar('Contenedor corregido', 'Contenedor ' + d.numero);
+  },
+  anularContenedor: function(c){
+    if(c.estado !== 'por revisar') throw 'Ya se revisó: ya no se puede anular';
+    c.estado = 'anulado'; anotar('Contenedor anulado', 'Contenedor ' + (c.numero || c.id));
+  },
   asignarExistencia: function(v, sucId){
     var o = ordenDe(v);
     if(o.tipo !== 'existencia') throw 'No es de existencia';

@@ -1624,8 +1624,8 @@ function verTxt(id){ var x = B.ver(id); return x.modelo + (x.conf && x.conf !== 
 function coloresTxt(cs){ return cs.map(function(c){ return B.color(c).nombre }).join(', ') }
 function puntos(cs){ return cs.map(function(c){ return X.pc(c) }).join('') }
 function hoyISO(d){ d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
-function numCont(ct){ return String(ct.id).replace(/^Contenedor /, '') }
-function contsMios(){ return S().contenedores.filter(function(x){ return X.alcance({bodega:x.bodega}) }) }
+function numCont(ct){ return String(ct.numero || ct.id).replace(/^Contenedor /, '') }
+function contsMios(){ return S().contenedores.filter(function(x){ return x.estado !== 'anulado' && X.alcance({bodega:x.bodega}) }) }
 function totalCont(ct){ return ct.esperado.reduce(function(s, l){ return s + l.n }, 0) }
 function puedeCapturar(){ return rol() === 'bodega' || rol() === 'admin' }
 
@@ -1638,7 +1638,8 @@ function filaCont(ct){
     '<div style="min-width:0;flex:1"><b>' + (tot ? tot + (tot === 1 ? ' vehículo' : ' vehículos') : 'Sin detalle') + '</b><small>Llegó ' + X.fecha(ct.llegada) + '</small></div>' +
     '<div class="der">' + (rec != null ? '<span class="chip ' + (rec === tot ? 'verde' : 'naranja') + '">Llegaron ' + rec + ' de ' + tot + '</span>' : '') +
       (dan ? '<span class="chip rojo">' + dan + (dan === 1 ? ' dañada' : ' dañadas') + '</span>' : '') +
-      (ct.estado === 'por revisar' && ct.esperado.length && puedeCapturar() ? '<button class="btn pri chico" data-rev="' + esc(ct.id) + '">Revisar</button>' : '') + '</div></div>';
+      (ct.estado === 'por revisar' && ct.esperado.length && puedeCapturar() ? '<button class="btn pri chico" data-rev="' + esc(ct.id) + '">Revisar</button>' : '') +
+      (puedeCapturar() ? '<button class="icb" data-ctmenu title="Más acciones">' + ico('more') + '</button>' : '') + '</div></div>';
 }
 Vistas.contenedores = {titulo:'Contenedores', dibujar:function(c){
   var cs = contsMios().sort(function(a, b){ return (b.llegada || 0) - (a.llegada || 0) });
@@ -1652,9 +1653,21 @@ Vistas.contenedores = {titulo:'Contenedores', dibujar:function(c){
   var r = $('[data-recibir]', c); if(r) r.onclick = recibirCont;
   $$('[data-ct]', c).forEach(function(f){ f.onclick = function(e){
     var ct = cs.filter(function(x){ return x.id === f.dataset.ct })[0];
+    var mb = e.target.closest('[data-ctmenu]');
+    if(mb){ e.stopPropagation(); menuCont(ct, mb); return }
     if(e.target.closest('[data-rev]')) revisarContP(ct); else fichaCont(ct);
   } });
 }};
+// Los tres puntos del contenedor: corregirlo o anularlo mientras no se revise (pedido del usuario, 15-dic-2026)
+function menuCont(ct, btn){
+  if(ct.estado !== 'por revisar'){ X.pop(btn, [{titulo:'Ya se revisó'}, {t:'Ver ficha', fn:function(){ fichaCont(ct) }}]); return }
+  X.pop(btn, [{t:'Corregir', fn:function(){ recibirCont(ct) }}, {t:'Anular contenedor', fn:function(){
+    var m = X.abrirModal('¿Anular el contenedor ' + esc(numCont(ct)) + '?', '<p class="cf-p">Deja de contar y ya no se puede revisar. Su número queda libre.</p>',
+      '<button class="btn sec" data-x>Cancelar</button><button class="btn rojo" data-ok>Sí, anular</button>', {chico:true});
+    $('[data-x]', m).onclick = X.cerrarModal;
+    $('[data-ok]', m).onclick = function(){ if(X.hacer('anularContenedor', ct)){ X.cerrarModal(); X.toast('Contenedor ' + numCont(ct) + ' anulado') } };
+  }}]);
+}
 function fichaCont(ct){
   var tot = totalCont(ct), dan = ct.danos || [];
   var h = '<div class="datos ct-datos"><div><small>Llegó el</small><b>' + X.fecha(ct.llegada) + '</b></div><div><small>Bodega</small><b>' + B.bodega(ct.bodega).nombre + '</b></div>' +
@@ -1674,8 +1687,10 @@ function fichaCont(ct){
   var ok = $('[data-ok]', m); if(ok) ok.onclick = function(){ revisarContP(ct) };
 }
 // Recibir contenedor: datos arriba y "Lo que trae" con "+ Agregar vehículo" (como Nuevo pedido); varios colores y el total
-function recibirCont(){
-  var u = X.U(), R = {bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), numero:'', fecha:hoyISO(), lineas:[], err:false}, m = null, vista = 'cont', edita = null, F = null;
+function recibirCont(ct){
+  if(ct && ct.target) ct = null;
+  var u = X.U(), R = ct ? {bodega:ct.bodega, numero:numCont(ct), fecha:hoyISO(new Date(ct.llegada || Date.now())), lineas:ct.esperado.map(function(l){ return {ver:l.ver, cols:l.cols.slice(), n:l.n} }), err:false}
+    : {bodega:u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1'), numero:'', fecha:hoyISO(), lineas:[], err:false}, m = null, vista = 'cont', edita = null, F = null;
   function leer(){
     var n = $('#rcNum', m); if(n) R.numero = n.value.trim();
     var f = $('#rcFecha', m); if(f) R.fecha = f.value;
@@ -1728,7 +1743,7 @@ function recibirCont(){
   }
   function abrirCont(){
     vista = 'cont'; edita = null; F = null;
-    m = X.abrirModal('Recibir contenedor', '', '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" id="rcGuardar">Guardar contenedor</button>', {sinFoco:true});
+    m = X.abrirModal(ct ? 'Corregir contenedor' : 'Recibir contenedor', '', '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" id="rcGuardar">' + (ct ? 'Guardar cambios' : 'Guardar contenedor') + '</button>', {sinFoco:true});
     m.onclick = clic; dib();
   }
   function abrirVeh(i){
@@ -1757,8 +1772,12 @@ function recibirCont(){
     if(t.id === 'rcGuardar'){
       if(!R.numero || !R.fecha){ R.err = true; dib(); avisoEncima('Faltan datos del contenedor.'); return }
       var norm = function(s){ return String(s).replace(/\s+/g, '').toLowerCase() };
-      if(S().contenedores.some(function(x){ return norm(numCont(x)) === norm(R.numero) })){ R.err = true; dib(); avisoEncima('Ya hay un contenedor con ese número.'); return }
+      if(S().contenedores.some(function(x){ return x !== ct && x.estado !== 'anulado' && norm(numCont(x)) === norm(R.numero) })){ R.err = true; dib(); avisoEncima('Ya hay un contenedor con ese número.'); return }
       if(!R.lineas.length){ avisoEncima('Agrega al menos un vehículo.'); return }
+      if(ct){
+        if(X.hacer('corregirContenedor', ct, {numero:R.numero, llegada:new Date(R.fecha + 'T12:00:00').getTime(), bodega:R.bodega, esperado:R.lineas})){ X.cerrarModal(); X.toast('Contenedor ' + R.numero + ' corregido') }
+        return;
+      }
       var datos = {tipo:'contenedor', bodega:BOD_SB[R.bodega] || 'bodega1', numero:R.numero, fecha:R.fecha,
         lineas:R.lineas.map(function(l){ var x = B.ver(l.ver); return {modelo_id:x.modelo_id, opciones:x.ops, colores:l.cols.map(function(c){ return +String(c).slice(1) }), n:l.n} })};
       t.disabled = true; t.textContent = 'Guardando…';
