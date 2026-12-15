@@ -247,6 +247,27 @@ function dePedidos(ps){
   return {ventas:ventas, taller:taller, conts:conts};
 }
 function guardarAccion(d){ return rpc('prueba_pedido_guardar', {p_datos:d}) }
+// Fotos de la página de pruebas (15-dic-2026): Supabase Storage 'prueba-fotos'; en prueba.html (sin sesión) se guarda la foto misma
+function subirFoto(ruta, blob, url){
+  if(window.DATOS_PRUEBA) return Promise.resolve(url);
+  return sb.storage.from('prueba-fotos').upload(ruta, blob, {contentType:'image/jpeg'}).then(function(r){ if(r.error) throw r.error; return ruta });
+}
+var urlsFoto = {};
+function ponerFotos(renglones){
+  var S = B.S; S.fotos = {}; var faltan = [];
+  (renglones || []).filter(function(p){ return p.tipo === 'foto' }).forEach(function(p){
+    var src = /^data:/.test(p.ruta) ? p.ruta : urlsFoto[p.ruta] || null;
+    if(!src) faltan.push(p.ruta);
+    (S.fotos[p.veh] = S.fotos[p.veh] || []).push({ts:p.ts, fase:p.fase, ruta:p.ruta, src:src, quien:p.quien, nota:p.nota});
+  });
+  if(!faltan.length || window.DATOS_PRUEBA) return;
+  sb.storage.from('prueba-fotos').createSignedUrls(faltan, 60 * 60 * 12).then(function(r){
+    if(r.error || !r.data) return;
+    r.data.forEach(function(x){ if(x.signedUrl) urlsFoto[x.path] = x.signedUrl });
+    Object.keys(B.S.fotos).forEach(function(k){ B.S.fotos[k].forEach(function(f){ if(!f.src && urlsFoto[f.ruta]) f.src = urlsFoto[f.ruta] }) });
+    B.avisar();
+  });
+}
 function guardarPedido(d){ return rpc('prueba_pedido_guardar', {p_datos:d}).then(function(){ return cargar() }) }
 // Id de una opción del catálogo por su nombre (En chasis, Caja venta…)
 function opId(nombre){ var r = null; (CAT ? CAT.caracteristicas : []).forEach(function(c){ (c.opciones || []).forEach(function(o){ if(!r && sinAcentos(o.nombre) === sinAcentos(nombre)) r = o.id }) }); return r }
@@ -271,7 +292,7 @@ function cargar(){
     var S = traducir({prod:x[0], ventas:x[1], taller:x[2], inv:x[3], cont:x[4], plan:[x[5], x[6]].filter(Boolean)});
     todasVersiones(); ordenarVersiones();
     B.ponerS(S);
-    if(window.SIN_VEHICULOS && window.Pruebas) Pruebas.repetir(x[7] || []);
+    if(window.SIN_VEHICULOS && window.Pruebas){ Pruebas.repetir(x[7] || []); ponerFotos(x[7]) }
     B.avisar();
     return S;
   });
@@ -344,6 +365,6 @@ function opcionesAdit(){
   return res;
 }
 window.Datos = {cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo, aditamentos:aditamentos, opcionesAdit:opcionesAdit,
-  vendedores:vendedores, guardarPedido:guardarPedido, guardarAccion:guardarAccion, opId:opId};
+  vendedores:vendedores, subirFoto:subirFoto, guardarPedido:guardarPedido, guardarAccion:guardarAccion, opId:opId};
 window.addEventListener('DOMContentLoaded', arrancar);
 })();

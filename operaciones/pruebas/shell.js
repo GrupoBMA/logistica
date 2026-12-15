@@ -129,7 +129,7 @@ function progresoCaja(v){
 /* ---------- Sesión de demostración ---------- */
 var UI = {usuario:null, bodega:'todas', ruta:'', args:[], panel:null};
 function U(){ return UI.usuario }
-B.setUsuario(function(){ var u = U(); return UI.persona ? UI.persona.nombre + ' (' + (u ? u.nombre : '') + ')' : u ? u.nombre : 'Sistema' });
+B.setUsuario(function(){ if(window.Pruebas && Pruebas.repitiendo) return Pruebas.quienRep || ''; var u = U(); return UI.persona ? UI.persona.nombre + ' (' + (u ? u.nombre : '') + ')' : u ? u.nombre : 'Sistema' });
 function alcance(v){
   var u = U();
   if(u && (u.rol === 'bodega' || u.rol === 'tablet')) return v.bodega === u.bodega;
@@ -193,7 +193,8 @@ function pintar(){
   if(UI.panel) UI.panel.refrescar();
 }
 function ir(ruta){ if(location.hash === '#/' + ruta) pintar(); else location.hash = '#/' + ruta }
-var USU = B.USUARIOS.filter(function(x){ return x.rol === 'bodega' });
+// Tablets (15-dic-2026): una sola cuenta para todas; cada tablet escoge su bodega y cada empleado entra con su PIN
+var USU = B.USUARIOS.filter(function(x){ return x.rol === 'bodega' }).concat([{id:'tablets', nombre:'Tablets', rol:'tablet', bodega:null, ini:'T', color:'#34A36A', detalle:'Cuenta de las tablets'}]);
 function entrar(uid, mantener){
   var u = USU.filter(function(x){ return x.id === uid })[0] || USU[0];
   UI.usuario = u; UI.persona = null; localStorage.setItem('bma-bodegas-usuario', u.id);
@@ -203,14 +204,14 @@ function entrar(uid, mantener){
   montar();
   if(u.rol !== 'tablet'){ if(!mantener) location.hash = '#/' + NAV[u.rol][0][0]; pintar() }
 }
-function menuDemo(){
+function menuDemo(ancla){
   var items = [{titulo:'Ver la app como'}].concat(USU.map(function(u){
     return {t:'<span class="av" style="background:' + u.color + ';width:26px;height:26px;font-size:10px">' + u.ini + '</span><span><b style="display:block;font-weight:600">' + esc(u.nombre) + '</b><small style="color:var(--muted)">' + esc(u.detalle) + '</small></span>',
       on:U() && U().id === u.id, fn:function(){ entrar(u.id) }, html:true};
   }), [{sep:true}, {t:ico('refresh') + 'Volver a leer los datos', html:true, fn:function(){
     Datos.cargar().then(function(){ toast('Datos al día') }, function(){ toastError('No se pudieron leer los datos. Revisa tu conexión.') });
   }}, {t:ico('x') + 'Salir', html:true, fn:function(){ Datos.salir() }}]);
-  pop($('#demo'), items, 'arriba');
+  pop(ancla && ancla.nodeType ? ancla : $('#demo'), items, ancla && ancla.nodeType ? undefined : 'arriba');
 }
 
 /* ---------- Buscador global ---------- */
@@ -511,8 +512,10 @@ function modalRevision(v){
   m.onclick = function(e){ var b = e.target.closest('[data-r]'); if(!b) return; if($('#probDet', m)) m._det = $('#probDet', m).value; res[+b.dataset.i].r = b.dataset.r; dib() };
   dib();
 }
+// Las fotos se guardan de verdad (Supabase Storage prueba-fotos) con Fotos de tablet.js (15-dic-2026)
 function guardarFoto(v, file, fn){
   if(!file) return;
+  if(window.Fotos){ Fotos.preparar(file).then(function(p){ return Fotos.guardar(v, p) }).then(function(){ fn && fn() }, function(e){ toastError('No se guardó la foto: ' + (e && e.message || 'revisa tu conexión')) }); return }
   var img = new Image(), r = new FileReader();
   r.onload = function(){ img.onload = function(){
     var c = document.createElement('canvas'), w = 360, h = Math.round(img.height * w / img.width); c.width = w; c.height = h;
@@ -601,6 +604,9 @@ function abrirVeh(id){
         '<div><small>Bodega</small><b>' + B.bodega(v.bodega).nombre + '</b></div>' +
       '</div></div>';
     if(v.problema) h += '<div class="aviso-b rojo">' + ico('alert') + '<span><b>' + esc(v.problema.motivo) + ':</b> ' + esc(v.problema.detalle) + '<br><small>Desde ' + fecha(v.problema.desde, true) + (v.problema.resp ? ' · Responsable: ' + esc(B.persona(v.problema.resp).nombre) : ' · Sin responsable') + (v.problema.compromiso ? ' · Compromiso: ' + fecha(v.problema.compromiso) : '') + '</small></span></div>';
+    // Las fotos de lo que encontraron (tablet) van junto al problema (15-dic-2026)
+    var fp = v.problema ? (B.S.fotos[v.id] || []).filter(function(f){ return f.ts >= v.problema.desde - 120000 && f.src }) : [];
+    if(fp.length) h += '<div class="prob-fotos">' + fp.map(function(f){ return '<a href="' + f.src + '" target="_blank" rel="noopener"><img src="' + f.src + '" alt=""></a>' }).join('') + '</div>';
     else if(s && !s.ok) h += '<div class="aviso-b naranja">' + ico('clock') + '<span>' + esc(s.motivo || s.texto) + '</span></div>';
     // Líneas de tiempo
     h += '<div class="linea-t"><h4>' + ico('wrench') + 'Producción del vehículo<small>Objetivo de la fase: ' + B.objetivo(v.fase) + ' h</small></h4>' + lineaTiempo(v) + '</div>';
@@ -652,7 +658,7 @@ function pestana(v, o, p){
     fila('Número de serie', v.serie ? esc(v.serie) : falta) + fila('Número de motor', v.motor ? esc(v.motor) : falta) + fila('Para', o.tipo === 'venta' ? 'Venta · ' + esc(o.vendedor) + ' · ' + esc((B.suc(o.sucursal) || {}).nombre || '') : o.tipo === 'showroom' ? 'Showroom' + (o.sucursal ? ' ' + esc(B.suc(o.sucursal).nombre) : '') : 'Existencia') +
     fila('Fecha de la orden', fecha(o.fecha)) + fila('Fecha requerida', fecha(o.requerida)) + fila('Kit', v.kit ? v.kit : '<span style="color:var(--faint)">Se reserva al programar</span>') + (o.nota ? fila('Observaciones', esc(o.nota)) : '');
   if(p === 'rev') return v.revisiones.length ? v.revisiones.slice().reverse().map(function(r){ return '<div style="padding:10px 0;border-bottom:1px solid var(--line-2)"><b>' + B.fase(r.fase).nombre + '</b> · ' + (r.paso ? '<span class="chip verde">Pasó</span>' : '<span class="chip rojo">No pasó</span>') + '<br><small style="color:var(--muted)">' + fecha(r.ts, true) + ' · ' + esc(r.quien) + '</small><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">' + r.resultados.map(function(x){ return '<span class="chip ' + (x.r === 'ok' ? 'verde' : x.r === 'mal' ? 'rojo' : '') + '">' + esc(x.t) + '</span>' }).join('') + '</div></div>' }).join('') : '<div class="vacio-g">Todavía no tiene revisiones registradas.</div>';
-  if(p === 'fotos'){ var f = B.S.fotos[v.id] || []; return '<div style="padding:12px 0"><div class="fotos">' + f.map(function(x){ return '<img src="' + x.src + '" title="' + B.fase(x.fase).nombre + ' · ' + fecha(x.ts, true) + '">' }).join('') + (f.length ? '' : '<div class="ph">' + ico('image') + '</div>') + '</div><label class="btn sec" style="margin-top:10px;cursor:pointer">' + ico('camera') + 'Tomar o subir foto<input type="file" accept="image/*" capture="environment" hidden id="expFoto"></label></div>' }
+  if(p === 'fotos'){ var f = B.S.fotos[v.id] || []; return '<div style="padding:12px 0"><div class="fotos">' + f.slice().reverse().map(function(x){ return '<figure class="foto-f">' + (x.src ? '<a href="' + x.src + '" target="_blank" rel="noopener"><img src="' + x.src + '" alt=""></a>' : '<div class="ph">' + ico('image') + '</div>') + '<figcaption><b>' + esc(B.fase(x.fase).nombre) + '</b>' + fecha(x.ts, true) + (x.quien ? ' · ' + esc(x.quien) : '') + (x.nota ? '<br>' + esc(x.nota) : '') + '</figcaption></figure>' }).join('') + (f.length ? '' : '<div class="ph">' + ico('image') + '</div>') + '</div><label class="btn sec" style="margin-top:10px;cursor:pointer">' + ico('camera') + 'Tomar o subir foto<input type="file" accept="image/*" capture="environment" hidden id="expFoto"></label></div>' }
   if(p === 'prob'){ var ps = (v.problemasViejos || []).concat(v.problema ? [v.problema] : []); return ps.length ? ps.slice().reverse().map(function(x){ return '<div style="padding:10px 0;border-bottom:1px solid var(--line-2)"><b>' + esc(x.motivo) + '</b> ' + (x.resuelto ? '<span class="chip verde">Resuelto</span>' : '<span class="chip rojo">Abierto</span>') + '<div>' + esc(x.detalle) + '</div><small style="color:var(--muted)">' + fecha(x.desde, true) + (x.solucion ? ' · Solución: ' + esc(x.solucion) : '') + '</small></div>' }).join('') : '<div class="vacio-g">Sin problemas registrados.</div>' }
   if(p === 'hist') return '<div class="hist">' + v.historial.slice().reverse().map(function(x){ return '<div><small>' + fecha(x.ts, true) + '</small><span><b style="font-weight:600">' + esc(x.accion === 'entra' ? 'Entra a ' + B.fase(x.fase).nombre : x.accion.charAt(0).toUpperCase() + x.accion.slice(1)) + '</b>' + (x.nota ? ' · ' + esc(x.nota) : '') + '<br><small>' + esc(x.quien) + '</small></span></div>' }).join('') + '</div>';
   if(p === 'log'){
@@ -667,7 +673,7 @@ window.UIx = {ico:ico, esc:esc, $:$, $$:$$, dur:dur, fecha:fecha, dinero:dinero,
   progreso:progreso, progresoCaja:progresoCaja, UI:UI, U:U, alcance:alcance, bodegaUsuario:bodegaUsuario, pintar:pintar, ir:ir, entrar:entrar, buscar:buscar, norm:norm,
   rutaInfo:rutaInfo, alertas:alertas, pop:pop, cerrarPop:cerrarPop, abrirPanel:abrirPanel, cerrarPanel:cerrarPanel, abrirModal:abrirModal, cerrarModal:cerrarModal,
   confirmar:confirmar, toast:toast, toastError:toastError, hacer:hacer, ejecutar:ejecutar, accionPrincipal:accionPrincipal, botonAccion:botonAccion, menuVeh:menuVeh,
-  modalProblema:modalProblema, elegirResp:elegirResp, abrirVeh:abrirVeh, guardarFoto:guardarFoto, modalRevision:modalRevision, modalResolver:modalResolver, pedirSerie:pedirSerie};
+  menuDemo:menuDemo, modalProblema:modalProblema, elegirResp:elegirResp, abrirVeh:abrirVeh, guardarFoto:guardarFoto, modalRevision:modalRevision, modalResolver:modalResolver, pedirSerie:pedirSerie};
 B.alCambiar(function(){ pintar() });
 window.addEventListener('hashchange', function(){ cerrarPanel(); pintar() });
 // Arranca cuando datos.js ya leyó Supabase

@@ -27,7 +27,7 @@ function des(a){
 function grabar(accion, args){
   if(P.repitiendo) return;
   var u = window.UIx && UIx.U ? UIx.U() : null;
-  Datos.guardarAccion({tipo:'accion', accion:accion, args:args, ts:Date.now(), quien:u ? u.nombre : ''}).catch(function(){
+  Datos.guardarAccion({tipo:'accion', accion:accion, args:args, ts:Date.now(), quien:UIx.UI && UIx.UI.persona ? UIx.UI.persona.nombre : u ? u.nombre : ''}).catch(function(){
     UIx.toastError('No se guardó. Revisa tu conexión: al volver a abrir la página no va a estar.');
   });
 }
