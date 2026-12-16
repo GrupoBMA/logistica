@@ -236,13 +236,13 @@ var A = {
       serie = (serie || '').trim().toUpperCase();
       if(!serie) throw 'Falta el número de serie';
       var otro = S.vehiculos.filter(function(x){ return x.serie === serie && x.id !== v.id })[0];
-      if(otro) throw 'Ese número de serie ya lo tiene ' + otro.id;
+      if(otro) throw 'Ese número de serie ya lo tiene ' + (window.BMA && BMA.corto || corto)(otro);
       // Número de motor (página de pruebas, 15-dic-2026): si la pantalla lo pide, es obligatorio y no se repite
       if(motor !== undefined){
         motor = (motor || '').trim().toUpperCase();
         if(!motor) throw 'Falta el número de motor';
         var otroM = S.vehiculos.filter(function(x){ return x.motor === motor && x.id !== v.id })[0];
-        if(otroM) throw 'Ese número de motor ya lo tiene ' + otroM.id;
+        if(otroM) throw 'Ese número de motor ya lo tiene ' + (window.BMA && BMA.corto || corto)(otroM);
         v.motor = motor;
       }
       v.serie = serie;

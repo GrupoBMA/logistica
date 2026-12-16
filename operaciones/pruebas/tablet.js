@@ -138,6 +138,18 @@ function abrirRevision(v){
   T.rev = lista.map(function(x){ return {t:x.t, crit:x.crit, r:T.est === 'final' && !v.especial && /Caja/.test(x.t) ? 'na' : null} });
 }
 function cerrarRevision(){ T.rev = null; T.veh = null; T.fotos = []; T.det = ''; T.guardando = false }
+// ¿Ya marcó algo en la revisión? Entonces Atrás y Salir preguntan antes (pedido del usuario, 16-dic-2026)
+function hayAlgo(){
+  if(!T.rev) return false;
+  var td = $('#tDet'); if(td) T.det = td.value;
+  return T.rev.some(function(x){ return x.r === 'ok' || x.r === 'mal' }) || !!(T.det && T.det.trim()) || T.fotos.length > 0;
+}
+function salirDe(fn){
+  if(!hayAlgo()){ fn(); return }
+  X.seguro('¿Salir de la revisión?', 'Se va a perder lo que marcaste y no se guarda nada.', 'Sí, salir', fn);
+}
+// El técnico sigue adentro si se recarga la página (solo en esta tablet, sessionStorage); regresa a la pantalla principal
+function recordarPersona(p){ try{ if(p) sessionStorage.setItem('bma-tablet-persona', p.id); else sessionStorage.removeItem('bma-tablet-persona') }catch(e){} }
 
 function terminar(){
   var malos = T.rev.filter(function(x){ return x.r === 'mal' }), fin = T.est === 'final';
@@ -171,18 +183,18 @@ function clic(e){
   if(d.act !== undefined){ actualizar(true); return }
   if(d.bod){ T.bod = d.bod; localStorage.setItem('bma-tablet-bodega', d.bod); X.U().bodega = d.bod; pintar(); return }
   if(d.cambod !== undefined){ T.bod = null; localStorage.removeItem('bma-tablet-bodega'); pintar(); return }
-  if(d.salir !== undefined){ T.persona = null; X.UI.persona = null; T.elegido = null; T.est = null; cerrarRevision(); T.pin = ''; pintar(); return }
+  if(d.salir !== undefined){ salirDe(function(){ T.persona = null; X.UI.persona = null; recordarPersona(null); T.elegido = null; T.est = null; cerrarRevision(); T.pin = ''; pintar() }); return }
   if(d.atras){
+    if(d.atras === 'veh'){ salirDe(function(){ cerrarRevision(); pintar() }); return }
     if(d.atras === 'quien'){ T.elegido = null; T.pin = '' }
     if(d.atras === 'est'){ T.est = null; T.q = '' }
-    if(d.atras === 'veh') cerrarRevision();
     pintar(); return;
   }
   if(d.p){ T.elegido = d.p; T.pin = ''; T.pinMal = false; pintar(); return }
   if(d.k !== undefined){
     T.pinMal = false;
     if(d.k === '⌫') T.pin = T.pin.slice(0, -1); else if(T.pin.length < 4) T.pin += d.k;
-    if(T.pin.length === 4){ var p = persona(T.elegido); if(p.pin === T.pin){ T.persona = p; X.UI.persona = p } else { T.pinMal = true; T.pin = '' } }
+    if(T.pin.length === 4){ var p = persona(T.elegido); if(p.pin === T.pin){ T.persona = p; X.UI.persona = p; recordarPersona(p) } else { T.pinMal = true; T.pin = '' } }
     pintar(); return;
   }
   if(d.est){ T.est = d.est; T.q = ''; pintar(); return }
@@ -209,6 +221,8 @@ document.addEventListener('visibilitychange', function(){ if(!document.hidden) r
 window.Tablet = {
   abrir:function(c){
     T.cont = c; T.persona = null; T.elegido = null; T.est = null; cerrarRevision(); T.pin = ''; X.UI.persona = null;
+    var guard = null; try{ guard = persona(sessionStorage.getItem('bma-tablet-persona')) }catch(e){}
+    if(guard && guard.bodega === T.bod){ T.persona = guard; X.UI.persona = guard }
     if(T.bod) X.U().bodega = T.bod;
     c.onclick = clic; pintar();
     if(!reloj) reloj = setInterval(refrescar, 20000);

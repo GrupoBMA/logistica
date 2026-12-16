@@ -354,6 +354,31 @@ function abrirModal(titulo, cuerpo, pie, opts){
   return m;
 }
 function cerrarModal(){ if(modalAbierto){ modalAbierto.el.remove(); modalAbierto.velo.remove(); modalAbierto = null } }
+/* Pregunta encima de la ventana abierta sin cerrarla (16-dic-2026). Con no = null solo avisa (un botón). */
+var seguroAbierto = null;
+function seguro(titulo, texto, si, fn, no){
+  if(seguroAbierto) seguroAbierto();
+  var v = document.createElement('div'); v.className = 'np-velo'; v.style.zIndex = 200;
+  var w = document.createElement('div'); w.className = 'np-ven seguro'; w.style.zIndex = 201;
+  w.innerHTML = '<div class="np-vh"><b>' + esc(titulo) + '</b></div><div class="np-vb"><p style="margin:2px 0 4px;color:#3A3A3F;font-size:15px">' + esc(texto) + '</p></div>' +
+    '<div class="np-vp">' + (no === null ? '' : '<button class="btn sec" data-sno>' + esc(no || 'No, seguir aquí') + '</button>') + '<button class="btn ' + (fn ? 'rojo' : 'pri') + '" data-ssi>' + esc(si) + '</button></div>';
+  document.body.appendChild(v); document.body.appendChild(w);
+  var cerrar = function(){ v.remove(); w.remove(); document.removeEventListener('keydown', tecla, true); seguroAbierto = null };
+  var tecla = function(e){ if(e.key === 'Escape'){ e.stopImmediatePropagation(); cerrar() } };
+  document.addEventListener('keydown', tecla, true);
+  seguroAbierto = cerrar;
+  v.onclick = cerrar;
+  w.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; cerrar(); if(b.dataset.ssi != null && fn) fn() };
+}
+/* Ventana que no se cierra con un clic afuera: solo con la ✕ o Cancelar, y pregunta antes (16-dic-2026) */
+function blindar(m, salir){
+  if(!modalAbierto || modalAbierto.el !== m) return;
+  var preguntar = function(){ seguro('¿Salir sin guardar?', 'Se va a perder lo que capturaste.', 'Sí, salir', salir) };
+  modalAbierto.seguro = preguntar;
+  modalAbierto.velo.onclick = null;
+  $('.cerrar', m).onclick = preguntar;
+  return preguntar;
+}
 function confirmar(t, d, btn, fn, peligro){
   var m = abrirModal(t, '<p style="margin:4px 0 6px;color:#3A3A3F">' + esc(d) + '</p>', '<button class="btn sec" data-x>Cancelar</button><button class="btn ' + (peligro ? 'rojo' : 'pri') + '" data-ok>' + esc(btn) + '</button>', {chico:true});
   $('[data-x]', m).onclick = cerrarModal;
@@ -365,7 +390,7 @@ function toast(t, link){
   if(link){ var a = document.createElement('button'); a.className = 'link'; a.textContent = link.t; a.onclick = link.fn; d.appendChild(a) }
   c.appendChild(d); setTimeout(function(){ d.style.transition = 'opacity .3s'; d.style.opacity = 0; setTimeout(function(){ d.remove() }, 300) }, 3200);
 }
-document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ if(popAbierto) cerrarPop(); else if(modalAbierto) cerrarModal(); else if(UI.panel) cerrarPanel() } });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ if(popAbierto) cerrarPop(); else if(modalAbierto && modalAbierto.seguro) modalAbierto.seguro(); else if(modalAbierto) cerrarModal(); else if(UI.panel) cerrarPanel() } });
 
 /* Corre una acción del negocio y muestra el error si no se puede */
 function hacer(){
@@ -487,7 +512,7 @@ function pedirSerie(v){
   var k = B.S.kits.filter(function(x){ return x.id === v.kit })[0];
   var m = abrirModal('Terminar armado', fichaVeh(v) + '<div class="grupo"><div class="campo"><label>Número de serie</label><input id="serie" value="' + esc(k && k.serie || '') + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div>' +
     '<div class="campo"><label>Número de motor</label><input id="motor" value="' + esc(v.motor || '') + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div></div>' +
-    (k ? '<div class="aviso-b azul">' + ico('layers') + '<span>Se llenó con la serie del kit ' + k.id + '. Revisa que coincida con la del chasis.</span></div>' : ''),
+    (k && k.serie ? '<div class="aviso-b azul">' + ico('layers') + '<span>Se llenó con la serie de su kit. Revisa que coincida con la del chasis.</span></div>' : ''),
     '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Terminar y pasar a Revisión</button>', {chico:true});
   $('[data-x]', m).onclick = cerrarModal;
   $('[data-ok]', m).onclick = function(){
@@ -495,7 +520,16 @@ function pedirSerie(v){
     // Lo que falta se marca en rojo sin cerrar la ventana (15-dic-2026)
     [['#serie', s], ['#motor', mo]].forEach(function(c){ var bad = !c[1].trim(); $(c[0], m).closest('.campo').classList.toggle('err', bad); if(bad && !falta) falta = $(c[0], m) });
     if(falta){ falta.focus(); return }
-    if(hacer('terminar', v, s, mo)){ cerrarModal(); toast(B.corto(v) + ' pasa a Revisión') } };
+    try{ B.hacer('terminar', v, s, mo) }
+    catch(err){
+      var t = typeof err === 'string' ? err : err.message;
+      var campo = /motor/i.test(t) ? '#motor' : '#serie';
+      $(campo, m).closest('.campo').classList.add('err');
+      seguro('No se puede', t + '. Revisa el número y vuelve a intentar.', 'Entendido', function(){ var i = $(campo, m); if(i){ i.focus(); i.select() } }, null);
+      return;
+    }
+    cerrarModal(); toast(B.corto(v) + ' pasa a Revisión') };
+  $$('#serie,#motor', m).forEach(function(i){ i.oninput = function(){ i.closest('.campo').classList.remove('err') } });
 }
 // Agregar el código postal que quedó pendiente (15-dic-2026)
 function pedirCP(v, listo){
@@ -706,7 +740,7 @@ function pestana(v, o, p){
   return '';
 }
 
-window.UIx = {ico:ico, esc:esc, $:$, $$:$$, dur:dur, fecha:fecha, dinero:dinero, sil:sil, silVer:silVer, pc:pc, arriba:arriba, chipEstado:chipEstado, tiempo:tiempo,
+window.UIx = {seguro:seguro, blindar:blindar, ico:ico, esc:esc, $:$, $$:$$, dur:dur, fecha:fecha, dinero:dinero, sil:sil, silVer:silVer, pc:pc, arriba:arriba, chipEstado:chipEstado, tiempo:tiempo,
   progreso:progreso, progresoCaja:progresoCaja, UI:UI, U:U, alcance:alcance, bodegaUsuario:bodegaUsuario, pintar:pintar, ir:ir, entrar:entrar, buscar:buscar, norm:norm,
   rutaInfo:rutaInfo, alertas:alertas, pop:pop, cerrarPop:cerrarPop, abrirPanel:abrirPanel, cerrarPanel:cerrarPanel, abrirModal:abrirModal, cerrarModal:cerrarModal,
   confirmar:confirmar, toast:toast, toastError:toastError, hacer:hacer, ejecutar:ejecutar, accionPrincipal:accionPrincipal, botonAccion:botonAccion, menuVeh:menuVeh,

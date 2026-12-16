@@ -627,10 +627,13 @@ function pedidoVehiculo(tipo, opts){
     P.form = null;
     return true;
   }
+  var salirPedido = null;
   function abrirPedido(){
     vista = 'pedido'; edita = null; P.form = null;
     m = X.abrirModal(opts.plan ? 'Agregar al plan de ' + (opts.plan === 'hoy' ? 'hoy' : 'mañana') : 'Nuevo pedido · Vehículo ' + (tipo === 'venta' ? 'para venta' : 'para stock'), '',
-      '<button class="btn sec" id="pvAtras">' + (opts.plan && !opts.atras ? 'Cancelar' : 'Atrás') + '</button><button class="btn pri" id="pvGuardar">' + (opts.plan ? 'Agregar al plan' : 'Guardar pedido') + '</button>', {sinFoco:true});
+      '<button class="btn sec" id="pvAtras">Cancelar</button><button class="btn pri" id="pvGuardar">' + (opts.plan ? 'Agregar al plan' : 'Guardar pedido') + '</button>', {sinFoco:true});
+    // Solo se sale con la ✕ o Cancelar, y pregunta antes (pedido del usuario, 16-dic-2026)
+    salirPedido = X.blindar(m, function(){ if(opts.atras) opts.atras(); else X.cerrarModal() });
     m.onclick = clic; dib();
   }
   function abrirVehiculo(i){
@@ -662,7 +665,7 @@ function pedidoVehiculo(tipo, opts){
     if(d.tomar != null){ tomar(); return }
     if(t.id === 'pvVolver') abrirPedido();
     if(t.id === 'pvListo'){ if(agregar()) abrirPedido() }
-    if(t.id === 'pvAtras'){ if(opts.atras) opts.atras(); else if(opts.plan) X.cerrarModal(); else nuevoPedido({que:'vehiculo', para:tipo}) }
+    if(t.id === 'pvAtras'){ if(salirPedido) salirPedido(); return }
     if(t.id === 'pvGuardar'){
       var falta = tipo === 'venta' && (!P.remision || !P.sucursal || !P.vendedor || !P.destino);
       if(falta){ P.err = true; dib(); avisoEncima('Faltan datos del pedido.'); return }
@@ -1609,7 +1612,7 @@ function hacerAditamento(para, op){
     h += '<div class="hr-sec"><b>' + k + '. ¿Cuántos?</b><span class="stepper"><button data-n="-1">−</button><input id="hrN" value="' + sel.n + '" inputmode="numeric"><button data-n="1">+</button></span></div>';
     return h;
   }
-  var m = X.abrirModal(op.titulo ? op.titulo : para ? 'Nuevo pedido · Aditamento ' + (para === 'venta' ? 'para venta' : 'para stock') : 'Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>' + (para && !op.cancelar ? 'Atrás' : 'Cancelar') + '</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
+  var m = X.abrirModal(op.titulo ? op.titulo : para ? 'Nuevo pedido · Aditamento ' + (para === 'venta' ? 'para venta' : 'para stock') : 'Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
   function pintarM(){
     pintarM.leer();
     var nn = $('#hrN', m); if(nn) sel.n = Math.max(1, parseInt(nn.value, 10) || 1);
@@ -1625,7 +1628,8 @@ function hacerAditamento(para, op){
   }
   pintarM.leer = function(){ var nota = $('#hrNota', m); if(nota) sel.nota = nota.value; var rem = $('#hrRem', m); if(rem) sel.rem = rem.value; var nn = $('#hrN', m); if(nn) sel.n = Math.max(1, parseInt(nn.value, 10) || 1) };
   pintarM();
-  $('[data-x]', m).onclick = op.atras || (para ? function(){ nuevoPedido({que:'aditamento', para:para}) } : X.cerrarModal);
+  // Solo se sale con la ✕ o Cancelar, y pregunta antes (pedido del usuario, 16-dic-2026)
+  $('[data-x]', m).onclick = X.blindar(m, op.atras || X.cerrarModal);
   $('[data-ok]', m).onclick = function(){
     var nota = $('#hrNota', m); if(nota) sel.nota = nota.value.trim();
     var rem = $('#hrRem', m); if(rem) sel.rem = rem.value.trim();
