@@ -1598,7 +1598,7 @@ function hacerAditamento(para, op){
     h += '<div class="hr-sec"><b>' + k + '. ¿Cuántos?</b><div class="hr-cuantos"><button class="btn sec" data-n="-1">−</button><b>' + sel.n + '</b><button class="btn sec" data-n="1">+</button></div></div>';
     return h;
   }
-  var m = X.abrirModal(op.titulo ? op.titulo : para ? 'Nuevo pedido · Aditamento para ' + (para === 'venta' ? 'venta' : 'existencia') : 'Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>' + (para ? 'Atrás' : 'Cancelar') + '</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
+  var m = X.abrirModal(op.titulo ? op.titulo : para ? 'Nuevo pedido · Aditamento para ' + (para === 'venta' ? 'venta' : 'existencia') : 'Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>' + (para && !op.cancelar ? 'Atrás' : 'Cancelar') + '</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
   function pintarM(){
     var nota = $('#hrNota', m); if(nota) sel.nota = nota.value;
     var rem = $('#hrRem', m); if(rem) sel.rem = rem.value;
@@ -1995,9 +1995,9 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
     return '<div class="pa-p" draggable="' + (puede ? 'true' : 'false') + '" data-pv="' + v.id + '">' + (puede ? '<span class="pa-grip" title="Arrastra para ordenar">' + ico('grip') + '</span>' : '') + remCorta(v) + X.sil(v) +
       '<div class="pa-t"><b>' + esc(n.m) + (n.c ? ' <span>· ' + esc(n.c) + '</span>' : '') + '</b><small>' + X.pc(v.color) + esc(B.color(v.color).nombre) + (v.especial ? ' · Especial' : '') + '</small></div>' +
       '<div class="pa-pie"><div class="pa-tags">' + tag(v) + (atr ? '<span class="chip naranja" title="Programado el ' + esc(fechaCorta(v.planOrig)) + '">Pendiente · ' + atr + (atr === 1 ? ' día' : ' días') + '</span>' : '') + '</div>' +
-      (puede ? '<div class="pa-acc"><button class="btn sec chico" data-dia="' + v.id + '" title="Cambiar de día">' + ico('calendar') + (dia === 'hoy' ? 'Mañana' : 'Hoy') + '</button>' +
-        '<button class="icb" data-quitar="' + v.id + '" title="Quitar del plan">' + ico('x') + '</button>' +
-        '<button class="btn pri chico" data-armar="' + v.id + '">Pasar a armado</button></div>' : '') + '</div></div>';
+      (puede ? '<div class="pa-acc"><button class="icb" data-quitar="' + v.id + '" title="Quitar del plan">' + ico('x') + '</button>' +
+        '<div class="pa-bts"><button class="btn pri chico" data-armar="' + v.id + '">Pasar a armado</button>' +
+        '<button class="btn sec chico" data-dia="' + v.id + '">' + ico('calendar') + (dia === 'hoy' ? 'Agendar para mañana' : 'Agendar para hoy') + '</button></div></div>' : '') + '</div></div>';
   }
   function filaH(v){
     var n = nomVer(v.version);
@@ -2007,9 +2007,9 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   }
   var pct = total ? Math.round(hecho.length / total * 100) : 0;
   var cen = '<section class="pa-col pa-c"><header class="pa-h">' + seg([['hoy', 'Hoy', null, nHoy], ['manana', 'Mañana', null, nMan]], dia, 'pd') + '<span class="pa-fecha">' + esc(fechaLarga(F)) + '</span>' +
-    (dia === 'hoy' && total ? '<span class="pa-cump"><b>' + hecho.length + ' de ' + total + '</b> enviadas a armado<i><em style="width:' + pct + '%"></em></i></span>' : '') +
-    (puede ? '<button class="btn sec chico" data-alplankit>' + ico('plus') + 'Agregar</button>' : '') + '</header><div class="pa-l" id="paLista">' +
-    (pend.length ? pend.map(filaP).join('') : '<div class="pa-vacio">' + (hecho.length ? 'Todo lo de hoy ya se envió a armado' : 'Nada en el plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana') + '. Agrega ventas de la derecha o kits para existencia de la izquierda.') + '</div>') +
+    (puede ? '<button class="btn sec chico" data-alplankit>' + ico('plus') + 'Agregar aditamento a plan de armado</button>' : '') +
+    (dia === 'hoy' && total ? '<span class="pa-cump"><b>' + hecho.length + ' de ' + total + '</b> enviadas a armado<i><em style="width:' + pct + '%"></em></i></span>' : '') + '</header><div class="pa-l" id="paLista">' +
+    (pend.length ? pend.map(filaP).join('') : '<div class="pa-vacio">' + (hecho.length ? 'Todo lo de hoy ya se envió a armado' : 'Nada en el plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana') + '. Agrega ventas de abajo o kits para stock de la izquierda.') + '</div>') +
     (hecho.length ? '<div class="pa-sub">Enviados a armado</div>' + hecho.map(filaH).join('') : '') + '</div></section>';
 
   // ---- Derecha: ventas que no han empezado
@@ -2023,13 +2023,13 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
         (puede ? '<button class="btn pri chico" data-alplan="' + v.id + '"' + (hay ? '' : ' disabled') + '>' + ico('plus') + (dia === 'hoy' ? 'Hoy' : 'Mañana') + '</button>' : '') + '</div></div>';
     }).join('') : vacio('No hay ventas pendientes', '')) + '</div></section>';
 
-  c.innerHTML = '<div class="pa3">' + izq + cen + der + '</div>';
+  c.innerHTML = '<div class="pa3">' + izq + '<div class="pa-der">' + cen + der + '</div></div>';
   var ajustar = function(){ var g = $('.pa3', c); if(g && innerWidth >= 1100) g.style.height = Math.max(420, innerHeight - g.getBoundingClientRect().top - 16) + 'px' };
   ajustar(); if(window._paAjustar) removeEventListener('resize', window._paAjustar); window._paAjustar = ajustar; addEventListener('resize', ajustar);
 
   var cuando = function(){ return dia === 'hoy' ? 'hoy' : 'mañana' };
   $$('[data-pd]', c).forEach(function(b){ b.onclick = function(){ recordar('planDia', b.dataset.pd); X.pintar() } });
-  $$('[data-alplankit]', c).forEach(function(b){ b.onclick = function(){ agregarAlPlan(dia) } });
+  $$('[data-alplankit]', c).forEach(function(b){ b.onclick = function(){ hacerAditamento('existencia', {cancelar:true, atras:X.cerrarModal, titulo:'Agregar aditamento a plan de armado'}) } });
   $$('[data-kit]', c).forEach(function(b){ b.onclick = function(){ var k = gr[b.dataset.kit]; alPlanKit(k.bod, k.ver, k.col, dia, b) } });
   $$('[data-alplan]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.alplan); if(X.hacer('programar', v, dia)) X.toast(B.corto(v) + ' al plan de ' + cuando()) } });
   $$('[data-quitar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.quitar); if(X.hacer('desprogramar', v)) X.toast(B.corto(v) + ' se quitó del plan') } });

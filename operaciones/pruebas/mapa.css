@@ -510,3 +510,14 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .np-fila{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap}
 /* "Para stock" en lugar de la remisión (16-dic-2026): chico, para que quepa */
 .ct-num b.l.st,.pa-p .ct-num b.l.st,.pa-v .ct-num b.l.st{font-size:13px;font-weight:600;color:var(--muted);white-space:normal;line-height:1.15}
+/* Plan arriba (70 %) y ventas pendientes abajo (30 %), cada una con su barra (16-dic-2026) */
+.pa3{grid-template-columns:minmax(300px,360px) minmax(0,1fr)!important}
+.pa-der{display:grid;grid-template-rows:minmax(0,7fr) minmax(0,3fr);gap:14px;min-height:0}
+.pa-der>.pa-col{min-height:0}
+.pa-h .pa-fecha+.btn{margin-left:0}
+.pa-c .pa-h>.btn{margin-left:auto}
+.pa-c .pa-h .pa-cump{margin-left:12px}
+.pa-bts{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.pa-v{grid-template-columns:56px 56px minmax(0,1fr) auto!important}
+@media (max-width:1099px){.pa-der{grid-template-rows:none}}
+.pa-der>.pa-col:last-child .pa-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:2px 8px;align-content:start}
