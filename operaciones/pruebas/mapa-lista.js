@@ -250,7 +250,7 @@ function dibujar(cajaL, vs, o){
 
   REPINTAR = o.repintar;
   cajaL.querySelector('.mv').addEventListener('click', function(e){
-    if(e.target.closest('[data-mvir]')){ localStorage.setItem('bma-ui-prodVistaBod', 'lista'); localStorage.setItem('bma-ui-prodEstado', SEL.area === 'h-listo' || SEL.area === 'h-herreria' || SEL.area === 'h-pintura' || SEL.area === 'h-forrado' ? SEL.area : 'h-todos'); X.pintar(); return }
+    if(e.target.closest('[data-mvir]')){ localStorage.setItem('bma-ui-prodVistaBod', 'lista'); localStorage.setItem('bma-ui-prodPara', 'herreria'); localStorage.setItem('bma-ui-prodEstH', SEL.area === 'h-listo' || SEL.area === 'h-herreria' || SEL.area === 'h-pintura' || SEL.area === 'h-forrado' ? SEL.area : 'h-todos'); X.pintar(); return }
     var ha = e.target.closest('[data-hacc]'); if(ha){ e.stopPropagation(); window.Vistas.confirmarTaller(ha.dataset.hacc); return }
     var v = e.target.closest('[data-mv]');
     if(v){ e.stopPropagation(); var id = v.dataset.mv; SEL.veh = SEL.veh === id ? null : id; if(SEL.veh) SEL.area = estDe(B.V(id)); o.repintar(); return }

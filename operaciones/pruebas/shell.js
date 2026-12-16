@@ -103,8 +103,15 @@ function chipEstado(v){
   if(v.fase === 'entregado') return '<span class="chip verde">' + ico('check') + 'Entregado</span>';
   if(v.fase === 'orden' && v.estado === 'espera') return '<span class="chip naranja"><span class="d"></span>Sin kits</span>';
   if(v.fase === 'montaje' && v.estado === 'espera') return '<span class="chip naranja"><span class="d"></span>Espera caja</span>';
-  var e = B.ESTADOS[v.estado];
+  var e = estadoDe(v);
   return '<span class="chip ' + e.color + '"><span class="d"></span>' + e.nombre + '</span>';
+}
+// Ya no hay "Empezar trabajo": al llegar a una estación ya está En trabajo. Solo lo que no ha entrado dice Por armar (16-dic-2026)
+function estadoDe(v){
+  if(v.fase === 'orden' || v.fase === 'plan') return {nombre:'Por armar', color:''};
+  if(v.fase === 'inventario') return {nombre:'En inventario', color:'verde'};
+  if(v.estado === 'pendiente' || v.estado === 'trabajo') return {nombre:'En trabajo', color:'azul'};
+  return B.ESTADOS[v.estado] || {nombre:'', color:''};
 }
 function tiempo(v){
   if(!B.enFlujo(v)) return '';
@@ -666,7 +673,7 @@ function lineaTiempo(v){
     var der = k < i && t0 && sig ? dur((sig - t0) / B.HORA) : k === i ? dur(B.horasEn(v)) + ' de ' + B.objetivo(f) + ' h' : '';
     var veces = ent.length > 1 ? ' · ' + ent.length + ' veces' : '';
     h += '<div class="tl-p ' + cl + '"><span class="p">' + ico(k < i && f !== 'reparacion' ? 'check' : F.ico) + '</span><div><b>' + F.nombre + '</b><small>' +
-      (k < i && t0 ? fecha(t0, true) + veces : k === i ? (B.ESTADOS[v.estado] || {}).nombre + veces : 'Pendiente') + '</small></div><span class="der">' + der + '</span></div>';
+      (k < i && t0 ? fecha(t0, true) + veces : k === i ? estadoDe(v).nombre + veces : 'Pendiente') + '</small></div><span class="der">' + der + '</span></div>';
   });
   return '<div class="tl">' + h + '</div>';
 }

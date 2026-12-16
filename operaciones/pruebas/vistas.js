@@ -43,7 +43,7 @@ function tarjeta(v){
     '<div class="t2"><span>' + esc(B.destinoDe(v)) + '</span></div>' +
     '<div class="t3">' + X.tiempo(v) +
       (v.especial ? '<span class="chip navy" title="' + esc(v.especial.caja) + '">' + ico('package') + B.faseCaja(v.especial.fase).corto + '</span>' : '') +
-      (v.estado === 'bloqueado' ? '<span class="chip rojo">' + ico('lock') + esc(v.problema.motivo) + '</span>' : v.estado === 'trabajo' ? '<span class="chip azul"><span class="d"></span>En trabajo</span>' : v.estado === 'espera' ? '<span class="chip naranja"><span class="d"></span>En espera</span>' : '') +
+      (v.estado === 'bloqueado' ? '<span class="chip rojo">' + ico('lock') + esc(v.problema.motivo) + '</span>' : v.estado === 'trabajo' || v.estado === 'pendiente' && v.fase !== 'orden' && v.fase !== 'plan' ? '<span class="chip azul"><span class="d"></span>En trabajo</span>' : v.estado === 'espera' ? '<span class="chip naranja"><span class="d"></span>En espera</span>' : '') +
       (v.prioridad === 'alta' ? '<span class="chip rojo" title="Prioridad">' + ico('star') + '</span>' : '') +
       (s && s.ok && v.estado !== 'bloqueado' ? '<button class="btn pri chico avz" data-acc="' + v.id + '">' + esc(s.texto) + '</button>' : '') +
     '</div></div>';
@@ -258,6 +258,8 @@ function esRem(v, q){
 }
 Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   var vista = mem('prodVistaBod', 'lista'), para = mem('prodPara', 'ventas');
+  // Tres pestañas: Ventas · Para stock · Herrería, cada una con su menú (pedido del usuario, 16-dic-2026)
+  if(['ventas', 'showroom', 'herreria'].indexOf(para) < 0) para = 'ventas';
   if(vista === 'flujo') vista = 'lista';
   // La Lista lleva también los pedidos que no han entrado a producción (pedido del usuario, 12-dic-2026); Flujo y Mapa no
   // Mapa: también Por armar (lo que tiene kit), abajo de Armado (pedido del usuario, 14-dic-2026)
@@ -270,23 +272,24 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   // Las pestañas Ventas/Showroom solo aplican en Lista; Flujo y Mapa llevan los dos juntos (pedido del usuario, 11-dic-2026)
   var q = qRem(PQ), hallados = q ? base.filter(function(v){ return esRem(v, q) }) : [];
   // Al buscar, la Lista deja solo las remisiones buscadas (sin importar la pestaña Ventas/Showroom)
-  var vs = vista !== 'lista' ? base : q ? hallados : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : esVenta(v) });
+  var vs = vista !== 'lista' ? base : q ? hallados : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : para === 'herreria' ? false : esVenta(v) });
   // Todos · En producción · Por armar · Esperan piezas (abre en Todos para que nada se esconda)
-  var est = mem('prodEstado', 'todos'), esH = est.indexOf('h-') === 0, cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0, cp:0};
+  var esH = para === 'herreria' && vista === 'lista' && !qRem(PQ), est = esH ? mem('prodEstH', 'h-todos') : mem('prodEstado', 'todos'), cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0, cp:0};
   if(esH && !MENU_H.some(function(m){ return m[0] === est })) est = 'h-todos';
+  if(!esH && est.indexOf('h-') === 0) est = 'todos';
   // CP pendiente (15-dic-2026): las ventas sin código postal, en cualquier paso menos entregadas
   vs.forEach(function(v){ var g = grupoDe(v); cuentaEst[g]++; if(g !== 'entregado') cuentaEst.todos++; if(g !== 'entregado' && sinCP(v)) cuentaEst.cp++ });
   if(vista === 'lista' && !q) vs = vs.filter(function(v){ var g = grupoDe(v); return est === 'todos' ? g !== 'entregado' : est === 'cp' ? g !== 'entregado' && sinCP(v) : g === est });
   // Herrería: los conjuntos de la pestaña Ventas (lo que lleva remisión) o Showroom (showroom y existencia)
   var tsTodos = deTaller(), nVenH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && esVentaH(t) }).length, nSrH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && !esVentaH(t) }).length;
-  var ts = tsTodos.filter(function(t){ return para === 'showroom' ? !esVentaH(t) : esVentaH(t) });
+  var ts = tsTodos, nH = nVenH + nSrH;
   var h = '<div class="pbar">' + seg([['lista', 'Lista', 'list'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
     '<div class="busca busca-rem">' + ico('search') + '<input id="bRem" inputmode="search" placeholder="Remisión" autocomplete="off" value="' + esc(PQ) + '">' +
       (PQ ? '<button class="busca-x" id="bRemX" title="Borrar">' + ico('x') + '</button>' : '') + '</div>' +
-    (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, esH ? nVenH : nVen], ['showroom', 'Para stock', null, esH ? nSrH : base.length - nVen]], para, 'para') : '') +
+    (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Para stock', null, base.length - nVen], ['herreria', 'Herrería', null, nH]], para, 'para') : '') +
     '<button class="btn pri" data-hnuevo style="margin-left:auto">' + ico('plus') + 'Nuevo pedido</button>' +
     (q && vista !== 'lista' ? '<span class="busca-n">' + (hallados.length ? hallados.length + (hallados.length === 1 ? ' vehículo' : ' vehículos') : 'No hay esa remisión') + '</span>' : '') + '</div>';
-  if(vista === 'lista') h += '<div class="lst' + (q ? ' sin-menu' : '') + '">' + (q ? '' : menuProdHerr(est, cuentaEst, cuentaHerreria(ts))) + '<div class="lst-d">' +
+  if(vista === 'lista') h += '<div class="lst' + (q ? ' sin-menu' : '') + '">' + (q ? '' : esH ? menuLado(MENU_H, est, cuentaHerreria(ts), 'est') : menuLado(EST, est, cuentaEst, 'est')) + '<div class="lst-d">' +
     (q && !vs.length ? '<div class="lista">' + vacio('No hay esa remisión', 'Revisa el número.') + '</div>' : esH && !q ? listaHerreria(ts, est) : listaGrupos(vs)) + '</div></div>';
   // Mapa: el de la bodega de la app de siempre, sin Recibir, Contenedores, Plan, Órdenes ni Control (mapa-bodega.js)
   // Mapa = la bodega de pie a la izquierda y la lista a la derecha (mapa-lista.js, 14-dic-2026)
@@ -306,7 +309,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   var bx = $('#bRemX', c); if(bx) bx.onclick = function(){ PQ = ''; X.pintar(); var n = $('#bRem'); if(n) n.focus() };
   $$('[data-vista]', c).forEach(function(b){ b.onclick = function(){ recordar('prodVistaBod', b.dataset.vista); X.pintar() } });
   $$('[data-para]', c).forEach(function(b){ b.onclick = function(){ recordar('prodPara', b.dataset.para); X.pintar() } });
-  $$('[data-est]', c).forEach(function(b){ b.onclick = function(){ recordar('prodEstado', b.dataset.est); X.pintar() } });
+  $$('[data-est]', c).forEach(function(b){ b.onclick = function(){ recordar(esH ? 'prodEstH' : 'prodEstado', b.dataset.est); X.pintar() } });
   $$('[data-hacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); Vistas.confirmarTaller(b.dataset.hacc) } });
   var hn = $('[data-hnuevo]', c); if(hn) hn.onclick = function(){ nuevoPedido() };
   $$('[data-col]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var k = b.dataset.col; plegadas[k] = !plegadas[k]; recordar('plegadas', JSON.stringify(plegadas)); X.pintar() } });
@@ -1651,7 +1654,7 @@ function cuentaHerreria(ts){
   ts.forEach(function(t){ n['h-' + t.etapa] = (n['h-' + t.etapa] || 0) + 1; if(t.etapa !== 'montado') n['h-todos']++ });
   return n;
 }
-Vistas.herreria = {titulo:'Herrería', dibujar:function(c){ recordar('prodVistaBod', 'lista'); recordar('prodEstado', 'h-todos'); X.ir('produccion') }};
+Vistas.herreria = {titulo:'Herrería', dibujar:function(c){ recordar('prodVistaBod', 'lista'); recordar('prodPara', 'herreria'); recordar('prodEstH', 'h-todos'); X.ir('produccion') }};
 
 /* ======================================================================
    CONTENEDORES Y PLAN DE ARMADO (página de pruebas, 15-dic-2026, pedido del usuario)
