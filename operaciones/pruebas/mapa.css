@@ -592,3 +592,27 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
   .pa-e{grid-template-columns:auto minmax(0,1fr)}
   .pa-e .pa-t{grid-column:1/-1}
 }
+/* 16-dic-2026: plan 65/35, remisión angosta, ventas pendientes con fondo, pestañas en el menú de Producción */
+.pa-dos{grid-template-columns:minmax(0,65fr) minmax(0,35fr)}
+.pa-c .pa-p{grid-template-columns:auto 56px 120px minmax(0,1fr) auto!important}
+.pa-c .pa-p .ct-num b{font-size:21px}
+.pa-c .pa-p .ct-num b.l.st{font-size:12px}
+@media (max-width:1499px){.pa-c .pa-p{grid-template-columns:auto 50px 96px minmax(0,1fr) auto!important}}
+@container (max-width:640px){.pa-c .pa-dos .pa-p{grid-template-columns:auto 50px 90px minmax(0,1fr)!important}}
+.pa-e{grid-template-columns:44px 56px minmax(0,1fr)!important;gap:8px}
+.pa-e .sil-c{width:56px}
+.pa-e .ct-num{min-width:0;overflow:hidden}
+.pa-e .ct-num b{font-size:15px}
+.pa-e .ct-num b.l.st{font-size:11px}
+.pa-e .pa-t b{font-size:13px;white-space:normal;line-height:1.2}
+.pa-e .pa-t small{font-size:12px}
+.pa-e .pa-t{grid-column:auto!important}
+.pa-der>.pa-col:last-child .pa-l{background:var(--bg);padding:10px;gap:8px}
+.pa-der>.pa-col:last-child .pa-v{background:var(--surface);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.pa-ad .hr-adit,.pa-ad .hr-caja{width:120px}
+@media (max-width:1499px){.pa-ad .hr-adit,.pa-ad .hr-caja{width:96px}}
+.pa-e .hr-adit,.pa-e .hr-caja{width:56px}
+.lm-seg{display:flex;gap:3px;padding:4px;border-radius:12px;background:rgba(118,118,128,.12);margin-bottom:10px}
+.lm-seg button{flex:1;height:36px;border:0;background:transparent;border-radius:9px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.lm-seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.pa-e .pa-env{white-space:nowrap}

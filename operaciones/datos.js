@@ -238,7 +238,7 @@ function dePedidos(ps){
           if(l.especial) taller.push({id:unidad, unidad_id:unidad, bodega:p.bodega, etapa:'porhacer', etapa_desde:p.creado, creado:p.creado,
             modelo_id:l.modelo_id, aditamentos:adit, nota:l.nota || null, venta:Object.assign({}, base, {partes:total, parte:parte})});
         } else {
-          taller.push({id:unidad, unidad_id:null, bodega:p.bodega, etapa:'porhacer', etapa_desde:p.creado, creado:p.creado, modelo_id:null,
+          taller.push({id:unidad, unidad_id:null, bodega:p.bodega, etapa:'porhacer', etapa_desde:p.creado, creado:p.creado, modelo_id:null, planDia:p.plan || null,
             aditamentos:adit, nota:l.nota || null, sola:p.para === 'venta', venta:p.para === 'existencia' ? null : Object.assign({}, base, {partes:total, parte:parte})});
         }
       }
