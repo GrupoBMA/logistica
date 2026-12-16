@@ -1907,7 +1907,6 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   h += '<div class="lbl">Lo que se va a armar</div><div class="grupo">' + (porArmar.length ? porArmar.map(function(v){
     var der = v.fase !== 'plan' ? '<span class="chip ' + (v.fase === 'armado' ? 'azul' : 'verde') + '">' + ico(v.fase === 'armado' ? 'wrench' : 'check') + (v.fase === 'armado' ? 'En armado' : 'Armado') + '</span>'
       : (v.planDia < hoy ? '<span class="chip naranja">Pendiente del ' + esc(X.fecha(new Date(v.planDia + 'T12:00:00').getTime())) + '</span>' : '') +
-        (puede && dia === 'hoy' ? '<button class="btn pri chico" data-iniciar="' + v.id + '">Pasar a armado</button>' : '') +
         (puede ? '<button class="icb" data-quitar="' + v.id + '" title="Quitar del plan">' + ico('x') + '</button>' : '');
     return filaPlan(v, der);
   }).join('') : vacio('Nada en el plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana'), 'Agrégalo de las recomendaciones.')) + '</div>';
@@ -1924,7 +1923,6 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   $$('[data-pd]', c).forEach(function(b){ b.onclick = function(){ recordar('planDia', b.dataset.pd); X.pintar() } });
   $$('[data-alplankit]', c).forEach(function(b){ b.onclick = function(){ agregarAlPlan(dia, porArmar) } });
   $$('[data-alplan]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.alplan); if(X.hacer('programar', v, dia)) X.toast(B.corto(v) + ' al plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana')) } });
-  $$('[data-iniciar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); X.ejecutar(B.V(b.dataset.iniciar), 'iniciar') } });
   $$('[data-quitar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.quitar); if(X.hacer('desprogramar', v)) X.toast(B.corto(v) + ' regresa a las recomendaciones') } });
   $$('.pl-f', c).forEach(function(f){ f.onclick = function(){ X.abrirVeh(f.dataset.veh) } });
 }};

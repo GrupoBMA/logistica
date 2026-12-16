@@ -369,6 +369,8 @@ function accionPrincipal(v){
   // Lo que no pasó en la tablet: primero el encargado lo ve y lo confirma (consejo, 15-dic-2026)
   if(v.problema && v.problema.porConfirmar) return {accion:'confirmarNoPaso', texto:'Ver y confirmar', ok:true};
   if(s.accion === 'programar' && s.ok) return {accion:'pasarArmado', texto:'Pasar a armado', ok:true};
+  // Lo que ya está en el plan se pasa igual y con el mismo nombre (antes decía "Iniciar armado"; 16-dic-2026)
+  if(s.accion === 'iniciar') return {accion:'iniciar', texto:'Pasar a armado', ok:true};
   // Al llegar a una estación no hay "Empezar trabajo": solo el botón de que ya terminó y pasa a la siguiente (mismo pedido)
   if(s.accion === 'empezar' || s.accion === 'terminar') return {accion:'terminar', texto:v.fase === 'armado' ? '✓ Terminó armado' : '✓ Terminó detallado y pintura', ok:true};
   if(s.accion === 'revisar' || s.accion === 'revisarFinal') return {accion:s.accion, texto:'✓ Pasó la revisión' + (s.accion === 'revisarFinal' ? ' final' : ''), ok:true};
