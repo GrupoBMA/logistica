@@ -1545,7 +1545,8 @@ function guardando(btn, prom){
     function(){ btn.disabled = false; btn.innerHTML = txt; avisoEncima('No se guardó. Revisa tu conexión y vuelve a intentar.') });
 }
 function nuevoPedido(antes){
-  var sel = antes || {que:null, para:null};
+  // Desde Producción solo se piden ventas; lo de stock se agrega en el Plan de armado (16-dic-2026)
+  var sel = {que:antes && antes.que || null, para:'venta'};
   var QUE = [['vehiculo', 'Vehículo', 'Motocarro o mototaxi', 'truck'], ['aditamento', 'Aditamento', 'Caja, toldo o lo que haga Herrería', 'package']];
   var PARA = {vehiculo:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Para stock', 'Se queda en bodega', 'layers']],
     aditamento:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Para stock', 'Se queda en bodega', 'layers']]};
@@ -1555,14 +1556,13 @@ function nuevoPedido(antes){
     }).join('') + '</div>';
   }
   function cuerpo(){
-    return '<div class="lbl">1. ¿Qué vas a pedir?</div>' + cartas(QUE, sel.que, 'npq') +
-      (sel.que ? '<div class="lbl">2. ¿Para quién?</div>' + cartas(PARA[sel.que], sel.para, 'npp') : '');
+    return '<div class="lbl">¿Qué vas a pedir?</div>' + cartas(QUE, sel.que, 'npq');
   }
   var m = X.abrirModal('Nuevo pedido', cuerpo(), '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Siguiente</button>', {sinFoco:true});
   function pintarM(){ $('.modal-b', m).innerHTML = cuerpo(); $('[data-ok]', m).disabled = !(sel.que && sel.para) }
   m.addEventListener('click', function(e){
     var b = e.target.closest('[data-npq],[data-npp]'); if(!b) return;
-    if(b.dataset.npq){ if(sel.que !== b.dataset.npq) sel.para = null; sel.que = b.dataset.npq }
+    if(b.dataset.npq) sel.que = b.dataset.npq;
     if(b.dataset.npp) sel.para = b.dataset.npp;
     pintarM();
   });
