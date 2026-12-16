@@ -8,10 +8,10 @@
 var B = BMA, X = UIx, ico = X.ico, esc = X.esc, $ = X.$;
 
 /* Empleados de prueba (los nombres reales nunca van en el repo: el usuario los pasará y se guardarán en Supabase) */
-var PERSONAS = [
+var PERSONAS = (window.PERSONAS_PRUEBA || []).concat([
   {id:'e-b1', nombre:'Encargado Bodega 1', bodega:'b1', pin:'1111'},
   {id:'e-b2', nombre:'Encargado Bodega 2', bodega:'b2', pin:'2222'}
-];
+]);
 var ESTACIONES = [
   {id:'revision', n:'Revisión, mecánica y activación', ic:'clipboard'},
   {id:'final', n:'Revisión final', ic:'shield'}

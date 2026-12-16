@@ -154,11 +154,12 @@ function bodegaUsuario(){ var u = U(); return u && u.bodega || (UI.bodega !== 't
 
 /* Menú por rol */
 var NAV = {
-  admin:[['inicio', 'Ajustes', 'sliders'], ['produccion', 'Producción', 'columns'], ['pedidos', 'Pedidos', 'inbox'], ['armado', 'Armado', 'calendar'], ['rutas', 'Rutas', 'route'],
+  admin:[['inicio', 'Ajustes', 'sliders'], ['produccion', 'Producción', 'columns'], ['pedidos', 'Pedidos', 'inbox'], ['rutas', 'Rutas', 'route'],
     ['entregas', 'Entregas', 'truck'], ['inventario', 'Inventario', 'layers'], ['problemas', 'Problemas', 'alert'], ['showrooms', 'Showrooms', 'store'], ['bitacora', 'Bitácora', 'history']],
   logistica:[['rutas', 'Rutas', 'route'], ['entregas', 'Entregas', 'truck'], ['pedidos', 'Pedidos', 'inbox'], ['produccion', 'Producción', 'columns'], ['showrooms', 'Showrooms', 'store']],
-  gerente:[['inicio', 'Inicio', 'home'], ['produccion', 'Producción', 'columns'], ['problemas', 'Problemas', 'alert'], ['pedidos', 'Pedidos', 'inbox'], ['armado', 'Armado', 'calendar']],
-  // Producción, Plan de armado, Inventario y Contenedores (pedido del usuario, 15-dic-2026)
+  gerente:[['inicio', 'Inicio', 'home'], ['produccion', 'Producción', 'columns'], ['problemas', 'Problemas', 'alert'], ['pedidos', 'Pedidos', 'inbox']],
+  // Producción, Plan de armado, Inventario y Contenedores (pedido del usuario, 15-dic-2026).
+  // Plan de armado, por ahora, solo para las cuentas de bodega (pedido del usuario, 16-dic-2026)
   bodega:[['produccion', 'Producción', 'columns'], ['armado', 'Plan de armado', 'calendar'], ['inventario', 'Inventario', 'layers'], ['contenedores', 'Contenedores', 'box']]
 };
 function contador(id){
@@ -213,9 +214,11 @@ function pintar(){
 function ir(ruta){ if(location.hash === '#/' + ruta) pintar(); else location.hash = '#/' + ruta }
 // Tablets (15-dic-2026): una sola cuenta para todas; cada tablet escoge su bodega y cada empleado entra con su PIN
 var USU = B.USUARIOS.filter(function(x){ return x.rol === 'bodega' }).concat([{id:'tablets', nombre:'Tablets', rol:'tablet', bodega:null, ini:'T', color:'#34A36A', detalle:'Cuenta de las tablets'}]);
+// ?como=tablets abre esa cuenta solo en esta pestaña, sin cambiar la de las demás (pruebas con varias personas, 16-dic-2026)
+var COMO = new URLSearchParams(location.search).get('como');
 function entrar(uid, mantener){
   var u = USU.filter(function(x){ return x.id === uid })[0] || USU[0];
-  UI.usuario = u; UI.persona = null; localStorage.setItem('bma-bodegas-usuario', u.id);
+  UI.usuario = u; UI.persona = null; if(!COMO) localStorage.setItem('bma-bodegas-usuario', u.id);
   // Página de pruebas: aquí sí se guarda todo (eventos.js)
   B.bloquear(null);
   cerrarPanel(); cerrarModal();
@@ -279,7 +282,7 @@ function alertas(){
     vs.filter(function(v){ return B.atraso(v) === 2 && v.estado !== 'bloqueado' && B.enProduccion(v) }).forEach(function(v){ a('naranja', 'clock', v.id + ' muy fuera de tiempo', B.fase(v.fase).nombre + ' · ' + dur(B.horasEn(v)) + ' (objetivo ' + B.objetivo(v.fase) + ' h)', function(){ abrirVeh(v.id) }) });
     vs.filter(function(v){ return v.especial && v.fase === 'montaje' && v.especial.fase !== 'lista' }).forEach(function(v){ a('naranja', 'package', 'La caja de ' + v.id + ' va retrasada', 'El vehículo ya espera en Montaje; la caja va en ' + B.faseCaja(v.especial.fase).nombre, function(){ abrirVeh(v.id) }) });
     vs.filter(function(v){ return v.fase === 'orden' && v.estado === 'espera' }).forEach(function(v){ a('naranja', 'layers', 'Pedido sin kits: ' + B.nombreVeh(v), B.etiqueta(v) + ' · ' + B.bodega(v.bodega).nombre, function(){ abrirVeh(v.id) }) });
-    vs.filter(function(v){ return v.fase === 'orden' && v.estado !== 'espera' && B.horasEn(v) > 48 }).forEach(function(v){ a('naranja', 'inbox', B.corto(v) + ' lleva ' + dur(B.horasEn(v)) + ' sin comenzar', B.etiqueta(v), function(){ ir('armado') }) });
+    vs.filter(function(v){ return v.fase === 'orden' && v.estado !== 'espera' && B.horasEn(v) > 48 }).forEach(function(v){ a('naranja', 'inbox', B.corto(v) + ' lleva ' + dur(B.horasEn(v)) + ' sin comenzar', B.etiqueta(v), function(){ ir('produccion') }) });
   }
   if(rol === 'bodega' || rol === 'admin') B.S.contenedores.filter(function(c){ return c.estado === 'por revisar' && (rol === 'admin' || c.bodega === u.bodega) }).forEach(function(c){ a('azul', 'box', 'Contenedor ' + c.id + ' por revisar', 'Llegó ' + fecha(c.llegada, true), function(){ ir('inventario') }) });
   if(rol === 'logistica' || rol === 'gerente' || rol === 'admin'){
@@ -733,7 +736,7 @@ window.addEventListener('hashchange', function(){ cerrarPanel(); pintar() });
 // Arranca cuando datos.js ya leyó Supabase
 function arrancar(){
   UI.bodega = localStorage.getItem('bma-demo-bodega') || 'todas';
-  var guardado = localStorage.getItem('bma-bodegas-usuario');
+  var guardado = COMO || localStorage.getItem('bma-bodegas-usuario');
   if(!USU.some(function(u){ return u.id === guardado })) guardado = 'bodega1';
   entrar(guardado, true);
 }
