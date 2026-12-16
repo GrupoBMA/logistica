@@ -1964,13 +1964,28 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   orden.sort(function(a, b){ var A = gr[a], Z = gr[b]; return iv(A.ver) - iv(Z.ver) || B.color(A.col).nombre.localeCompare(B.color(Z.col).nombre) });
   var libresT = orden.reduce(function(s, g){ return s + gr[g].hay - gr[g].prog }, 0);
   var izq = '<section class="pa-col"><header class="pa-h"><b>Kits disponibles</b><span class="pa-n">' + libresT + ' libres</span></header>' +
-    '<div class="pa-kh"><span></span><span></span><span>Hay</span><span>Prog.</span><span>Libres</span><span></span></div><div class="pa-l">' +
-    (orden.length ? orden.map(function(g){
-      var k = gr[g], n = nomVer(k.ver), lib = k.hay - k.prog;
-      return '<div class="pa-k' + (lib ? '' : ' agotado') + '">' + X.silVer(k.ver, k.col) + '<div class="pa-t"><b>' + esc(n.m) + '</b><small>' + esc(n.c) + '</small><small>' + (k.col ? X.pc(k.col) + esc(B.color(k.col).nombre) : 'Color en el kit') + '</small></div>' +
-        '<span class="pa-num">' + k.hay + '</span><span class="pa-num m">' + k.prog + '</span><span class="pa-num ' + (lib ? 'v' : 'm') + '">' + lib + '</span>' +
-        (puede ? '<button class="icb pa-mas" data-kit="' + g + '" title="Agregar 1 para existencia al plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana') + '"' + (lib ? '' : ' disabled') + '>' + ico('plus') + '</button>' : '<span></span>') + '</div>';
-    }).join('') : vacio('No hay kits en bodega', '')) + '</div></section>';
+    '<div class="pa-l">' + (orden.length ? (function(){
+      // Por modelo como en Inventario (pedido del usuario, 16-dic-2026): título del modelo, cada versión con su dibujo y un renglón por color con Hay, Prog. y Libres
+      var h = '', famAnt = null, verAnt = null;
+      orden.forEach(function(g){
+        var k = gr[g], x = B.ver(k.ver), lib = k.hay - k.prog;
+        if(x.fam !== famAnt){
+          if(verAnt) h += '</div>';
+          verAnt = null; famAnt = x.fam;
+          var tf = orden.filter(function(o){ return B.ver(gr[o].ver).fam === x.fam }).reduce(function(s, o){ return s + gr[o].hay - gr[o].prog }, 0);
+          h += '<div class="pa-fam"><span>' + esc(x.fam) + ' <small>' + tf + '</small></span><i>Hay</i><i>Prog.</i><i>Libres</i><i></i></div>';
+        }
+        if(k.ver !== verAnt){
+          if(verAnt) h += '</div>';
+          verAnt = k.ver;
+          h += '<div class="pa-kv"><div class="pa-kvh">' + X.silVer(k.ver) + '<b>' + esc(x.conf && x.conf !== 'Normal' ? x.conf : x.modelo) + '</b></div>';
+        }
+        h += '<div class="pa-kc' + (lib ? '' : ' agotado') + '"><span class="pa-col-n">' + (k.col ? X.pc(k.col) + esc(B.color(k.col).nombre) : '<span style="color:var(--muted)">Color en el kit</span>') + '</span>' +
+          '<span class="pa-num">' + k.hay + '</span><span class="pa-num m">' + k.prog + '</span><span class="pa-num ' + (lib ? 'v' : 'm') + '">' + lib + '</span>' +
+          (puede ? '<button class="icb pa-mas" data-kit="' + g + '" title="Agregar 1 para existencia al plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana') + '"' + (lib ? '' : ' disabled') + '>' + ico('plus') + '</button>' : '<span></span>') + '</div>';
+      });
+      return h + (verAnt ? '</div>' : '');
+    })() : vacio('No hay kits en bodega', '')) + '</div></section>';
 
   // ---- Centro: el plan del día
   function tag(v){ var o = B.ordenDe(v); return o.tipo === 'venta' ? '<span class="chip azul">Venta</span>' : '<span class="chip">' + (o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</span>' }
