@@ -73,6 +73,13 @@ P.tallerAtras = function(id){
   grabar('_tallerAtras', [id]); B.avisar();
   return r;
 };
+// Aditamento del Plan de armado: cambiar de día o quitarlo del plan (dia = null); sigue en Herrería › Por hacer (16-dic-2026)
+function planTaller(id, dia){ var t = fila(id); if(!t) throw 'No se encontró ese aditamento'; if(t.etapa !== 'porhacer') throw 'Ya pasó a Herrería'; t.planDia = dia || null }
+P.tallerPlan = function(id, dia){
+  try{ planTaller(id, dia) }catch(e){ UIx.toastError(typeof e === 'string' ? e : e.message); return false }
+  grabar('_tallerPlan', [id, dia || null]); B.avisar();
+  return true;
+};
 P.anteriorTaller = function(t){ return t.etapa === 'montado' && !t.sola ? null : ANT[t.etapa] || null };
 // Desde la pantalla: avanza, guarda y vuelve a pintar
 P.taller = function(id){
@@ -116,6 +123,7 @@ P.repetir = function(renglones){
     try{
       if(p.accion === '_taller') avanzarTaller(p.args[0]);
       else if(p.accion === '_tallerAtras') regresarTaller(p.args[0]);
+      else if(p.accion === '_tallerPlan') planTaller(p.args[0], p.args[1]);
       else B.hacer.apply(null, [p.accion].concat((p.args || []).map(des)));
     }catch(e){ fallaron++; console.warn('No se pudo repetir', p.accion, e) }
   });

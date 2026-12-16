@@ -2035,7 +2035,9 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
     return '<div class="pa-p pa-ad" data-adit="' + t.id + '"><span></span><div class="ct-num"><b class="l st">Para stock</b></div>' + icoAdit(t.nombre) +
       '<div class="pa-t"><b>' + esc(t.nombre) + '</b>' + (t.nota ? '<small>' + esc(t.nota) + '</small>' : '') +
       '<div class="pa-tags"><span class="chip morado">Aditamento</span>' + (atr ? '<span class="chip naranja">Pendiente · ' + atr + (atr === 1 ? ' día' : ' días') + '</span>' : '') + '</div></div>' +
-      (puede ? '<div class="pa-acc"><div class="pa-bts"><button class="btn pri chico" data-tacc="' + t.id + '">Pasar a herrería</button></div></div>' : '<span></span>') + '</div>';
+      (puede ? '<div class="pa-acc"><div class="pa-bts"><button class="btn pri chico" data-tacc="' + t.id + '">Pasar a herrería</button>' +
+        '<button class="btn sec chico" data-tdia="' + t.id + '">' + ico('calendar') + (dia === 'hoy' ? 'Agendar para mañana' : 'Agendar para hoy') + '</button></div>' +
+        '<button class="icb" data-tquitar="' + t.id + '" title="Quitar del plan">' + ico('x') + '</button></div>' : '<span></span>') + '</div>';
   }
   function filaAH(t){
     return '<div class="pa-e" data-adit="' + t.id + '"><div class="ct-num"><b class="l st">Para stock</b></div>' + icoAdit(t.nombre) +
@@ -2073,6 +2075,8 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   $$('[data-quitar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.quitar); if(X.hacer('desprogramar', v)) X.toast(B.corto(v) + ' se quitó del plan') } });
   $$('[data-dia]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.dia), a = dia === 'hoy' ? 'manana' : 'hoy'; if(X.hacer('cambiarDia', v, a)) X.toast(B.corto(v) + ' pasa a ' + (a === 'hoy' ? 'hoy' : 'mañana')) } });
   $$('[data-armar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); X.ejecutar(B.V(b.dataset.armar), 'iniciar') } });
+  $$('[data-tdia]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var a = dia === 'hoy' ? 'manana' : 'hoy'; if(Pruebas.tallerPlan(b.dataset.tdia, diaDe(a))) X.toast('El aditamento pasa a ' + (a === 'hoy' ? 'hoy' : 'mañana')) } });
+  $$('[data-tquitar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); if(Pruebas.tallerPlan(b.dataset.tquitar, null)) X.toast('Se quitó del plan; sigue en Herrería › Por hacer') } });
   $$('[data-tacc]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); Vistas.confirmarTaller(b.dataset.tacc) } });
   $$('[data-adit]', c).forEach(function(f){ f.onclick = function(e){ if(e.target.closest('button')) return; if(Vistas.fichaAdit) Vistas.fichaAdit(f.dataset.adit) } });
   $$('[data-veh]', c).forEach(function(f){ f.onclick = function(e){ if(e.target.closest('button')) return; X.abrirVeh(f.dataset.veh) } });
