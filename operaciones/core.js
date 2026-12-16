@@ -128,6 +128,7 @@ function etiqueta(v){
   return v.serie || 'Existencia';
 }
 function corto(v){ var o = ordenDe(v); return o.tipo === 'venta' ? 'Rem. ' + o.remision + (v.parte ? ' (' + v.parte + ')' : '') : v.serie || (o.tipo === 'showroom' ? 'Showroom' : 'Existencia') }
+function isoDia(ms){ var d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
 function kitsLibres(b, verId, col){
   var x = verId ? ver(verId) : null;
   return S.kits.filter(function(k){
@@ -194,25 +195,37 @@ function puede(u, v){
 
 /* Acciones (cada una valida, cambia el estado, anota en la bitácora y guarda) */
 var A = {
-  programar: function(v, dia){
+  programar: function(v, dia, directo){
     if(v.fase !== 'orden') throw 'Ya estaba programado';
     var k = kitsLibres(v.bodega, v.version, v.color)[0] || kitsLibres(v.bodega, v.version)[0];
     if(!k) throw 'No hay kits disponibles de ' + nombreVeh(v) + ' en ' + bodega(v.bodega).nombre;
     k.estado = 'reservado'; k.vehiculo = v.id; v.kit = k.id; v.dia = dia || 'hoy';
     // Día del plan (Plan de armado de la página de pruebas, 15-dic-2026)
-    var fd = new Date(Date.now() + (dia === 'manana' ? DIA : 0)); v.planDia = fd.getFullYear() + '-' + String(fd.getMonth() + 1).padStart(2, '0') + '-' + String(fd.getDate()).padStart(2, '0');
+    v.planDia = isoDia(Date.now() + (dia === 'manana' ? DIA : 0));
+    // Fecha original y orden en la lista (Plan de armado como lista de trabajo, 16-dic-2026)
+    // "Pasar a armado" directo desde Producción no cuenta como parte del plan
+    if(!directo && !v.planOrig) v.planOrig = v.planDia;
+    v.planOrden = Date.now();
     moverA(v, 'plan', 'Programado para ' + (dia === 'manana' ? 'mañana' : 'hoy'));
   },
   desprogramar: function(v){
     var k = S.kits.filter(function(x){ return x.id === v.kit })[0];
-    if(k){ k.estado = 'disponible'; k.vehiculo = null } v.kit = null;
+    if(k){ k.estado = 'disponible'; k.vehiculo = null } v.kit = null; v.planOrig = null;
     moverA(v, 'orden', 'Se quitó del plan');
   },
+  // Cambiar el día del plan; conserva la fecha original (16-dic-2026)
+  cambiarDia: function(v, dia){
+    if(v.fase !== 'plan') throw 'Ya no está en el plan';
+    v.planDia = isoDia(Date.now() + (dia === 'manana' ? DIA : 0)); v.planOrden = Date.now();
+    hist(v, 'plan', 'Pasa a ' + (dia === 'manana' ? 'mañana' : 'hoy'));
+  },
+  // Lugar en la lista del plan (al arrastrar)
+  ordenPlan: function(v, n){ if(v.fase !== 'plan') throw 'Ya no está en el plan'; v.planOrden = n },
   iniciar: function(v){
     if(v.fase !== 'plan') throw 'Primero hay que programarlo';
     var k = S.kits.filter(function(x){ return x.id === v.kit })[0];
     if(!k || k.estado === 'usado' && k.vehiculo !== v.id) throw 'El kit ya fue usado por otro vehículo';
-    k.estado = 'usado'; k.vehiculo = v.id;
+    k.estado = 'usado'; k.vehiculo = v.id; v.armadoDia = isoDia(Date.now());
     moverA(v, 'armado', 'Se tomó el kit ' + k.id);
     v.estado = 'trabajo'; hist(v, 'inicia');
   },

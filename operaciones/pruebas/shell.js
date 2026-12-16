@@ -387,7 +387,7 @@ function ejecutar(v, accion){
   switch(accion){
     case 'programar': pop(document.activeElement || document.body, [{titulo:'Programar armado'}, {t:'Para hoy', fn:function(){ if(hacer('programar', v, 'hoy')) toast(B.corto(v) + ' programado para hoy') }}, {t:'Para mañana', fn:function(){ if(hacer('programar', v, 'manana')) toast(B.corto(v) + ' programado para mañana') }}]); break;
     // Cada paso de estación pide confirmar, por si se le dio clic sin querer (pedido del usuario, 14-dic-2026)
-    case 'pasarArmado': pasar(v, '¿Pasar a Armado?', 'armado', function(){ return hacer('programar', v, 'hoy') && hacer('iniciar', v) }); break;
+    case 'pasarArmado': pasar(v, '¿Pasar a Armado?', 'armado', function(){ return hacer('programar', v, 'hoy', true) && hacer('iniciar', v) }); break;
     case 'iniciar': pasar(v, '¿Pasar a Armado?', 'armado', function(){ return hacer('iniciar', v) }); break;
     case 'empezar': if(hacer('empezar', v)) toast('Trabajo iniciado · ' + B.corto(v)); break;
     case 'terminar': if(v.fase === 'armado') pedirSerie(v); else pasar(v, '¿Terminó detallado y pintura?', v.especial ? 'montaje' : 'final', function(){ return hacer('terminar', v) }); break;
