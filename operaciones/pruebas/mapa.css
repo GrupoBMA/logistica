@@ -616,3 +616,19 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .lm-seg button{flex:1;height:36px;border:0;background:transparent;border-radius:9px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
 .lm-seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .pa-e .pa-env{white-space:nowrap}
+
+/* Menú principal más grande y con más espacio entre opciones (pedido del usuario, 16-dic-2026) */
+@media (min-width:1101px){
+  .app{grid-template-columns:264px 1fr}
+  .side{padding:22px 14px}
+  .nav{display:flex;flex-direction:column;gap:8px}
+  .nav a{height:52px;padding:0 14px;gap:14px;font-size:16px;border-radius:12px}
+  .nav a svg.i{width:23px;height:23px}
+  .nav a .n{font-size:14px}
+}
+@media (min-width:761px) and (max-width:1100px){
+  .app{grid-template-columns:84px 1fr}
+  .nav{display:flex;flex-direction:column;gap:12px}
+  .nav a{width:58px;height:54px;border-radius:12px}
+  .nav a svg.i{width:25px;height:25px}
+}
