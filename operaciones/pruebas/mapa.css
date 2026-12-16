@@ -551,3 +551,7 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 @media (max-width:1499px){.pa-c .pa-h .pa-cump i{display:none}.pa-cump{white-space:nowrap}}
 .pa-cump{white-space:nowrap}.pa-c .pa-h .pa-cump i{width:100px}
 @media (max-width:1749px){.pa-c .pa-fecha{display:none}}
+/* Kits: más espacio entre cilindradas y título más grande (16-dic-2026) */
+.pa-fam{margin-top:26px;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.pa-fam:first-child{margin-top:6px}
+.pa-fam small{font-size:13px}

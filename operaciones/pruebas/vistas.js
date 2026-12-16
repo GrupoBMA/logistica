@@ -540,9 +540,9 @@ function pedidoVehiculo(tipo, opts){
     if(id === 'trasera') ventana('Parte trasera', lista([['', 'Pick up', ''], ['En chasis', 'En chasis', noVa('En chasis', v)]], f.trasera || ''), false, function(d){ f.trasera = d.val || null; cerrarV(); dib() });
     if(id === 'caja' || id === 'toldo'){
       var car = id === 'caja' ? 'Caja' : 'Toldo';
-      // En Caja también se puede escoger un toldo (toldo o toldo corto; la cachucha no), pedido del usuario 15-dic-2026
-      var deCaja = function(o){ return o.car === car || id === 'caja' && o.car === 'Toldo' && !/cachucha/i.test(o.nombre) };
-      ventana(car, lista([['', id === 'caja' ? 'Ninguna' : 'Ninguno', '']].concat(opsA.filter(deCaja).map(function(o){ return [o.nombre, o.nombre, noVa(o.nombre, v)] })), f[id] || ''), false,
+      // En Caja también se puede escoger el toldo (solo "Toldo": el toldo corto y la cachucha no; pedido del usuario 16-dic-2026)
+      var deCaja = function(o){ return o.car === car || id === 'caja' && o.car === 'Toldo' && /^toldo$/i.test(o.nombre.trim()) };
+      ventana(id === 'caja' ? 'Caja' : 'Frente', lista([['', id === 'caja' ? 'Ninguna' : 'Ninguno', '']].concat(opsA.filter(deCaja).map(function(o){ return [o.nombre, o.nombre, noVa(o.nombre, v)] })), f[id] || ''), false,
         function(d){ f[id] = d.val || null; if(id === 'caja' && f.caja){ f.trasera = null; if(esToldo(f.caja)) f.toldo = null } cerrarV(); dib() });
     }
   }
@@ -561,7 +561,7 @@ function pedidoVehiculo(tipo, opts){
         var hid = /hidr/i.test(x.conf), cs = [];
         if(!hid) cs.push(campoNP('caja', 'Caja', f.caja || 'Ninguna', true));
         if(!f.caja) cs.push(campoNP('trasera', 'Parte trasera', f.trasera || 'Pick up', true));
-        if(!esToldo(f.caja)) cs.push(campoNP('toldo', 'Toldo', f.toldo || 'Ninguno', true));
+        if(!esToldo(f.caja)) cs.push(campoNP('toldo', 'Frente', f.toldo || 'Ninguno', true));
         if(cs.length === 1) cs.push('<span></span>');
         h += '<div class="np-g' + (cs.length === 3 ? ' tres' : ' dos') + '">' + cs.join('') + '</div><div class="grupo" style="margin-top:10px"><div class="campo"><label>Nota</label><input id="npNota" value="' + esc(f.nota || '') + '"></div></div>';
       }
@@ -1582,44 +1582,70 @@ function nuevoPedido(antes){
   $('[data-x]', m).onclick = X.cerrarModal;
   $('[data-ok]', m).onclick = function(){ if(sel.que === 'vehiculo') pedidoVehiculo(sel.para); else hacerAditamento(sel.para) };
 }
+/* Lista para escoger fuera del pedido de vehículo (aditamento): misma ventana que Nuevo pedido */
+function escogerLista(tit, ops, actual, alPicar){
+  var v = document.createElement('div'); v.className = 'np-velo';
+  var w = document.createElement('div'); w.className = 'np-ven';
+  w.innerHTML = '<div class="np-vh"><b>' + esc(tit) + '</b><button class="icb" data-vx>' + ico('x') + '</button></div><div class="np-vb"><div class="np-ops">' + ops.map(function(o){
+    return '<button class="np-op' + (String(o[0]) === String(actual) ? ' on' : '') + '" data-val="' + esc(o[0]) + '"><span>' + esc(o[1]) + '</span>' + (String(o[0]) === String(actual) ? ico('check') : '') + '</button>';
+  }).join('') + '</div></div>';
+  document.body.appendChild(v); document.body.appendChild(w);
+  var cerrar = function(){ v.remove(); w.remove(); document.removeEventListener('keydown', esc1, true) };
+  var esc1 = function(e){ if(e.key === 'Escape'){ e.stopImmediatePropagation(); cerrar() } };
+  document.addEventListener('keydown', esc1, true);
+  v.onclick = cerrar;
+  w.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; cerrar(); if(b.dataset.vx == null) alPicar(b.dataset.val) };
+}
+/* Aditamento: Caja y Frente con su lista cada uno, nada de botones regados (pedido del usuario, 16-dic-2026).
+   En Caja también va el "Toldo" (solo ese: el toldo corto y la cachucha no). */
 function hacerAditamento(para, op){
   op = op || {};
-  var ops = Datos.opcionesAdit(), cars = [], sel = {adit:{}, para:para || null, suc:null, n:1, nota:'', rem:''};
-  ops.forEach(function(o){ if(cars.indexOf(o.car) < 0) cars.push(o.car) });
-  function pild(attr, val, txt, on){ return '<button class="pild' + (on ? ' on' : '') + '" data-' + attr + '="' + esc(val) + '">' + esc(txt) + '</button>' }
+  var ops = Datos.opcionesAdit(), sel = {caja:null, frente:null, para:para || null, suc:null, n:1, nota:'', rem:''};
+  var opCaja = ops.filter(function(o){ return o.car === 'Caja' || o.car === 'Toldo' && /^toldo$/i.test(o.nombre.trim()) });
+  var opFrente = ops.filter(function(o){ return o.car === 'Toldo' });
+  var nom = function(id){ var o = ops.filter(function(x){ return String(x.id) === String(id) })[0]; return o ? o.nombre : '' };
+  var cajaToldo = function(){ return sel.caja && /toldo/i.test(nom(sel.caja)) };
+  function campo(id, lab, val, gris){ return '<button class="np-c' + (val && !gris ? ' lleno' : '') + '" data-hc="' + id + '"><small>' + lab + '</small><span class="np-v">' + esc(val || 'Escoge') + '</span>' + ico('chevD') + '</button>' }
   function cuerpo(){
-    var h = '<div class="hr-sec"><b>1. ¿Qué aditamento?</b>' + cars.map(function(c){
-      return '<div class="hr-car"><small>' + esc(c) + '</small><div class="pilds">' + ops.filter(function(o){ return o.car === c }).map(function(o){ return pild('ad', o.id, o.nombre, sel.adit[c] === o.id) }).join('') + '</div></div>';
-    }).join('') + '<div class="hr-car"><small>Nota</small><input class="hr-in" id="hrNota" value="' + esc(sel.nota) + '"></div></div>';
+    var h = '<div class="hr-sec"><b>1. ¿Qué aditamento?</b><div class="np-g dos">' + campo('caja', 'Caja', sel.caja ? nom(sel.caja) : 'Ninguna', !sel.caja) +
+      (cajaToldo() ? '<span></span>' : campo('frente', 'Frente', sel.frente ? nom(sel.frente) : 'Ninguno', !sel.frente)) + '</div>' +
+      '<div class="grupo" style="margin-top:10px"><div class="campo"><label>Nota</label><input id="hrNota" value="' + esc(sel.nota) + '"></div></div></div>';
     var k = 2;
-    if(!para) h += '<div class="hr-sec"><b>' + (k++) + '. ¿Para qué?</b><div class="pilds">' + pild('pa', 'showroom', 'Showroom', sel.para === 'showroom') + pild('pa', 'existencia', 'Existencia', sel.para === 'existencia') + '</div></div>';
+    if(!para) h += '<div class="hr-sec"><b>' + (k++) + '. ¿Para qué?</b><div class="np-g dos">' + campo('para', 'Para', sel.para ? 'Para stock' + (sel.para === 'showroom' ? ' · showroom' : '') : '') + '</div></div>';
     if(sel.para === 'venta') h += '<div class="hr-sec"><b>' + (k++) + '. Remisión</b><input class="hr-in" id="hrRem" inputmode="numeric" value="' + esc(sel.rem) + '"></div>';
-    if(sel.para === 'showroom' || sel.para === 'venta') h += '<div class="hr-sec"><b>' + (k++) + '. ' + (sel.para === 'venta' ? 'Sucursal de venta' : '¿A qué sucursal?') + '</b><div class="pilds">' + (sel.para === 'venta' ? SUC_PED() : B.SUCURSALES.slice().sort(porNombre)).map(function(s){ return pild('su', s.id, s.nombre, sel.suc === s.id) }).join('') + '</div></div>';
-    h += '<div class="hr-sec"><b>' + k + '. ¿Cuántos?</b><div class="hr-cuantos"><button class="btn sec" data-n="-1">−</button><b>' + sel.n + '</b><button class="btn sec" data-n="1">+</button></div></div>';
+    if(sel.para === 'showroom' || sel.para === 'venta'){ var su = sel.suc && (SUC_PED().concat(B.SUCURSALES).filter(function(x){ return x.id === sel.suc })[0] || {}).nombre;
+      h += '<div class="hr-sec"><b>' + (k++) + '. ' + (sel.para === 'venta' ? 'Sucursal de venta' : '¿A qué sucursal?') + '</b><div class="np-g dos">' + campo('suc', 'Sucursal', su || '') + '</div></div>' }
+    h += '<div class="hr-sec"><b>' + k + '. ¿Cuántos?</b><span class="stepper"><button data-n="-1">−</button><input id="hrN" value="' + sel.n + '" inputmode="numeric"><button data-n="1">+</button></span></div>';
     return h;
   }
   var m = X.abrirModal(op.titulo ? op.titulo : para ? 'Nuevo pedido · Aditamento para ' + (para === 'venta' ? 'venta' : 'existencia') : 'Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>' + (para && !op.cancelar ? 'Atrás' : 'Cancelar') + '</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
   function pintarM(){
-    var nota = $('#hrNota', m); if(nota) sel.nota = nota.value;
-    var rem = $('#hrRem', m); if(rem) sel.rem = rem.value;
+    pintarM.leer();
+    var nn = $('#hrN', m); if(nn) sel.n = Math.max(1, parseInt(nn.value, 10) || 1);
     $('.modal-b', m).innerHTML = cuerpo();
-    $$('[data-ad]', m).forEach(function(b){ b.onclick = function(){ var o = ops.filter(function(x){ return String(x.id) === b.dataset.ad })[0]; sel.adit[o.car] = sel.adit[o.car] === o.id ? null : o.id; pintarM() } });
-    $$('[data-pa]', m).forEach(function(b){ b.onclick = function(){ sel.para = b.dataset.pa; pintarM() } });
-    $$('[data-su]', m).forEach(function(b){ b.onclick = function(){ sel.suc = b.dataset.su; pintarM() } });
-    $$('[data-n]', m).forEach(function(b){ b.onclick = function(){ sel.n = Math.max(1, sel.n + +b.dataset.n); pintarM() } });
+    $$('[data-hc]', m).forEach(function(b){ b.onclick = function(){
+      var id = b.dataset.hc; pintarM.leer();
+      if(id === 'caja') escogerLista('Caja', [['', 'Ninguna']].concat(opCaja.map(function(o){ return [o.id, o.nombre] })), sel.caja || '', function(v){ sel.caja = v || null; if(cajaToldo()) sel.frente = null; pintarM() });
+      if(id === 'frente') escogerLista('Frente', [['', 'Ninguno']].concat(opFrente.map(function(o){ return [o.id, o.nombre] })), sel.frente || '', function(v){ sel.frente = v || null; pintarM() });
+      if(id === 'para') escogerLista('¿Para qué?', [['existencia', 'Para stock'], ['showroom', 'Para stock · showroom']], sel.para || '', function(v){ sel.para = v; pintarM() });
+      if(id === 'suc') escogerLista('Sucursal', (sel.para === 'venta' ? SUC_PED() : B.SUCURSALES.slice().sort(porNombre)).map(function(x){ return [x.id, x.nombre] }), sel.suc || '', function(v){ sel.suc = v; pintarM() });
+    } });
+    $$('[data-n]', m).forEach(function(b){ b.onclick = function(){ var nn = $('#hrN', m); sel.n = Math.max(1, (parseInt(nn.value, 10) || 0) + +b.dataset.n); nn.value = sel.n } });
   }
+  pintarM.leer = function(){ var nota = $('#hrNota', m); if(nota) sel.nota = nota.value; var rem = $('#hrRem', m); if(rem) sel.rem = rem.value; var nn = $('#hrN', m); if(nn) sel.n = Math.max(1, parseInt(nn.value, 10) || 1) };
   pintarM();
   $('[data-x]', m).onclick = op.atras || (para ? function(){ nuevoPedido({que:'aditamento', para:para}) } : X.cerrarModal);
   $('[data-ok]', m).onclick = function(){
     var nota = $('#hrNota', m); if(nota) sel.nota = nota.value.trim();
     var rem = $('#hrRem', m); if(rem) sel.rem = rem.value.trim();
-    var falta = !Object.keys(sel.adit).some(function(k){ return sel.adit[k] }) && !sel.nota ? 'Escoge un aditamento o escribe una nota.'
+    pintarM.leer();
+    var falta = !sel.caja && !sel.frente && !sel.nota ? 'Escoge caja o frente, o escribe una nota.'
       : !sel.para ? 'Escoge para qué es.' : sel.para === 'venta' && !sel.rem ? 'Escribe la remisión.' : (sel.para === 'showroom' || sel.para === 'venta') && !sel.suc ? 'Escoge la sucursal.' : '';
     if(falta){ avisoEncima(falta); return }
     if(!para){ X.cerrarModal(); noGuarda(); return }
     var u = X.U(), bod = u.bodega || (X.UI.bodega !== 'todas' ? X.UI.bodega : 'b1');
     guardando(this, Datos.guardarPedido({tipo:'aditamento', para:sel.para, bodega:BOD_SB[bod] || 'bodega1', sucursal:sel.suc, remision:sel.para === 'venta' ? sel.rem : null,
-      lineas:[{n:sel.n, aditamentos:Object.keys(sel.adit).map(function(k){ return sel.adit[k] }).filter(Boolean), nota:sel.nota || null}]}));
+      lineas:[{n:sel.n, aditamentos:[sel.caja, sel.frente].filter(Boolean).map(Number), nota:sel.nota || null}]}));
   };
 }
 /* Herrería ya no es un módulo aparte (pedido del usuario, 14-dic-2026): su submenú va abajo del de Producción, en la Lista,
