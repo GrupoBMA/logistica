@@ -507,3 +507,6 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .pa-kc.agotado{opacity:.55}
 .pa-col-n{display:flex;align-items:center;gap:6px;font-size:13.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pa-fam>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-fila{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap}
+/* "Para stock" en lugar de la remisión (16-dic-2026): chico, para que quepa */
+.ct-num b.l.st,.pa-p .ct-num b.l.st,.pa-v .ct-num b.l.st{font-size:13px;font-weight:600;color:var(--muted);white-space:normal;line-height:1.15}

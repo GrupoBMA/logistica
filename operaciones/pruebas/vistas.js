@@ -32,7 +32,7 @@ function remCelda(v, enLista){
     var largo = String(num || '').length, tam = largo >= 7 ? ' l7' : largo === 6 ? ' l6' : '';
     return '<div class="rm grande' + tam + '"><b>' + esc(num) + '</b>' + (abajo ? '<small>' + esc(abajo) + '</small>' : '') + '</div>';
   }
-  if(o.tipo !== 'venta') return '<div class="rm otro"><b>' + (o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</b>' + (v.parte ? '<small>' + esc(v.parte) + '</small>' : '') + '</div>';
+  if(o.tipo !== 'venta') return '<div class="rm otro"><b>Para stock</b>' + (v.parte ? '<small>' + esc(v.parte) + '</small>' : '') + '</div>';
   var sub = [v.parte, !o.sucursal && o.vendedor].filter(Boolean).join(' · ');
   return '<div class="rm"><b>' + esc(o.num || o.remision) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
 }
@@ -283,7 +283,7 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   var h = '<div class="pbar">' + seg([['lista', 'Lista', 'list'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
     '<div class="busca busca-rem">' + ico('search') + '<input id="bRem" inputmode="search" placeholder="Remisión" autocomplete="off" value="' + esc(PQ) + '">' +
       (PQ ? '<button class="busca-x" id="bRemX" title="Borrar">' + ico('x') + '</button>' : '') + '</div>' +
-    (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, esH ? nVenH : nVen], ['showroom', 'Showroom', null, esH ? nSrH : base.length - nVen]], para, 'para') : '') +
+    (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, esH ? nVenH : nVen], ['showroom', 'Para stock', null, esH ? nSrH : base.length - nVen]], para, 'para') : '') +
     '<button class="btn pri" data-hnuevo style="margin-left:auto">' + ico('plus') + 'Nuevo pedido</button>' +
     (q && vista !== 'lista' ? '<span class="busca-n">' + (hallados.length ? hallados.length + (hallados.length === 1 ? ' vehículo' : ' vehículos') : 'No hay esa remisión') + '</span>' : '') + '</div>';
   if(vista === 'lista') h += '<div class="lst' + (q ? ' sin-menu' : '') + '">' + (q ? '' : menuProdHerr(est, cuentaEst, cuentaHerreria(ts))) + '<div class="lst-d">' +
@@ -432,7 +432,7 @@ Vistas.pedidos = {titulo:'Pedidos', dibujar:function(c){
   var vs = filtrado.filter(r[2]).sort(function(a, b){ return B.ordenDe(a).fecha - B.ordenDe(b).fecha });
   var cuenta = function(t){ return mios().filter(function(v){ return B.ordenDe(v).tipo === t && B.enFlujo(v) }).length };
   var puedeCapturar = rol() === 'bodega' || rol() === 'admin';
-  var h = '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">' + seg([['venta', 'Ventas', null, cuenta('venta')], ['showroom', 'Showroom', null, cuenta('showroom')], ['existencia', 'Existencia', null, cuenta('existencia')]], PF.tipo, 'tipo') +
+  var h = '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">' + seg([['venta', 'Ventas', null, cuenta('venta')], ['showroom', 'Para stock', null, cuenta('showroom')], ['existencia', 'Existencia', null, cuenta('existencia')]], PF.tipo, 'tipo') +
     '<span style="flex:1"></span>' + (puedeCapturar ? '<button class="btn pri" id="nuevaOrden">' + ico('plus') + 'Nueva orden</button>' : '') + '</div>' +
     '<div class="rapidos">' + RAP.map(function(x){ return '<button class="rap' + (PF.rap === x[0] ? ' on' : '') + '" data-rap="' + x[0] + '">' + x[1] + ' <span class="n">' + filtrado.filter(x[2]).length + '</span></button>' }).join('') + '</div>' +
     '<div class="filtros"><div class="busca" style="width:260px">' + ico('search') + '<input id="pq" placeholder="Serie, folio, remisión…" value="' + esc(PF.q) + '"></div>' +
@@ -554,7 +554,9 @@ function pedidoVehiculo(tipo, opts){
     if(x){
       var colr = f.col && B.color(f.col);
       h += '<div class="np-g">' + campoNP('color', 'Color', colr ? '<i class="np-sw" style="background:' + (colr.hex || '#ccc') + '"></i>' + esc(colr.nombre) : '') + '</div>' +
-        '<div class="lbl">¿Es especial?</div><div class="seg">' + [['no', 'No'], ['si', 'Sí']].map(function(o){ return '<button data-esp="' + o[0] + '" class="' + ((f.esp ? 'si' : 'no') === o[0] ? 'on' : '') + '">' + o[1] + '</button>' }).join('') + '</div>';
+        // Cantidad en la misma fila que ¿Es especial? (pedido del usuario, 16-dic-2026)
+        '<div class="np-fila"><div><div class="lbl">¿Es especial?</div><div class="seg">' + [['no', 'No'], ['si', 'Sí']].map(function(o){ return '<button data-esp="' + o[0] + '" class="' + ((f.esp ? 'si' : 'no') === o[0] ? 'on' : '') + '">' + o[1] + '</button>' }).join('') + '</div></div>' +
+        '<div><div class="lbl">Cantidad</div><span class="stepper"><button data-n="-1">−</button><input id="pvN" value="' + (f.n == null ? '' : f.n) + '" placeholder="0" inputmode="numeric"><button data-n="1">+</button></span></div></div>';
       if(f.esp){
         var hid = /hidr/i.test(x.conf), cs = [];
         if(!hid) cs.push(campoNP('caja', 'Caja', f.caja || 'Ninguna', true));
@@ -563,7 +565,6 @@ function pedidoVehiculo(tipo, opts){
         if(cs.length === 1) cs.push('<span></span>');
         h += '<div class="np-g' + (cs.length === 3 ? ' tres' : ' dos') + '">' + cs.join('') + '</div><div class="grupo" style="margin-top:10px"><div class="campo"><label>Nota</label><input id="npNota" value="' + esc(f.nota || '') + '"></div></div>';
       }
-      h += '<div class="lbl">Cantidad</div><span class="stepper"><button data-n="-1">−</button><input id="pvN" value="' + (f.n == null ? '' : f.n) + '" placeholder="0" inputmode="numeric"><button data-n="1">+</button></span>';
     }
     return h + '</div>';
   }
@@ -593,7 +594,7 @@ function pedidoVehiculo(tipo, opts){
         '<span class="chip ' + (d >= 0 ? 'verde' : 'naranja') + '">' + (d >= 0 ? 'Hay kits' : 'Faltan kits') + '</span><button class="icb" data-quitar="' + i + '" title="Quitar">' + ico('x') + '</button></div></div>';
     }).join('') + '</div>';
     h += '<button class="np-add" data-fnew>' + ico('plus') + (P.lineas.length || P.tomados.length ? 'Agregar otro vehículo' : 'Agregar vehículo') + '</button>';
-    if(venta && delPlan().length) h += '<button class="np-add" data-tomar style="margin-top:8px">' + ico('calendar') + 'Tomar del plan de armado <span style="color:var(--muted);font-weight:500;margin-left:auto">' + delPlan().length + '</span></button>';
+    // Se quitó "Tomar del plan de armado" (pedido del usuario, 16-dic-2026)
     b.innerHTML = h;
   }
   // Vehículos de existencia o showroom que están en el Plan de armado y todavía no pasan a armado
@@ -1307,7 +1308,7 @@ function remH(t){
     var largo = String(num).length;
     return '<div class="rm grande' + (largo >= 7 ? ' l7' : largo === 6 ? ' l6' : '') + '"><b>' + esc(num) + '</b>' + (abajo ? '<small>' + esc(abajo) + '</small>' : '') + '</div>';
   }
-  return '<div class="rm otro"><b>' + (t.para === 'showroom' ? 'Showroom' : 'Existencia') + '</b></div>';
+  return '<div class="rm otro"><b>Para stock</b></div>';
 }
 /* Íconos de los aditamentos (14-dic-2026, pedido del usuario: en Herrería no va el dibujo del vehículo).
    Todos con la misma perspectiva: el frente de lado y la profundidad hacia arriba a la derecha (DX, DY),
@@ -1898,7 +1899,7 @@ function remCorta(v){
   var o = B.ordenDe(v);
   var rem = String(o.remision || '—'); if(o.sucursal && rem.slice(-(o.sucursal.length + 3)) === ' - ' + o.sucursal) rem = rem.slice(0, -(o.sucursal.length + 3));
   if(o.tipo === 'venta') return '<div class="ct-num"><b' + (rem.length > 5 ? ' class="l"' : '') + '>' + esc(rem) + '</b><small>' + esc(o.sucursal || o.vendedor || '') + '</small></div>';
-  return '<div class="ct-num"><b class="l">' + (o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</b><small>' + esc(o.sucursal || '') + '</small></div>';
+  return '<div class="ct-num"><b class="l st">Para stock</b><small>' + esc(o.sucursal || '') + '</small></div>';
 }
 function filaPlan(v, der){
   var x = B.ver(v.version);
@@ -1988,7 +1989,7 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
     })() : vacio('No hay kits en bodega', '')) + '</div></section>';
 
   // ---- Centro: el plan del día
-  function tag(v){ var o = B.ordenDe(v); return o.tipo === 'venta' ? '<span class="chip azul">Venta</span>' : '<span class="chip">' + (o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</span>' }
+  function tag(v){ var o = B.ordenDe(v); return o.tipo === 'venta' ? '<span class="chip azul">Venta</span>' : '<span class="chip">Para stock</span>' }
   function filaP(v){
     var n = nomVer(v.version), atr = v.planOrig && v.planOrig < hoy ? diasEntre(v.planOrig, hoy) : 0;
     return '<div class="pa-p" draggable="' + (puede ? 'true' : 'false') + '" data-pv="' + v.id + '">' + (puede ? '<span class="pa-grip" title="Arrastra para ordenar">' + ico('grip') + '</span>' : '') + remCorta(v) + X.sil(v) +
