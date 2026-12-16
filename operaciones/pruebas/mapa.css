@@ -416,3 +416,9 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 /* Pasos: el actual en amarillo pollo (pedido del usuario, 16-dic-2026); detenido por falla, rojo */
 .prog .p.act{background:#FFD60A;color:#3a2f00;box-shadow:0 0 0 3px #FFF6C2}
 .prog .p.act.bloq{background:var(--red);color:#fff;box-shadow:0 0 0 3px var(--red-bg)}
+
+/* Plan de armado: menú de kits disponibles a la izquierda (16-dic-2026) */
+.lm-kit .sil-c{width:44px;flex:none}
+.lm-kit .lm-n{display:flex;flex-direction:column;font-size:14px;line-height:1.2}
+.lm-kit .lm-n small{font-size:12px;font-weight:500;color:var(--muted)}
+.lm-vacio{padding:8px 10px;font-size:13px;color:var(--muted)}

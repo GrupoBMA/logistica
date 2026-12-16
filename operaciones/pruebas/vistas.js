@@ -1938,8 +1938,18 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   GRUPO = repartirKits(vs);
   var ped = vs.filter(function(v){ return v.fase === 'orden' }).sort(function(a, b){ return (B.ordenDe(a).fecha || 0) - (B.ordenDe(b).fecha || 0) });
   var cli = ped.filter(function(v){ return B.ordenDe(v).tipo === 'venta' }), sr = ped.filter(function(v){ return B.ordenDe(v).tipo !== 'venta' });
+  // Menú a la izquierda con los kits disponibles, como el de Producción (pedido del usuario, 16-dic-2026): escoger uno filtra el plan y las recomendaciones
+  var ks = S().kits.filter(function(k){ return k.estado === 'disponible' && X.alcance({bodega:k.bodega}) }), porVer = {};
+  ks.forEach(function(k){ porVer[k.version] = (porVer[k.version] || 0) + 1 });
+  var vers = B.VERS.filter(function(v){ return porVer[v.id] });
+  var kSel = mem('planKit', 'todos'); if(kSel !== 'todos' && !porVer[kSel]) kSel = 'todos';
+  var leSirve = function(v){ if(kSel === 'todos') return true; var a = B.ver(kSel), x = B.ver(v.version); return a.modelo_id === x.modelo_id && a.ops.every(function(o){ return x.ops.indexOf(o) >= 0 }) };
+  porArmar = porArmar.filter(leSirve); sr = sr.filter(leSirve);
+  var menu = '<nav class="lmenu"><div class="lm-tit">Kits disponibles</div><button class="lm-op' + (kSel === 'todos' ? ' on' : '') + '" data-pk="todos"><span class="lm-ic">' + ico('layers') + '</span><span class="lm-n">Todos</span><span class="lm-c">' + ks.length + '</span></button>' +
+    vers.map(function(v){ return '<button class="lm-op lm-kit' + (kSel === v.id ? ' on' : '') + '" data-pk="' + v.id + '">' + X.silVer(v.id) + '<span class="lm-n">' + esc(v.modelo) + '<small>' + esc(v.conf && v.conf !== 'Normal' ? v.conf : '') + '</small></span><span class="lm-c">' + porVer[v.id] + '</span></button>' }).join('') +
+    (vers.length ? '' : '<div class="lm-vacio">No hay kits disponibles</div>') + '</nav>';
   var h = '<div class="pbar">' + seg([['hoy', 'Hoy', null, nHoy], ['manana', 'Mañana', null, nMan]], dia, 'pd') + '<span class="pl-fecha">' + esc(fechaLarga(diaDe(dia))) + '</span>' +
-    (puede ? '<button class="btn pri" data-alplankit>' + ico('plus') + 'Agregar al plan</button>' : '') + '</div>';
+    (puede ? '<button class="btn pri" data-alplankit>' + ico('plus') + 'Agregar al plan</button>' : '') + '</div><div class="lst">' + menu + '<div class="lst-d">';
   h += '<div class="lbl">Lo que se va a armar</div><div class="grupo">' + (porArmar.length ? porArmar.map(function(v){
     var der = v.fase !== 'plan' ? '<span class="chip ' + (v.fase === 'armado' ? 'azul' : 'verde') + '">' + ico(v.fase === 'armado' ? 'wrench' : 'check') + (v.fase === 'armado' ? 'En armado' : 'Armado') + '</span>'
       : (v.planDia < hoy ? '<span class="chip naranja">Pendiente del ' + esc(X.fecha(new Date(v.planDia + 'T12:00:00').getTime())) + '</span>' : '') +
@@ -1955,7 +1965,9 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
     }).join('') + '</div>';
   }
   h += '<div class="sec-t"><h2>Recomendaciones</h2></div>' + (sr.length ? recs('Showroom y existencia', sr) : '<div class="grupo">' + vacio('No hay pedidos de showroom ni existencia por programar', '') + '</div>');
+  h += '</div></div>';
   c.innerHTML = h;
+  $$('[data-pk]', c).forEach(function(b){ b.onclick = function(){ recordar('planKit', b.dataset.pk); X.pintar() } });
   $$('[data-pd]', c).forEach(function(b){ b.onclick = function(){ recordar('planDia', b.dataset.pd); X.pintar() } });
   $$('[data-alplankit]', c).forEach(function(b){ b.onclick = function(){ agregarAlPlan(dia, porArmar) } });
   $$('[data-alplan]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.alplan); if(X.hacer('programar', v, dia)) X.toast(B.corto(v) + ' al plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana')) } });
