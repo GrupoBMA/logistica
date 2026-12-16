@@ -108,10 +108,10 @@ function progreso(v){
   if(v.fase === 'orden' || v.fase === 'plan') i = -1;
   if(v.fase === 'embarcado' || v.fase === 'entregado' || v.fase === 'inventario') i = c.length;
   c.forEach(function(f, k){
-    var F = B.fase(f), cl = k < i ? 'ok' : k === i ? 'act' + (v.estado === 'bloqueado' ? ' bloq' : B.atraso(v) ? ' tarde' : '') : '';
-    if(f === 'reparacion' && k < i) cl = 'rep';
+    // Solo tres colores (pedido del usuario, 16-dic-2026): verde = terminado, amarillo = donde va ahora, rojo = detenido por una falla
+    var F = B.fase(f), cl = k < i ? 'ok' : k === i ? 'act' + (v.estado === 'bloqueado' ? ' bloq' : '') : '';
     if(k) h += '<span class="l' + (k <= i ? ' ok' : '') + '"></span>';
-    h += '<span class="p ' + cl + '" title="' + F.nombre + '">' + ico(k < i && f !== 'reparacion' ? 'check' : F.ico) + '</span>';
+    h += '<span class="p ' + cl + '" title="' + F.nombre + '">' + ico(k < i ? 'check' : F.ico) + '</span>';
   });
   return '<span class="prog">' + h + '</span>';
 }
