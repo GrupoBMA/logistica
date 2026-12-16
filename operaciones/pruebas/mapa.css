@@ -555,3 +555,5 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .pa-fam{margin-top:26px;font-size:17px;font-weight:700;letter-spacing:-.01em}
 .pa-fam:first-child{margin-top:6px}
 .pa-fam small{font-size:13px}
+/* Título de cada cilindraje como encabezado con color (16-dic-2026) */
+.pa-fam{background:#E9ECF1;border-radius:10px;padding:8px 6px 8px 12px;align-items:center}

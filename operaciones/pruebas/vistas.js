@@ -623,13 +623,13 @@ function pedidoVehiculo(tipo, opts){
   }
   function abrirPedido(){
     vista = 'pedido'; edita = null; P.form = null;
-    m = X.abrirModal(opts.plan ? 'Agregar al plan de ' + (opts.plan === 'hoy' ? 'hoy' : 'mañana') : 'Nuevo pedido · Vehículo para ' + (tipo === 'venta' ? 'venta' : 'existencia'), '',
+    m = X.abrirModal(opts.plan ? 'Agregar al plan de ' + (opts.plan === 'hoy' ? 'hoy' : 'mañana') : 'Nuevo pedido · Vehículo ' + (tipo === 'venta' ? 'para venta' : 'para stock'), '',
       '<button class="btn sec" id="pvAtras">' + (opts.plan && !opts.atras ? 'Cancelar' : 'Atrás') + '</button><button class="btn pri" id="pvGuardar">' + (opts.plan ? 'Agregar al plan' : 'Guardar pedido') + '</button>', {sinFoco:true});
     m.onclick = clic; dib();
   }
   function abrirVehiculo(i){
     vista = 'vehiculo'; edita = i == null ? null : i;
-    P.form = edita != null ? JSON.parse(JSON.stringify(P.lineas[edita].f)) : {n:null};
+    P.form = edita != null ? JSON.parse(JSON.stringify(P.lineas[edita].f)) : {n:1};
     m = X.abrirModal(edita != null ? 'Cambiar vehículo' : 'Agregar vehículo', '',
       '<button class="btn sec" id="pvVolver">Cancelar</button><button class="btn pri" id="pvListo">' + ico('check') + (edita != null ? 'Guardar cambios' : 'Agregar al pedido') + '</button>', {sinFoco:true});
     m.onclick = clic;
@@ -1542,38 +1542,23 @@ function guardando(btn, prom){
     function(){ btn.disabled = false; btn.innerHTML = txt; avisoEncima('No se guardó. Revisa tu conexión y vuelve a intentar.') });
 }
 function nuevoPedido(antes){
-  var sel = antes || {que:null, para:null}, tab = 'pedido';
+  var sel = antes || {que:null, para:null};
   var QUE = [['vehiculo', 'Vehículo', 'Motocarro o mototaxi', 'truck'], ['aditamento', 'Aditamento', 'Caja, toldo o lo que haga Herrería', 'package']];
-  var PARA = {vehiculo:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Existencia', 'Se queda en bodega', 'layers']],
-    aditamento:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Existencia', 'Se queda en bodega', 'layers']]};
+  var PARA = {vehiculo:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Para stock', 'Se queda en bodega', 'layers']],
+    aditamento:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Para stock', 'Se queda en bodega', 'layers']]};
   function cartas(ops, actual, attr){
     return '<div class="esc" style="grid-template-columns:repeat(2,1fr)">' + ops.map(function(o){
       return '<button class="esc-o' + (actual === o[0] ? ' on' : '') + '" data-' + attr + '="' + o[0] + '" style="padding:18px"><span class="ico-g">' + ico(o[3]) + '</span><b style="font-size:16px">' + o[1] + '</b><small>' + o[2] + '</small></button>';
     }).join('') + '</div>';
   }
-  // Pestaña para ver el Plan de armado sin salir del pedido (pedido del usuario, 16-dic-2026); solo para ver
-  function enPlan(){ return mios().filter(function(v){ return v.fase === 'plan' && v.planDia }) }
-  function verPlan(){
-    var hoy = diaDe('hoy'), man = diaDe('manana'), xs = enPlan();
-    var grupos = [['Hoy', xs.filter(function(v){ return v.planDia <= hoy })], ['Mañana', xs.filter(function(v){ return v.planDia === man })], ['Después', xs.filter(function(v){ return v.planDia > man })]];
-    var h = grupos.filter(function(g){ return g[1].length }).map(function(g){
-      return '<div class="lbl">' + g[0] + ' <span style="color:var(--muted);font-weight:500">' + g[1].length + '</span></div><div class="grupo">' + g[1].map(function(v){
-        return filaPlan(v, v.planDia < hoy ? '<span class="chip naranja">Pendiente del ' + esc(X.fecha(new Date(v.planDia + 'T12:00:00').getTime())) + '</span>' : '');
-      }).join('') + '</div>';
-    }).join('');
-    return h || vacio('No hay nada en el plan de armado', '');
-  }
   function cuerpo(){
-    var t = seg([['pedido', 'Nuevo pedido'], ['plan', 'Plan de armado', null, enPlan().length]], tab, 'npt');
-    if(tab === 'plan') return t + verPlan();
-    return t + '<div class="lbl">1. ¿Qué vas a pedir?</div>' + cartas(QUE, sel.que, 'npq') +
+    return '<div class="lbl">1. ¿Qué vas a pedir?</div>' + cartas(QUE, sel.que, 'npq') +
       (sel.que ? '<div class="lbl">2. ¿Para quién?</div>' + cartas(PARA[sel.que], sel.para, 'npp') : '');
   }
   var m = X.abrirModal('Nuevo pedido', cuerpo(), '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Siguiente</button>', {sinFoco:true});
-  function pintarM(){ $('.modal-b', m).innerHTML = cuerpo(); $('[data-ok]', m).disabled = !(sel.que && sel.para); $('[data-ok]', m).style.display = tab === 'plan' ? 'none' : '' }
+  function pintarM(){ $('.modal-b', m).innerHTML = cuerpo(); $('[data-ok]', m).disabled = !(sel.que && sel.para) }
   m.addEventListener('click', function(e){
-    var b = e.target.closest('[data-npq],[data-npp],[data-npt]'); if(!b) return;
-    if(b.dataset.npt){ tab = b.dataset.npt; pintarM(); return }
+    var b = e.target.closest('[data-npq],[data-npp]'); if(!b) return;
     if(b.dataset.npq){ if(sel.que !== b.dataset.npq) sel.para = null; sel.que = b.dataset.npq }
     if(b.dataset.npp) sel.para = b.dataset.npp;
     pintarM();
@@ -1618,7 +1603,7 @@ function hacerAditamento(para, op){
     h += '<div class="hr-sec"><b>' + k + '. ¿Cuántos?</b><span class="stepper"><button data-n="-1">−</button><input id="hrN" value="' + sel.n + '" inputmode="numeric"><button data-n="1">+</button></span></div>';
     return h;
   }
-  var m = X.abrirModal(op.titulo ? op.titulo : para ? 'Nuevo pedido · Aditamento para ' + (para === 'venta' ? 'venta' : 'existencia') : 'Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>' + (para && !op.cancelar ? 'Atrás' : 'Cancelar') + '</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
+  var m = X.abrirModal(op.titulo ? op.titulo : para ? 'Nuevo pedido · Aditamento ' + (para === 'venta' ? 'para venta' : 'para stock') : 'Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>' + (para && !op.cancelar ? 'Atrás' : 'Cancelar') + '</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
   function pintarM(){
     pintarM.leer();
     var nn = $('#hrN', m); if(nn) sel.n = Math.max(1, parseInt(nn.value, 10) || 1);
