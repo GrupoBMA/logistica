@@ -623,7 +623,7 @@ function pedidoVehiculo(tipo, opts){
   function abrirPedido(){
     vista = 'pedido'; edita = null; P.form = null;
     m = X.abrirModal(opts.plan ? 'Agregar al plan de ' + (opts.plan === 'hoy' ? 'hoy' : 'mañana') : 'Nuevo pedido · Vehículo para ' + (tipo === 'venta' ? 'venta' : 'existencia'), '',
-      '<button class="btn sec" id="pvAtras">' + (opts.plan ? 'Cancelar' : 'Atrás') + '</button><button class="btn pri" id="pvGuardar">' + (opts.plan ? 'Agregar al plan' : 'Guardar pedido') + '</button>', {sinFoco:true});
+      '<button class="btn sec" id="pvAtras">' + (opts.plan && !opts.atras ? 'Cancelar' : 'Atrás') + '</button><button class="btn pri" id="pvGuardar">' + (opts.plan ? 'Agregar al plan' : 'Guardar pedido') + '</button>', {sinFoco:true});
     m.onclick = clic; dib();
   }
   function abrirVehiculo(i){
@@ -655,7 +655,7 @@ function pedidoVehiculo(tipo, opts){
     if(d.tomar != null){ tomar(); return }
     if(t.id === 'pvVolver') abrirPedido();
     if(t.id === 'pvListo'){ if(agregar()) abrirPedido() }
-    if(t.id === 'pvAtras'){ if(opts.plan) X.cerrarModal(); else nuevoPedido({que:'vehiculo', para:tipo}) }
+    if(t.id === 'pvAtras'){ if(opts.atras) opts.atras(); else if(opts.plan) X.cerrarModal(); else nuevoPedido({que:'vehiculo', para:tipo}) }
     if(t.id === 'pvGuardar'){
       var falta = tipo === 'venta' && (!P.remision || !P.sucursal || !P.vendedor || !P.destino);
       if(falta){ P.err = true; dib(); avisoEncima('Faltan datos del pedido.'); return }
@@ -1541,7 +1541,7 @@ function guardando(btn, prom){
     function(){ btn.disabled = false; btn.innerHTML = txt; avisoEncima('No se guardó. Revisa tu conexión y vuelve a intentar.') });
 }
 function nuevoPedido(antes){
-  var sel = antes || {que:null, para:null};
+  var sel = antes || {que:null, para:null}, tab = 'pedido';
   var QUE = [['vehiculo', 'Vehículo', 'Motocarro o mototaxi', 'truck'], ['aditamento', 'Aditamento', 'Caja, toldo o lo que haga Herrería', 'package']];
   var PARA = {vehiculo:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Existencia', 'Se queda en bodega', 'layers']],
     aditamento:[['venta', 'Venta', 'Para un cliente', 'file'], ['existencia', 'Existencia', 'Se queda en bodega', 'layers']]};
@@ -1550,14 +1550,29 @@ function nuevoPedido(antes){
       return '<button class="esc-o' + (actual === o[0] ? ' on' : '') + '" data-' + attr + '="' + o[0] + '" style="padding:18px"><span class="ico-g">' + ico(o[3]) + '</span><b style="font-size:16px">' + o[1] + '</b><small>' + o[2] + '</small></button>';
     }).join('') + '</div>';
   }
+  // Pestaña para ver el Plan de armado sin salir del pedido (pedido del usuario, 16-dic-2026); solo para ver
+  function enPlan(){ return mios().filter(function(v){ return v.fase === 'plan' && v.planDia }) }
+  function verPlan(){
+    var hoy = diaDe('hoy'), man = diaDe('manana'), xs = enPlan();
+    var grupos = [['Hoy', xs.filter(function(v){ return v.planDia <= hoy })], ['Mañana', xs.filter(function(v){ return v.planDia === man })], ['Después', xs.filter(function(v){ return v.planDia > man })]];
+    var h = grupos.filter(function(g){ return g[1].length }).map(function(g){
+      return '<div class="lbl">' + g[0] + ' <span style="color:var(--muted);font-weight:500">' + g[1].length + '</span></div><div class="grupo">' + g[1].map(function(v){
+        return filaPlan(v, v.planDia < hoy ? '<span class="chip naranja">Pendiente del ' + esc(X.fecha(new Date(v.planDia + 'T12:00:00').getTime())) + '</span>' : '');
+      }).join('') + '</div>';
+    }).join('');
+    return h || vacio('No hay nada en el plan de armado', '');
+  }
   function cuerpo(){
-    return '<div class="lbl">1. ¿Qué vas a pedir?</div>' + cartas(QUE, sel.que, 'npq') +
+    var t = seg([['pedido', 'Nuevo pedido'], ['plan', 'Plan de armado', null, enPlan().length]], tab, 'npt');
+    if(tab === 'plan') return t + verPlan();
+    return t + '<div class="lbl">1. ¿Qué vas a pedir?</div>' + cartas(QUE, sel.que, 'npq') +
       (sel.que ? '<div class="lbl">2. ¿Para quién?</div>' + cartas(PARA[sel.que], sel.para, 'npp') : '');
   }
   var m = X.abrirModal('Nuevo pedido', cuerpo(), '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Siguiente</button>', {sinFoco:true});
-  function pintarM(){ $('.modal-b', m).innerHTML = cuerpo(); $('[data-ok]', m).disabled = !(sel.que && sel.para) }
+  function pintarM(){ $('.modal-b', m).innerHTML = cuerpo(); $('[data-ok]', m).disabled = !(sel.que && sel.para); $('[data-ok]', m).style.display = tab === 'plan' ? 'none' : '' }
   m.addEventListener('click', function(e){
-    var b = e.target.closest('[data-npq],[data-npp]'); if(!b) return;
+    var b = e.target.closest('[data-npq],[data-npp],[data-npt]'); if(!b) return;
+    if(b.dataset.npt){ tab = b.dataset.npt; pintarM(); return }
     if(b.dataset.npq){ if(sel.que !== b.dataset.npq) sel.para = null; sel.que = b.dataset.npq }
     if(b.dataset.npp) sel.para = b.dataset.npp;
     pintarM();
@@ -1566,7 +1581,8 @@ function nuevoPedido(antes){
   $('[data-x]', m).onclick = X.cerrarModal;
   $('[data-ok]', m).onclick = function(){ if(sel.que === 'vehiculo') pedidoVehiculo(sel.para); else hacerAditamento(sel.para) };
 }
-function hacerAditamento(para){
+function hacerAditamento(para, op){
+  op = op || {};
   var ops = Datos.opcionesAdit(), cars = [], sel = {adit:{}, para:para || null, suc:null, n:1, nota:'', rem:''};
   ops.forEach(function(o){ if(cars.indexOf(o.car) < 0) cars.push(o.car) });
   function pild(attr, val, txt, on){ return '<button class="pild' + (on ? ' on' : '') + '" data-' + attr + '="' + esc(val) + '">' + esc(txt) + '</button>' }
@@ -1581,7 +1597,7 @@ function hacerAditamento(para){
     h += '<div class="hr-sec"><b>' + k + '. ¿Cuántos?</b><div class="hr-cuantos"><button class="btn sec" data-n="-1">−</button><b>' + sel.n + '</b><button class="btn sec" data-n="1">+</button></div></div>';
     return h;
   }
-  var m = X.abrirModal(para ? 'Nuevo pedido · Aditamento para ' + (para === 'venta' ? 'venta' : 'existencia') : 'Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>' + (para ? 'Atrás' : 'Cancelar') + '</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
+  var m = X.abrirModal(op.titulo ? op.titulo : para ? 'Nuevo pedido · Aditamento para ' + (para === 'venta' ? 'venta' : 'existencia') : 'Hacer aditamento', cuerpo(), '<button class="btn sec" data-x>' + (para ? 'Atrás' : 'Cancelar') + '</button><button class="btn pri" data-ok>Guardar</button>', {sinFoco:true});
   function pintarM(){
     var nota = $('#hrNota', m); if(nota) sel.nota = nota.value;
     var rem = $('#hrRem', m); if(rem) sel.rem = rem.value;
@@ -1592,7 +1608,7 @@ function hacerAditamento(para){
     $$('[data-n]', m).forEach(function(b){ b.onclick = function(){ sel.n = Math.max(1, sel.n + +b.dataset.n); pintarM() } });
   }
   pintarM();
-  $('[data-x]', m).onclick = para ? function(){ nuevoPedido({que:'aditamento', para:para}) } : X.cerrarModal;
+  $('[data-x]', m).onclick = op.atras || (para ? function(){ nuevoPedido({que:'aditamento', para:para}) } : X.cerrarModal);
   $('[data-ok]', m).onclick = function(){
     var nota = $('#hrNota', m); if(nota) sel.nota = nota.value.trim();
     var rem = $('#hrRem', m); if(rem) sel.rem = rem.value.trim();
@@ -1891,7 +1907,27 @@ function filaPlan(v, der){
 }
 function fechaLarga(iso){ var d = new Date(iso + 'T12:00:00'); var t = d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}); return t.charAt(0).toUpperCase() + t.slice(1) }
 /* Agregar al plan (pedido del usuario, 15-dic-2026): el mismo formulario de Nuevo pedido, para existencia, y entra al plan del día */
-function agregarAlPlan(dia){ pedidoVehiculo('existencia', {plan:dia}) }
+// También puede ser un aditamento para existencia, que entra a Herrería › Por hacer (pedido del usuario, 16-dic-2026)
+function agregarAlPlan(dia){
+  var sel = null, cuando = dia === 'hoy' ? 'hoy' : 'mañana';
+  var QUE = [['vehiculo', 'Vehículo', 'Motocarro o mototaxi', 'truck'], ['aditamento', 'Aditamento', 'Caja, toldo o lo que haga Herrería', 'package']];
+  function cuerpo(){
+    return '<div class="lbl">¿Qué vas a agregar?</div><div class="esc" style="grid-template-columns:repeat(2,1fr)">' + QUE.map(function(o){
+      return '<button class="esc-o' + (sel === o[0] ? ' on' : '') + '" data-apq="' + o[0] + '" style="padding:18px"><span class="ico-g">' + ico(o[3]) + '</span><b style="font-size:16px">' + o[1] + '</b><small>' + o[2] + '</small></button>';
+    }).join('') + '</div>';
+  }
+  var m = X.abrirModal('Agregar al plan de ' + cuando, cuerpo(), '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok disabled>Siguiente</button>', {sinFoco:true});
+  m.addEventListener('click', function(e){
+    var b = e.target.closest('[data-apq]'); if(!b) return;
+    sel = b.dataset.apq; $('.modal-b', m).innerHTML = cuerpo(); $('[data-ok]', m).disabled = false;
+  });
+  $('[data-x]', m).onclick = X.cerrarModal;
+  $('[data-ok]', m).onclick = function(){
+    var atras = function(){ agregarAlPlan(dia) };
+    if(sel === 'vehiculo') pedidoVehiculo('existencia', {plan:dia, atras:atras});
+    else hacerAditamento('existencia', {atras:atras, titulo:'Agregar al plan de ' + cuando + ' · Aditamento'});
+  };
+}
 Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   var dia = mem('planDia', 'hoy'); if(dia !== 'manana') dia = 'hoy';
   var hoy = diaDe('hoy'), vs = mios(), puede = puedeCapturar();
