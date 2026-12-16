@@ -1989,26 +1989,30 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
     })() : vacio('No hay kits en bodega', '')) + '</div></section>';
 
   // ---- Centro: el plan del día
-  function tag(v){ var o = B.ordenDe(v); return o.tipo === 'venta' ? '<span class="chip azul">Venta</span>' : '<span class="chip">Para stock</span>' }
+  // "Para stock" ya va a la izquierda, en lugar de la remisión: solo las ventas llevan etiqueta (16-dic-2026)
+  function tag(v){ return B.ordenDe(v).tipo === 'venta' ? '<span class="chip azul">Venta</span>' : '' }
+  // Una tarjeta por vehículo: dibujo grande, datos y, a la derecha, Pasar a armado / Agendar y la ✕ (16-dic-2026)
   function filaP(v){
     var n = nomVer(v.version), atr = v.planOrig && v.planOrig < hoy ? diasEntre(v.planOrig, hoy) : 0;
-    return '<div class="pa-p" draggable="' + (puede ? 'true' : 'false') + '" data-pv="' + v.id + '">' + (puede ? '<span class="pa-grip" title="Arrastra para ordenar">' + ico('grip') + '</span>' : '') + remCorta(v) + X.sil(v) +
-      '<div class="pa-t"><b>' + esc(n.m) + (n.c ? ' <span>· ' + esc(n.c) + '</span>' : '') + '</b><small>' + X.pc(v.color) + esc(B.color(v.color).nombre) + (v.especial ? ' · Especial' : '') + '</small></div>' +
-      '<div class="pa-pie"><div class="pa-tags">' + tag(v) + (atr ? '<span class="chip naranja" title="Programado el ' + esc(fechaCorta(v.planOrig)) + '">Pendiente · ' + atr + (atr === 1 ? ' día' : ' días') + '</span>' : '') + '</div>' +
-      (puede ? '<div class="pa-acc"><button class="icb" data-quitar="' + v.id + '" title="Quitar del plan">' + ico('x') + '</button>' +
-        '<div class="pa-bts"><button class="btn pri chico" data-armar="' + v.id + '">Pasar a armado</button>' +
-        '<button class="btn sec chico" data-dia="' + v.id + '">' + ico('calendar') + (dia === 'hoy' ? 'Agendar para mañana' : 'Agendar para hoy') + '</button></div></div>' : '') + '</div></div>';
+    var tags = tag(v) + (atr ? '<span class="chip naranja" title="Programado el ' + esc(fechaCorta(v.planOrig)) + '">Pendiente · ' + atr + (atr === 1 ? ' día' : ' días') + '</span>' : '');
+    return '<div class="pa-p" draggable="' + (puede ? 'true' : 'false') + '" data-pv="' + v.id + '">' + (puede ? '<span class="pa-grip" title="Arrastra para ordenar">' + ico('grip') + '</span>' : '<span></span>') + remCorta(v) + X.sil(v) +
+      '<div class="pa-t"><b>' + esc(n.m) + (n.c ? ' <span>· ' + esc(n.c) + '</span>' : '') + '</b><small>' + X.pc(v.color) + esc(B.color(v.color).nombre) + (v.especial ? ' · Especial' : '') + '</small>' +
+      (tags ? '<div class="pa-tags">' + tags + '</div>' : '') + '</div>' +
+      (puede ? '<div class="pa-acc"><div class="pa-bts"><button class="btn pri chico" data-armar="' + v.id + '">Pasar a armado</button>' +
+        '<button class="btn sec chico" data-dia="' + v.id + '">' + ico('calendar') + (dia === 'hoy' ? 'Agendar para mañana' : 'Agendar para hoy') + '</button></div>' +
+        '<button class="icb" data-quitar="' + v.id + '" title="Quitar del plan">' + ico('x') + '</button></div>' : '<span></span>') + '</div>';
   }
   function filaH(v){
-    var n = nomVer(v.version);
+    var n = nomVer(v.version), tags = tag(v);
     return '<div class="pa-p pa-hecho" data-veh="' + v.id + '"><span class="pa-ok">' + ico('check') + '</span>' + remCorta(v) + X.sil(v) +
-      '<div class="pa-t"><b>' + esc(n.m) + (n.c ? ' <span>· ' + esc(n.c) + '</span>' : '') + '</b><small>' + X.pc(v.color) + esc(B.color(v.color).nombre) + '</small></div>' +
-      '<div class="pa-pie"><div class="pa-tags">' + tag(v) + '</div><div class="pa-acc"><span class="pa-env">Enviado a armado · ' + esc(B.fase(v.fase).corto) + '</span></div></div></div>';
+      '<div class="pa-t"><b>' + esc(n.m) + (n.c ? ' <span>· ' + esc(n.c) + '</span>' : '') + '</b><small>' + X.pc(v.color) + esc(B.color(v.color).nombre) + '</small>' + (tags ? '<div class="pa-tags">' + tags + '</div>' : '') + '</div>' +
+      '<div class="pa-acc"><span class="pa-env">Enviado a armado · ' + esc(B.fase(v.fase).corto) + '</span></div></div>';
   }
   var pct = total ? Math.round(hecho.length / total * 100) : 0;
-  var cen = '<section class="pa-col pa-c"><header class="pa-h">' + seg([['hoy', 'Hoy', null, nHoy], ['manana', 'Mañana', null, nMan]], dia, 'pd') + '<span class="pa-fecha">' + esc(fechaLarga(F)) + '</span>' +
-    (puede ? '<button class="btn sec chico" data-alplankit>' + ico('plus') + 'Agregar aditamento a plan de armado</button>' : '') +
-    (dia === 'hoy' && total ? '<span class="pa-cump"><b>' + hecho.length + ' de ' + total + '</b> enviadas a armado<i><em style="width:' + pct + '%"></em></i></span>' : '') + '</header><div class="pa-l" id="paLista">' +
+  var cen = '<section class="pa-col pa-c"><header class="pa-h pa-h3"><div class="pa-hl">' + seg([['hoy', 'Hoy', null, nHoy], ['manana', 'Mañana', null, nMan]], dia, 'pd') + '<span class="pa-fecha">' + esc(fechaLarga(F)) + '</span></div>' +
+    '<div class="pa-hc">' + (dia === 'hoy' && total ? '<span class="pa-cump"><b>' + hecho.length + ' de ' + total + '</b> enviadas a armado<i><em style="width:' + pct + '%"></em></i></span>' : '') + '</div>' +
+    '<div class="pa-hr">' + (puede ? '<button class="btn pri" data-alplankit>' + ico('plus') + 'Agregar aditamento a plan de armado</button>' : '') + '</div>' +
+    '</header><div class="pa-l" id="paLista">' +
     (pend.length ? pend.map(filaP).join('') : '<div class="pa-vacio">' + (hecho.length ? 'Todo lo de hoy ya se envió a armado' : 'Nada en el plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana') + '. Agrega ventas de abajo o kits para stock de la izquierda.') + '</div>') +
     (hecho.length ? '<div class="pa-sub">Enviados a armado</div>' + hecho.map(filaH).join('') : '') + '</div></section>';
 
