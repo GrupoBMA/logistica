@@ -557,3 +557,38 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .pa-fam small{font-size:13px}
 /* Título de cada cilindraje como encabezado con color (16-dic-2026) */
 .pa-fam{background:#E9ECF1;border-radius:10px;padding:8px 6px 8px 12px;align-items:center}
+/* Plan 70/30: programados a la izquierda, enviados a armado a la derecha con su barra (16-dic-2026) */
+.pa-dos{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:10px;background:var(--bg);padding:10px}
+.pa-dos>.pa-l{padding:0;min-height:0;overflow:auto}
+.pa-envs{display:flex;flex-direction:column;min-height:0;background:var(--surface);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.pa-envh{padding:12px 14px 10px;border-bottom:1px solid var(--line,#ECEEF2);display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+.pa-envh>b{font-size:15px}
+.pa-envh .pa-cump{margin:0;font-size:13px}
+.pa-bar{grid-column:1/-1;display:block;height:8px;border-radius:4px;background:var(--gray-bg);overflow:hidden}
+.pa-bar em{display:block;height:100%;background:var(--green);border-radius:4px;transition:width .3s}
+.pa-envl{flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.pa-e{display:grid;grid-template-columns:auto 64px minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--bg);cursor:pointer}
+.pa-e .sil-c{width:64px}
+.pa-e .ct-num b{font-size:18px}
+.pa-e .pa-t b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa-e .pa-t small{font-size:12.5px}
+.pa-e .pa-env{display:flex;align-items:center;gap:4px;margin-top:3px}
+.pa-e .pa-env svg{width:14px;height:14px}
+.pa-envl .pa-vacio{font-size:13px}
+@media (max-width:1099px){.pa-dos{grid-template-columns:1fr}}
+/* Si la lista del plan queda angosta, los botones bajan a su propio renglón; enviados en dos renglones */
+.pa-dos>.pa-l{container-type:inline-size}
+@container (max-width:640px){
+  .pa-c .pa-dos .pa-p{grid-template-columns:auto auto 90px minmax(0,1fr)!important;row-gap:8px}
+  .pa-c .pa-dos .pa-p .sil-c{width:90px}
+  .pa-c .pa-dos .pa-acc{grid-column:1/-1;justify-content:flex-end}
+  .pa-c .pa-dos .pa-bts{flex-direction:row}
+  .pa-c .pa-dos .pa-bts .btn{min-width:0}
+}
+.pa-envs{container-type:inline-size}
+.pa-envh{grid-template-columns:1fr}
+.pa-envh .pa-cump{justify-self:start}
+@container (max-width:280px){
+  .pa-e{grid-template-columns:auto minmax(0,1fr)}
+  .pa-e .pa-t{grid-column:1/-1}
+}

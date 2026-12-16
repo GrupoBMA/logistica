@@ -2015,17 +2015,19 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   }
   function filaH(v){
     var n = nomVer(v.version), tags = tag(v);
-    return '<div class="pa-p pa-hecho" data-veh="' + v.id + '"><span class="pa-ok">' + ico('check') + '</span>' + remCorta(v) + X.sil(v) +
-      '<div class="pa-t"><b>' + esc(n.m) + (n.c ? ' <span>· ' + esc(n.c) + '</span>' : '') + '</b><small>' + X.pc(v.color) + esc(B.color(v.color).nombre) + '</small>' + (tags ? '<div class="pa-tags">' + tags + '</div>' : '') + '</div>' +
-      '<div class="pa-acc"><span class="pa-env">Enviado a armado · ' + esc(B.fase(v.fase).corto) + '</span></div></div>';
+    // Tarjeta compacta para la columna de la derecha (Enviados a armado, 16-dic-2026)
+    return '<div class="pa-e" data-veh="' + v.id + '">' + remCorta(v) + X.sil(v) +
+      '<div class="pa-t"><b>' + esc(n.m) + (n.c ? ' <span>· ' + esc(n.c) + '</span>' : '') + '</b><small>' + X.pc(v.color) + esc(B.color(v.color).nombre) + '</small>' +
+      '<span class="pa-env">' + ico('check') + 'En ' + esc(B.fase(v.fase).corto) + '</span></div></div>';
   }
   var pct = total ? Math.round(hecho.length / total * 100) : 0;
   var cen = '<section class="pa-col pa-c"><header class="pa-h pa-h3"><div class="pa-hl">' + seg([['hoy', 'Hoy', null, nHoy], ['manana', 'Mañana', null, nMan]], dia, 'pd') + '<span class="pa-fecha">' + esc(fechaLarga(F)) + '</span></div>' +
-    '<div class="pa-hc">' + (dia === 'hoy' && total ? '<span class="pa-cump"><b>' + hecho.length + ' de ' + total + '</b> enviadas a armado<i><em style="width:' + pct + '%"></em></i></span>' : '') + '</div>' +
-    '<div class="pa-hr">' + (puede ? '<button class="btn pri" data-alplankit>' + ico('plus') + 'Agregar aditamento a plan de armado</button>' : '') + '</div>' +
-    '</header><div class="pa-l" id="paLista">' +
-    (pend.length ? pend.map(filaP).join('') : '<div class="pa-vacio">' + (hecho.length ? 'Todo lo de hoy ya se envió a armado' : 'Nada en el plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana') + '. Agrega ventas de abajo o kits para stock de la izquierda.') + '</div>') +
-    (hecho.length ? '<div class="pa-sub">Enviados a armado</div>' + hecho.map(filaH).join('') : '') + '</div></section>';
+    '<div class="pa-hc"></div><div class="pa-hr">' + (puede ? '<button class="btn pri" data-alplankit>' + ico('plus') + 'Agregar aditamento a plan de armado</button>' : '') + '</div>' +
+    '</header><div class="pa-dos"><div class="pa-l" id="paLista">' +
+    (pend.length ? pend.map(filaP).join('') : '<div class="pa-vacio">' + (hecho.length ? 'Todo lo de ' + (dia === 'hoy' ? 'hoy' : 'mañana') + ' ya se envió a armado' : 'Nada en el plan de ' + (dia === 'hoy' ? 'hoy' : 'mañana') + '. Agrega ventas de abajo o kits para stock de la izquierda.') + '</div>') +
+    '</div><div class="pa-envs"><div class="pa-envh"><b>Enviados a armado</b>' +
+    '<span class="pa-cump"><b>' + hecho.length + ' de ' + total + '</b> enviadas a armado</span><i class="pa-bar"><em style="width:' + pct + '%"></em></i></div>' +
+    '<div class="pa-envl">' + (hecho.length ? hecho.map(filaH).join('') : '<div class="pa-vacio">Todavía no se envía nada a armado' + (dia === 'hoy' ? ' hoy' : '') + '.</div>') + '</div></div></div></section>';
 
   // ---- Derecha: ventas que no han empezado
   var ven = vs.filter(function(v){ return v.fase === 'orden' && B.ordenDe(v).tipo === 'venta' }).sort(function(a, b){ return (B.ordenDe(a).fecha || 0) - (B.ordenDe(b).fecha || 0) });
