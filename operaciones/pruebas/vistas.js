@@ -888,7 +888,7 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
     if(ru){ var i = X.rutaInfo(ru); if(i.listos.length && i.faltan.length <= 3){ p += 30; r.push('Completa ' + ru.nombre) } }
     if(o.requerida && o.requerida - Date.now() < 6 * B.DIA){ p += 20; r.push('Se requiere ' + X.fecha(o.requerida)) }
     p += Math.min(30, dias * 2); if(dias > 5) r.push('Pedido de hace ' + Math.round(dias) + ' días');
-    if(o.tipo === 'venta') p += 10; else r.push(o.tipo === 'showroom' ? 'Showroom' : 'Existencia');
+    if(o.tipo === 'venta') p += 10; else r.push('Para stock');
     if(v.especial) r.push('Especial: su caja se empieza al programar');
     return {p:p, r:r};
   }
@@ -1498,7 +1498,7 @@ function dondeVeh(t){
   if(f === 'orden' || f === 'plan') return 'Su vehículo todavía no entra a armado';
   return 'Su vehículo va en ' + B.fase(f).nombre;
 }
-var ETQ_H = {venta:['azul', 'Venta'], showroom:['morado', 'Showroom'], existencia:['verde', 'Existencia'], sola:['naranja', 'Se vende solo']};
+var ETQ_H = {venta:['azul', 'Venta'], showroom:['verde', 'Para stock'], existencia:['verde', 'Para stock'], sola:['naranja', 'Se vende solo']};
 function filaH(t){
   var x = t.veh ? B.ver(t.veh.version) : null, e = ETQ_H[t.para];
   var btn = t.etapa === 'montado' ? '<span class="chip verde">' + ico('check') + (t.para === 'sola' ? 'Entregado' : 'Montado') + '</span>'

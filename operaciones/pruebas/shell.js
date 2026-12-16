@@ -2,6 +2,14 @@
 (function(){
 'use strict';
 var B = BMA;
+// "Para stock" en lugar de Showroom o Existencia en toda la página de pruebas (pedido del usuario, 16-dic-2026)
+(function(){
+  var stock = function(v){ return B.ordenDe(v).tipo !== 'venta' };
+  var cortoO = B.corto, etqO = B.etiqueta, destO = B.destinoDe;
+  B.corto = function(v){ return stock(v) ? v.serie || 'Para stock' : cortoO(v) };
+  B.etiqueta = function(v){ if(!stock(v)) return etqO(v); var o = B.ordenDe(v); return (v.serie || 'Para stock') + (o.sucursal ? ' · ' + (B.suc(o.sucursal) || {}).nombre : '') };
+  B.destinoDe = function(v){ return stock(v) && B.ordenDe(v).tipo === 'existencia' ? 'Stock en bodega' : destO(v) };
+})();
 
 /* ---------- Íconos (trazos estilo Lucide) ---------- */
 var IC = {
@@ -615,7 +623,7 @@ function abrirVeh(id){
       '<div class="sub">' + c.nombre + (v.especial ? ' · Especial: ' + esc(v.especial.caja) : '') + (v.accesorios.length ? ' · ' + esc(v.accesorios.join(', ')) : '') + '</div>' +
       '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">' + chipEstado(v) + '<span class="chip">' + ico(B.fase(v.fase).ico) + B.fase(v.fase).nombre + '</span>' + tiempo(v) + (v.prioridad === 'alta' ? '<span class="chip rojo">' + ico('star') + 'Prioridad</span>' : '') + '</div>' +
       '<div class="datos">' +
-        '<div><small>' + (o.tipo === 'venta' ? 'Remisión' : 'Tipo') + '</small><b>' + (o.tipo === 'venta' ? esc(o.remision) : o.tipo === 'showroom' ? 'Showroom' : 'Existencia') + '</b></div>' +
+        '<div><small>' + (o.tipo === 'venta' ? 'Remisión' : 'Tipo') + '</small><b>' + (o.tipo === 'venta' ? esc(o.remision) : 'Para stock') + '</b></div>' +
         '<div><small>Número de serie</small><b>' + (v.serie || '<span style="color:var(--faint)">Al terminar armado</span>') + '</b></div>' +
         '<div><small>Número de motor</small><b>' + (v.motor ? esc(v.motor) : '<span style="color:var(--faint)">Al terminar armado</span>') + '</b></div>' +
         '<div><small>Destino</small><b>' + esc(B.destinoDe(v)) + '</b></div>' +
@@ -674,7 +682,7 @@ function pestana(v, o, p){
   var fila = function(a, b){ return '<div class="campo" style="min-height:44px"><span class="lab" style="width:140px;color:var(--muted)">' + a + '</span><span style="flex:1">' + b + '</span></div>' };
   var falta = '<span style="color:var(--faint)">Al terminar armado</span>';
   if(p === 'info') return fila('Modelo', esc(B.nombreVeh(v))) + fila('Color', pc(v.color) + ' ' + B.color(v.color).nombre) +
-    fila('Número de serie', v.serie ? esc(v.serie) : falta) + fila('Número de motor', v.motor ? esc(v.motor) : falta) + fila('Para', o.tipo === 'venta' ? 'Venta · ' + esc(o.vendedor) + ' · ' + esc((B.suc(o.sucursal) || {}).nombre || '') : o.tipo === 'showroom' ? 'Showroom' + (o.sucursal ? ' ' + esc(B.suc(o.sucursal).nombre) : '') : 'Existencia') +
+    fila('Número de serie', v.serie ? esc(v.serie) : falta) + fila('Número de motor', v.motor ? esc(v.motor) : falta) + fila('Para', o.tipo === 'venta' ? 'Venta · ' + esc(o.vendedor) + ' · ' + esc((B.suc(o.sucursal) || {}).nombre || '') : 'Para stock' + (o.sucursal ? ' · ' + esc(B.suc(o.sucursal).nombre) : '')) +
     fila('Fecha de la orden', fecha(o.fecha)) + fila('Fecha requerida', fecha(o.requerida)) + fila('Kit', v.kit ? v.kit : '<span style="color:var(--faint)">Se reserva al programar</span>') + (o.nota ? fila('Observaciones', esc(o.nota)) : '');
   if(p === 'rev') return v.revisiones.length ? v.revisiones.slice().reverse().map(function(r){ return '<div style="padding:10px 0;border-bottom:1px solid var(--line-2)"><b>' + B.fase(r.fase).nombre + '</b> · ' + (r.paso ? '<span class="chip verde">Pasó</span>' : '<span class="chip rojo">No pasó</span>') + '<br><small style="color:var(--muted)">' + fecha(r.ts, true) + ' · ' + esc(r.quien) + '</small><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">' + r.resultados.map(function(x){ return '<span class="chip ' + (x.r === 'ok' ? 'verde' : x.r === 'mal' ? 'rojo' : '') + '">' + esc(x.t) + '</span>' }).join('') + '</div></div>' }).join('') : '<div class="vacio-g">Todavía no tiene revisiones registradas.</div>';
   if(p === 'fotos'){ var f = B.S.fotos[v.id] || []; return '<div style="padding:12px 0"><div class="fotos">' + f.slice().reverse().map(function(x){ return '<figure class="foto-f">' + (x.src ? '<a href="' + x.src + '" target="_blank" rel="noopener"><img src="' + x.src + '" alt=""></a>' : '<div class="ph">' + ico('image') + '</div>') + '<figcaption><b>' + esc(B.fase(x.fase).nombre) + '</b>' + fecha(x.ts, true) + (x.quien ? ' · ' + esc(x.quien) : '') + (x.nota ? '<br>' + esc(x.nota) : '') + '</figcaption></figure>' }).join('') + (f.length ? '' : '<div class="ph">' + ico('image') + '</div>') + '</div><label class="btn sec" style="margin-top:10px;cursor:pointer">' + ico('camera') + 'Tomar o subir foto<input type="file" accept="image/*" capture="environment" hidden id="expFoto"></label></div>' }
