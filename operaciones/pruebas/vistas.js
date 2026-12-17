@@ -360,9 +360,13 @@ function repartirKits(vs){
 // En Todos van primero los de producción, luego Por armar y al final Esperan piezas, cada grupo con su título
 // Sin separar por grupo: el menú de la izquierda filtra. Van como en el Drive, en el orden en que se subieron
 // (fecha de compra, luego el número de orden y la parte; pedido del usuario, 14-dic-2026)
+// Como en el Drive: por el día, luego la hora exacta en que se guardó el pedido, el número del pedido y su parte.
+// Así las partes de un pedido van juntas y el orden no cambia al volver a leer (17-dic-2026)
+function numPed(o){ var n = parseInt(String(o.real == null ? '' : o.real).replace(/\D/g, ''), 10); return isNaN(n) ? 0 : n }
 function porLlegada(a, b){
   var oa = B.ordenDe(a), ob = B.ordenDe(b);
-  return (oa.fecha || 0) - (ob.fecha || 0) || (oa.real || 0) - (ob.real || 0) || String(a.parte || '').localeCompare(String(b.parte || ''), 'es', {numeric:true});
+  return (oa.fecha || 0) - (ob.fecha || 0) || (oa.creado || 0) - (ob.creado || 0) || numPed(oa) - numPed(ob) ||
+    String(oa.id).localeCompare(String(ob.id)) || String(a.parte || '').localeCompare(String(b.parte || ''), 'es', {numeric:true}) || String(a.id).localeCompare(String(b.id));
 }
 function listaGrupos(vs){
   if(!vs.length) return '<div class="lista">' + vacio('Nada por aquí', '') + '</div>';

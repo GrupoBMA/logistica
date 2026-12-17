@@ -145,7 +145,7 @@ function traducir(r){
     var tipo = v.tipo === 'showroom' ? 'showroom' : v.tipo === 'existencia' ? 'existencia' : 'venta';
     return ord[id] = {id:id, real:venta_id, tipo:tipo, remision:tipo === 'venta' ? remSuc(v) : null, num:tipo === 'venta' ? v.remision + (v.sucursal ? ' - ' + v.sucursal : '') : null, sucursal:v.sucursal || null,
       vendedor:v.vendedor || null, destino:v.destino || (tipo === 'existencia' ? 'Existencia en bodega' : tipo === 'showroom' ? 'Showroom' : ''),
-      tipoDestino:v.tipo_destino || null, cp:v.cp || null, fecha:ms(v.fecha), requerida:null, nota:v.nota || '', bodega:BOD[bodega] || bodega};
+      tipoDestino:v.tipo_destino || null, cp:v.cp || null, fecha:ms(v.fecha), creado:v.creado ? ms(v.creado) : null, requerida:null, nota:v.nota || '', bodega:BOD[bodega] || bodega};
   }
   function especial(unidad, esEsp, adit){
     var t = tallerDe[unidad];
