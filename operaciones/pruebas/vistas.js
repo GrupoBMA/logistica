@@ -1703,6 +1703,20 @@ function coloresTxt(cs){ return cs.map(function(c){ return B.color(c).nombre }).
 function puntos(cs){ return cs.map(function(c){ return X.pc(c) }).join('') }
 function hoyISO(d){ d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
 function numCont(ct){ return String(ct.numero || ct.id).replace(/^Contenedor /, '') }
+// Número de contenedor (punto 5, 17-dic-2026): para comparar solo cuentan letras y números.
+function numLimpio(s){ return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '') }
+// Formato internacional (4 letras y 7 números; el último comprueba los demás). Solo avisa, no bloquea.
+function numIsoMal(s){
+  var n = numLimpio(s), mm = /^([A-Z]{4})(\d+)$/.exec(n);
+  if(!mm) return '';
+  if(mm[2].length !== 7) return 'Los contenedores suelen llevar 4 letras y 7 números, y este tiene ' + mm[2].length + ' números.';
+  var val = {}, v = 10;
+  for(var c = 65; c <= 90; c++){ if(v % 11 === 0) v++; val[String.fromCharCode(c)] = v++ }
+  var suma = 0;
+  for(var i = 0; i < 10; i++){ var ch = n[i]; suma += (i < 4 ? val[ch] : +ch) * Math.pow(2, i) }
+  var dig = suma % 11 % 10;
+  return dig === +n[10] ? '' : 'Parece que tiene un error: el último número no cuadra con los demás.';
+}
 function contsMios(){ return S().contenedores.filter(function(x){ return x.estado !== 'anulado' && X.alcance({bodega:x.bodega}) }) }
 function totalCont(ct){ return ct.esperado.reduce(function(s, l){ return s + l.n }, 0) }
 function puedeCapturar(){ return rol() === 'bodega' || rol() === 'admin' }
@@ -1848,10 +1862,17 @@ function recibirCont(ct){
     if(t.id === 'rcVolver') abrirCont();
     if(t.id === 'rcListo'){ if(agregar()) abrirCont() }
     if(t.id === 'rcGuardar'){
+      R.numero = String(R.numero || '').trim().toUpperCase();
       if(!R.numero || !R.fecha){ R.err = true; dib(); avisoEncima('Faltan datos del contenedor.'); return }
-      var norm = function(s){ return String(s).replace(/\s+/g, '').toLowerCase() };
-      if(S().contenedores.some(function(x){ return x !== ct && x.estado !== 'anulado' && norm(numCont(x)) === norm(R.numero) })){ R.err = true; dib(); avisoEncima('Ya hay un contenedor con ese número.'); return }
+      // Punto 5 (17-dic-2026): solo cuentan letras y números (C-900 = c 900 = C900).
+      if(S().contenedores.some(function(x){ return x !== ct && x.estado !== 'anulado' && numLimpio(numCont(x)) === numLimpio(R.numero) })){ R.err = true; dib(); avisoEncima('Ya hay un contenedor con ese número.'); return }
       if(!R.lineas.length){ avisoEncima('Agrega al menos un vehículo.'); return }
+      var mal = numIsoMal(R.numero);
+      if(mal){ X.seguro('Revisa el número', mal, 'Así está bien', function(){ guardarCont(t) }, 'Corregir número', true); return }
+      guardarCont(t);
+    }
+  }
+  function guardarCont(t){
       if(ct){
         if(X.hacer('corregirContenedor', ct, {numero:R.numero, llegada:new Date(R.fecha + 'T12:00:00').getTime(), bodega:R.bodega, esperado:R.lineas})){ X.cerrarModal(); X.toast('Contenedor ' + R.numero + ' corregido') }
         return;
@@ -1861,7 +1882,6 @@ function recibirCont(ct){
       t.disabled = true; t.textContent = 'Guardando…';
       Datos.guardarPedido(datos).then(function(){ X.cerrarModal(); X.toast('Contenedor ' + R.numero + ' guardado'); recordar('contEst', 'revisar'); X.ir('contenedores') },
         function(){ t.disabled = false; t.textContent = 'Guardar contenedor'; avisoEncima('No se guardó. Revisa tu conexión y vuelve a intentar.') });
-    }
   }
   document.addEventListener('keydown', function esc2(e){
     if(!m || !m.isConnected){ if(m) document.removeEventListener('keydown', esc2, true); return }

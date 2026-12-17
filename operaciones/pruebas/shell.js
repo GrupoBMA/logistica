@@ -356,12 +356,12 @@ function abrirModal(titulo, cuerpo, pie, opts){
 function cerrarModal(){ if(modalAbierto){ modalAbierto.el.remove(); modalAbierto.velo.remove(); modalAbierto = null } }
 /* Pregunta encima de la ventana abierta sin cerrarla (16-dic-2026). Con no = null solo avisa (un botón). */
 var seguroAbierto = null;
-function seguro(titulo, texto, si, fn, no){
+function seguro(titulo, texto, si, fn, no, azul){
   if(seguroAbierto) seguroAbierto();
   var v = document.createElement('div'); v.className = 'np-velo'; v.style.zIndex = 200;
   var w = document.createElement('div'); w.className = 'np-ven seguro'; w.style.zIndex = 201;
   w.innerHTML = '<div class="np-vh"><b>' + esc(titulo) + '</b></div><div class="np-vb"><p style="margin:2px 0 4px;color:#3A3A3F;font-size:15px">' + esc(texto) + '</p></div>' +
-    '<div class="np-vp">' + (no === null ? '' : '<button class="btn sec" data-sno>' + esc(no || 'No, seguir aquí') + '</button>') + '<button class="btn ' + (fn ? 'rojo' : 'pri') + '" data-ssi>' + esc(si) + '</button></div>';
+    '<div class="np-vp">' + (no === null ? '' : '<button class="btn sec" data-sno>' + esc(no || 'No, seguir aquí') + '</button>') + '<button class="btn ' + (fn && !azul ? 'rojo' : 'pri') + '" data-ssi>' + esc(si) + '</button></div>';
   document.body.appendChild(v); document.body.appendChild(w);
   var cerrar = function(){ v.remove(); w.remove(); document.removeEventListener('keydown', tecla, true); seguroAbierto = null };
   var tecla = function(e){ if(e.key === 'Escape'){ e.stopImmediatePropagation(); cerrar() } };
