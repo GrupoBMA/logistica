@@ -487,6 +487,12 @@ function pedidoVehiculo(tipo, opts){
   var m = null, vista = 'pedido', edita = null;
   function carsDe(v){ return v.conf && v.conf !== 'Normal' ? v.conf.split(' · ') : [] }
   function kitsTxt(k){ return k ? k + (k === 1 ? ' kit' : ' kits') : 'Sin kits' }
+  // Etiqueta del renglón del pedido: igual a lo que pasará al guardar (d = kits libres para este renglón, n = cuántos pide).
+  function chipKits(d, n){
+    if(d >= n) return '<span class="chip verde">Hay kits</span>';
+    if(d > 0) return '<span class="chip naranja">Solo ' + (d === 1 ? 'hay 1 kit' : 'hay ' + d + ' kits') + '</span>';
+    return '<span class="chip naranja">Sin kits · esperará piezas</span>';
+  }
   function disp(l, sinEsta){
     var usados = P.lineas.filter(function(x){ return x !== sinEsta && x.ver === l.ver }).reduce(function(s, x){ return s + x.n }, 0);
     return B.kitsLibres(P.bodega, l.ver).length - usados;
@@ -601,7 +607,7 @@ function pedidoVehiculo(tipo, opts){
     if(P.lineas.length) h += '<div class="grupo">' + P.lineas.map(function(l, i){
       var d = disp(l, l), xx = B.ver(l.ver), extra = [l.caja].concat(l.acc).filter(Boolean);
       return '<div class="fila-h np-linea" data-editar="' + i + '" title="Cambiar este vehículo"><span class="np-cant">' + l.n + '</span>' + X.silVer(l.ver, l.col) + '<div><b>' + xx.modelo + (xx.conf && xx.conf !== 'Normal' ? ' · ' + xx.conf : '') + '</b><small>' + B.color(l.col).nombre + (extra.length ? ' · Especial: ' + esc(extra.join(', ')) : '') + '</small></div><div class="der">' +
-        '<span class="chip ' + (d >= 0 ? 'verde' : 'naranja') + '">' + (d >= 0 ? 'Hay kits' : 'Faltan kits') + '</span><button class="icb" data-quitar="' + i + '" title="Quitar">' + ico('x') + '</button></div></div>';
+        chipKits(d, l.n) + '<button class="icb" data-quitar="' + i + '" title="Quitar">' + ico('x') + '</button></div></div>';
     }).join('') + '</div>';
     h += '<button class="np-add" data-fnew>' + ico('plus') + (P.lineas.length || P.tomados.length ? 'Agregar otro vehículo' : 'Agregar vehículo') + '</button>';
     // Se quitó "Tomar del plan de armado" (pedido del usuario, 16-dic-2026)
