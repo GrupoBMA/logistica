@@ -1959,9 +1959,24 @@ function diasEntre(a, b){ return Math.round((new Date(b + 'T12:00:00') - new Dat
 function hace(ms){ var d = Math.floor((Date.now() - ms) / B.DIA); return d <= 0 ? 'Hoy' : d === 1 ? '1 día' : d + ' días' }
 function kitPara(v){ return B.kitsLibres(v.bodega, v.version, v.color).length || B.kitsLibres(v.bodega, v.version).length }
 function nomVer(id){ var x = B.ver(id); return {m:x.modelo, c:x.conf && x.conf !== 'Normal' ? x.conf : ''} }
+function quitarDelPlan(v){
+  if(!v) return;
+  var venta = B.ordenDe(v).tipo === 'venta';
+  var m = X.abrirModal('¿Quitar del plan?', X.fichaVeh(v) + '<p class="cf-p">' + (venta ? 'Sale del plan y sigue en <b>Producción › Por armar</b>.' : 'Es para stock: <b>se cancela</b> y su kit queda libre.') + '</p>',
+    '<button class="btn sec" data-x>Cancelar</button><button class="btn rojo" data-ok>' + (venta ? 'Sí, quitar' : 'Sí, cancelar') + '</button>', {chico:true});
+  $('[data-x]', m).onclick = X.cerrarModal;
+  $('[data-ok]', m).onclick = function(){
+    var ok = venta ? X.hacer('desprogramar', v) : X.hacer('cancelarStock', v);
+    if(ok){ X.cerrarModal(); X.toast(venta ? B.corto(v) + ' se quitó del plan' : 'Se canceló; su kit quedó libre') }
+  };
+}
 // Existencia desde un kit: un pedido de existencia de 1 vehículo y entra al plan de ese día
 function alPlanKit(bod, ver, col, dia, btn){
   var x = B.ver(ver);
+  // Un solo vehículo por clic: el + se apaga un momento aunque la pantalla se vuelva a pintar (17-dic-2026)
+  var llave = bod + '|' + ver + '|' + (col || '');
+  if(alPlanKit.ocupado && alPlanKit.ocupado[llave] > Date.now()) return;
+  (alPlanKit.ocupado = alPlanKit.ocupado || {})[llave] = Date.now() + 800;
   if(btn){ btn.disabled = true }
   Datos.guardarPedido({tipo:'vehiculo', para:'existencia', bodega:BOD_SB[bod] || 'bodega1', sucursal:null, tomados:[], remision:null, vendedor:null, destino:null, cp:null,
     lineas:[{modelo_id:x.modelo_id, opciones:x.ops, color_id:col ? +String(col).slice(1) : null, n:1, especial:false, aditamentos:[], nota:null}]}).then(function(id){
@@ -2079,7 +2094,8 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
   $$('[data-alplankit]', c).forEach(function(b){ b.onclick = function(){ hacerAditamento('existencia', {cancelar:true, atras:X.cerrarModal, titulo:'Agregar aditamento a plan de ' + cuando(), plan:dia}) } });
   $$('[data-kit]', c).forEach(function(b){ b.onclick = function(){ var k = gr[b.dataset.kit]; alPlanKit(k.bod, k.ver, k.col, dia, b) } });
   $$('[data-alplan]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.alplan); if(X.hacer('programar', v, dia)) X.toast(B.corto(v) + ' al plan de ' + cuando()) } });
-  $$('[data-quitar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.quitar); if(X.hacer('desprogramar', v)) X.toast(B.corto(v) + ' se quitó del plan') } });
+  // Quitar del plan pide confirmar; si es para stock, se cancela y su kit queda libre (17-dic-2026)
+  $$('[data-quitar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); quitarDelPlan(B.V(b.dataset.quitar)) } });
   $$('[data-dia]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var v = B.V(b.dataset.dia), a = dia === 'hoy' ? 'manana' : 'hoy'; if(X.hacer('cambiarDia', v, a)) X.toast(B.corto(v) + ' pasa a ' + (a === 'hoy' ? 'hoy' : 'mañana')) } });
   $$('[data-armar]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); X.ejecutar(B.V(b.dataset.armar), 'iniciar') } });
   $$('[data-tdia]', c).forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var a = dia === 'hoy' ? 'manana' : 'hoy'; if(Pruebas.tallerPlan(b.dataset.tdia, diaDe(a))) X.toast('El aditamento pasa a ' + (a === 'hoy' ? 'hoy' : 'mañana')) } });

@@ -213,6 +213,15 @@ var A = {
     if(k){ k.estado = 'disponible'; k.vehiculo = null } v.kit = null; v.planOrig = null;
     moverA(v, 'orden', 'Se quitó del plan');
   },
+  // Cancelar un vehículo para stock que se quita del plan: su kit queda libre y deja de existir (17-dic-2026)
+  cancelarStock: function(v){
+    if(ordenDe(v).tipo === 'venta') throw 'Las ventas no se cancelan desde el plan';
+    if(v.fase !== 'plan' && v.fase !== 'orden') throw 'Ya entró a producción: ya no se puede cancelar';
+    var k = S.kits.filter(function(x){ return x.id === v.kit })[0];
+    if(k){ k.estado = 'disponible'; k.vehiculo = null }
+    S.vehiculos = S.vehiculos.filter(function(x){ return x.id !== v.id });
+    anotar('Vehículo para stock cancelado', nombreVeh(v));
+  },
   // Cambiar el día del plan; conserva la fecha original (16-dic-2026)
   cambiarDia: function(v, dia){
     if(v.fase !== 'plan') throw 'Ya no está en el plan';

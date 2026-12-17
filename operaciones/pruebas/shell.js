@@ -743,7 +743,7 @@ function pestana(v, o, p){
 window.UIx = {seguro:seguro, blindar:blindar, ico:ico, esc:esc, $:$, $$:$$, dur:dur, fecha:fecha, dinero:dinero, sil:sil, silVer:silVer, pc:pc, arriba:arriba, chipEstado:chipEstado, tiempo:tiempo,
   progreso:progreso, progresoCaja:progresoCaja, UI:UI, U:U, alcance:alcance, bodegaUsuario:bodegaUsuario, pintar:pintar, ir:ir, entrar:entrar, buscar:buscar, norm:norm,
   rutaInfo:rutaInfo, alertas:alertas, pop:pop, cerrarPop:cerrarPop, abrirPanel:abrirPanel, cerrarPanel:cerrarPanel, abrirModal:abrirModal, cerrarModal:cerrarModal,
-  confirmar:confirmar, toast:toast, toastError:toastError, hacer:hacer, ejecutar:ejecutar, accionPrincipal:accionPrincipal, botonAccion:botonAccion, menuVeh:menuVeh,
+  confirmar:confirmar, fichaVeh:fichaVeh, toast:toast, toastError:toastError, hacer:hacer, ejecutar:ejecutar, accionPrincipal:accionPrincipal, botonAccion:botonAccion, menuVeh:menuVeh,
   menuDemo:menuDemo, modalProblema:modalProblema, elegirResp:elegirResp, abrirVeh:abrirVeh, guardarFoto:guardarFoto, modalRevision:modalRevision, modalResolver:modalResolver, pedirSerie:pedirSerie};
 B.alCambiar(function(){ pintar() });
 
