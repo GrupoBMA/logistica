@@ -16,7 +16,7 @@ var ESTACIONES = [
   {id:'revision', n:'Revisión, mecánica y activación', ic:'clipboard'},
   {id:'final', n:'Revisión final', ic:'shield'}
 ];
-var T = {cont:null, bod:localStorage.getItem('bma-tablet-bodega') || null, persona:null, elegido:null, pin:'', est:null, veh:null, rev:null, det:'', fotos:[], q:'', guardando:false};
+var T = {cont:null, bod:localStorage.getItem('bma-tablet-bodega') || null, persona:null, elegido:null, pin:'', est:null, veh:null, rev:null, det:'', fotos:[], q:'', guardando:false, cambio:null};
 
 /* ---------- Fotos (también las usa la computadora: "Agregar foto" de la ficha) ---------- */
 // Achica la foto (lado mayor 1280 px, JPEG) antes de subirla, para no gastar datos ni espacio
@@ -42,12 +42,12 @@ function preparar(file){
 }
 function quien(){ var u = X.U(); return X.UI.persona ? X.UI.persona.nombre : u ? u.nombre : '' }
 // Sube la foto y la anota en el vehículo; regresa una promesa
-function guardar(v, prep, nota){
+function guardar(v, prep, nota, fase){
   var ts = Date.now(), ruta = v.id + '/' + ts + '-' + Math.random().toString(36).slice(2, 7) + '.jpg';
   return Datos.subirFoto(ruta, prep.blob, prep.url).then(function(guardada){
-    var f = {tipo:'foto', veh:v.id, fase:v.fase, ruta:guardada, ts:ts, quien:quien(), nota:nota || null};
+    var f = {tipo:'foto', veh:v.id, fase:fase || v.fase, ruta:guardada, ts:ts, quien:quien(), nota:nota || null};
     return Datos.guardarAccion(f).then(function(){
-      (B.S.fotos[v.id] = B.S.fotos[v.id] || []).push({ts:ts, fase:v.fase, ruta:guardada, src:prep.url, quien:f.quien, nota:f.nota});
+      (B.S.fotos[v.id] = B.S.fotos[v.id] || []).push({ts:ts, fase:f.fase, ruta:guardada, src:prep.url, quien:f.quien, nota:f.nota});
       return f;
     });
   });
@@ -74,6 +74,12 @@ function datosVeh(v){
     (v.serie ? '<span>Serie ' + esc(v.serie) + '</span>' : '') + (v.especial ? '<span class="chip navy">Especial</span>' : '');
 }
 
+function teclado(titulo, pista){
+  return '<div class="tab-b"><div class="pin"><b style="font-size:20px">' + esc(titulo) + '</b><div class="pin-pts">' + [0, 1, 2, 3].map(function(i){ return '<i class="' + (T.pin.length > i ? 'on' : '') + '"></i>' }).join('') + '</div>' +
+    (T.pinMal ? '<span style="color:var(--red-t);font-weight:600">PIN incorrecto</span>' : '<span style="color:var(--muted)">' + (esc(pista) || '&nbsp;') + '</span>') +
+    '<div class="pin-k">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function(k){ return k === '' ? '<span></span>' : '<button data-k="' + k + '">' + k + '</button>' }).join('') + '</div></div></div>';
+}
+
 function pintar(){
   var c = T.cont; if(!c) return;
   var top = function(titulo, atras){
@@ -84,10 +90,12 @@ function pintar(){
       // El título de la estación va en su propio renglón, abajo de la barra (pedido del usuario, 15-dic-2026: no se alcanzaba a ver)
       '<h1 class="tb-tit">' + esc(titulo) + '</h1>' };
   var h = '';
-  if(!T.bod){
-    h = top('¿De qué bodega es esta tablet?') + '<div class="tab-b"><div class="est">' + B.BODEGAS.map(function(b){
+  if(!T.bod || T.cambio === 'escoger'){
+    h = top('¿De qué bodega es esta tablet?', T.bod ? 'cambio' : '') + '<div class="tab-b"><div class="est">' + B.BODEGAS.map(function(b){
       return '<button class="est-o" data-bod="' + b.id + '"><span class="ic">' + ico('layers') + '</span><b>' + esc(b.nombre) + '</b><small>' + esc(b.apodo || '') + '</small></button>' }).join('') +
       '</div><p class="tb-nota">Se escoge una sola vez; la tablet la recuerda.</p></div>';
+  } else if(T.cambio === 'pin'){
+    h = top('Cambiar bodega', 'cambio') + teclado('Escribe el PIN de alguien de ' + B.bodega(T.bod).nombre, '');
   } else if(!T.persona && !T.elegido){
     var ps = PERSONAS.filter(function(p){ return p.bodega === T.bod });
     h = top('¿Quién eres?') + '<div class="tab-b"><div class="pin"><div class="quien">' + ps.map(function(p){
@@ -95,9 +103,7 @@ function pintar(){
       '<button class="tb-link" data-cambod>' + esc(bodNom(T.bod)) + ' · Cambiar bodega</button></div></div>';
   } else if(!T.persona){
     var pp = persona(T.elegido);
-    h = top(pp.nombre, 'quien') + '<div class="tab-b"><div class="pin"><b style="font-size:20px">Escribe tu PIN</b><div class="pin-pts">' + [0, 1, 2, 3].map(function(i){ return '<i class="' + (T.pin.length > i ? 'on' : '') + '"></i>' }).join('') + '</div>' +
-      (T.pinMal ? '<span style="color:var(--red-t);font-weight:600">PIN incorrecto</span>' : '<span style="color:var(--muted)">PIN de prueba: ' + pp.pin + '</span>') +
-      '<div class="pin-k">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function(k){ return k === '' ? '<span></span>' : '<button data-k="' + k + '">' + k + '</button>' }).join('') + '</div></div></div>';
+    h = top(pp.nombre, 'quien') + teclado('Escribe tu PIN', 'PIN de prueba: ' + pp.pin);
   } else if(!T.est){
     h = top('¿Qué vas a revisar?') + '<div class="tab-b"><div class="est">' + ESTACIONES.map(function(e){
       var n = deEst(e.id).length;
@@ -151,6 +157,21 @@ function salirDe(fn){
 // El técnico sigue adentro si se recarga la página (solo en esta tablet, sessionStorage); regresa a la pantalla principal
 function recordarPersona(p){ try{ if(p) sessionStorage.setItem('bma-tablet-persona', p.id); else sessionStorage.removeItem('bma-tablet-persona') }catch(e){} }
 
+// Quién lo movió, a dónde y a qué hora: lo último de su historial
+function yaCambio(v){
+  if(!v) return 'Ya no está en la lista de la bodega.';
+  var ult = v.historial.filter(function(x){ return x.accion === 'entra' }).slice(-1)[0], f = B.fase(v.fase), a = f ? f.nombre : 'otra estación';
+  if(!ult) return remDe(v) + ' ahora está en ' + a + '.';
+  var d = new Date(ult.ts), hoy = d.toDateString() === new Date().toDateString();
+  return (ult.quien || 'Alguien más') + ' pasó ' + remDe(v) + ' a ' + a + (hoy ? '' : ' el ' + d.toLocaleDateString('es-MX', {day:'numeric', month:'long'})) + ' a las ' + d.toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}).replace(/\.$/, '') + '.';
+}
+// Ventana grande que se queda hasta picar Entendido
+function avisoGrande(t, txt){
+  X.seguro(t, txt, 'Entendido', null, null);
+  var w = document.querySelector('.np-ven.seguro'); if(!w) return;
+  w.classList.add('tb-aviso'); if(w.previousElementSibling) w.previousElementSibling.onclick = null;
+}
+
 function terminar(){
   var malos = T.rev.filter(function(x){ return x.r === 'mal' }), fin = T.est === 'final';
   if(malos.length && !(T.det || '').trim()){ X.toastError('Escribe qué encontraste'); return }
@@ -161,10 +182,12 @@ function terminar(){
   Datos.cargar().then(function(){
     var v = B.V(id);
     if(!v || v.fase !== fase0){
-      var ult = v && v.historial.filter(function(x){ return x.ts > T.abierto }).slice(-1)[0];
-      var hora = ult ? new Date(ult.ts).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) : '';
-      X.toastError(ult ? 'Ya lo revisó ' + (ult.quien || 'alguien más') + ' a las ' + hora : 'Este vehículo ya no está en esta revisión');
-      cerrarRevision(); pintar(); return;
+      // La nota y las fotos de lo que salió mal se quedan en la ficha (punto 6, 17-dic-2026). Si no se pueden guardar, la revisión sigue abierta
+      var txt = yaCambio(v), guarda = v && malos.length;
+      return Promise.all(guarda ? T.fotos.map(function(p){ return guardar(v, p, T.det.trim(), fase0) }) : []).then(function(){
+        cerrarRevision(); pintar();
+        avisoGrande('Este vehículo ya cambió', txt + (guarda ? ' Tu nota y tus fotos quedaron en su ficha, en Fotografías.' : ''));
+      });
     }
     var nota = malos.length ? T.det.trim() : null;
     return Promise.all(T.fotos.map(function(p){ return guardar(v, p, nota) })).then(function(){
@@ -181,11 +204,12 @@ function clic(e){
   var d = b.dataset;
   if(d.demo !== undefined){ X.menuDemo(b); return }
   if(d.act !== undefined){ actualizar(true); return }
-  if(d.bod){ T.bod = d.bod; localStorage.setItem('bma-tablet-bodega', d.bod); X.U().bodega = d.bod; pintar(); return }
-  if(d.cambod !== undefined){ T.bod = null; localStorage.removeItem('bma-tablet-bodega'); pintar(); return }
+  if(d.bod){ T.bod = d.bod; T.cambio = null; localStorage.setItem('bma-tablet-bodega', d.bod); X.U().bodega = d.bod; pintar(); return }
+  if(d.cambod !== undefined){ X.seguro('¿Cambiar la bodega de esta tablet?', 'Ahora es de ' + bodNom(T.bod) + '. Te va a pedir el PIN de alguien de esa bodega.', 'Sí, cambiar', function(){ T.cambio = 'pin'; T.pin = ''; T.pinMal = false; pintar() }, 'No', true); return }
   if(d.salir !== undefined){ salirDe(function(){ T.persona = null; X.UI.persona = null; recordarPersona(null); T.elegido = null; T.est = null; cerrarRevision(); T.pin = ''; pintar() }); return }
   if(d.atras){
     if(d.atras === 'veh'){ salirDe(function(){ cerrarRevision(); pintar() }); return }
+    if(d.atras === 'cambio'){ T.cambio = null; T.pin = ''; T.pinMal = false }
     if(d.atras === 'quien'){ T.elegido = null; T.pin = '' }
     if(d.atras === 'est'){ T.est = null; T.q = '' }
     pintar(); return;
@@ -194,6 +218,13 @@ function clic(e){
   if(d.k !== undefined){
     T.pinMal = false;
     if(d.k === '⌫') T.pin = T.pin.slice(0, -1); else if(T.pin.length < 4) T.pin += d.k;
+    if(T.cambio === 'pin'){
+      if(T.pin.length === 4){
+        if(PERSONAS.some(function(x){ return x.bodega === T.bod && x.pin === T.pin })) T.cambio = 'escoger'; else T.pinMal = true;
+        T.pin = '';
+      }
+      pintar(); return;
+    }
     if(T.pin.length === 4){ var p = persona(T.elegido); if(p.pin === T.pin){ T.persona = p; X.UI.persona = p; recordarPersona(p) } else { T.pinMal = true; T.pin = '' } }
     pintar(); return;
   }
@@ -220,7 +251,7 @@ function actualizar(aviso){
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) refrescar() });
 window.Tablet = {
   abrir:function(c){
-    T.cont = c; T.persona = null; T.elegido = null; T.est = null; cerrarRevision(); T.pin = ''; X.UI.persona = null;
+    T.cont = c; T.persona = null; T.elegido = null; T.est = null; T.cambio = null; cerrarRevision(); T.pin = ''; X.UI.persona = null;
     var guard = null; try{ guard = persona(sessionStorage.getItem('bma-tablet-persona')) }catch(e){}
     if(guard && guard.bodega === T.bod){ T.persona = guard; X.UI.persona = guard }
     if(T.bod) X.U().bodega = T.bod;

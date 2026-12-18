@@ -632,3 +632,8 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
   .nav a{width:58px;height:54px;border-radius:12px}
   .nav a svg.i{width:25px;height:25px}
 }
+/* Tablet: aviso grande cuando alguien más movió el vehículo (punto 6, 17-dic-2026) */
+.np-ven.tb-aviso{width:min(560px,92vw)}
+.tb-aviso .np-vh b{font-size:24px}
+.tb-aviso .np-vb p{font-size:20px!important;line-height:1.4}
+.tb-aviso .np-vp .btn{height:56px;padding:0 28px;font-size:19px}
