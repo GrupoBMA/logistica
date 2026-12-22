@@ -136,6 +136,7 @@ function pintar(){
     preparar(tf.files[0]).then(function(p){ T.fotos.push(p); pintar() }, function(e){ X.toastError(e.message) });
   };
   var td2 = $('#tDet', c); if(td2) td2.oninput = function(){ T.det = td2.value };
+  X.anotarCapa();
 }
 
 function abrirRevision(v){
@@ -208,6 +209,7 @@ function clic(e){
   if(d.cambod !== undefined){ X.seguro('¿Cambiar la bodega de esta tablet?', 'Ahora es de ' + bodNom(T.bod) + '. Te va a pedir el PIN de alguien de esa bodega.', 'Sí, cambiar', function(){ T.cambio = 'pin'; T.pin = ''; T.pinMal = false; pintar() }, 'No', true); return }
   if(d.salir !== undefined){ salirDe(function(){ T.persona = null; X.UI.persona = null; recordarPersona(null); T.elegido = null; T.est = null; cerrarRevision(); T.pin = ''; pintar() }); return }
   if(d.atras){
+    if(T.guardando) return;
     if(d.atras === 'veh'){ salirDe(function(){ cerrarRevision(); pintar() }); return }
     if(d.atras === 'cambio'){ T.cambio = null; T.pin = ''; T.pinMal = false }
     if(d.atras === 'quien'){ T.elegido = null; T.pin = '' }

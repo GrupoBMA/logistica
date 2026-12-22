@@ -767,6 +767,39 @@ function releer(){
 setInterval(releer, 20000);
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) releer() });
 window.addEventListener('hashchange', function(){ cerrarPanel(); pintar() });
+/* Botón atrás del navegador (22-dic-2026, pedido del usuario): primero cierra lo que esté abierto (ficha, ventana, lista, menú);
+   en la tablet regresa a la pantalla anterior; con algo capturado, pregunta. Al abrir algo se agrega un paso al historial
+   ("capa"): atrás sale de ese paso y se cierra la capa de encima, igual que con Esc. Si se cerró con la ✕, el paso sobra y se brinca. */
+var hist = history.state && history.state.n != null ? history.state : null;
+if(!hist){ hist = {n:0}; history.replaceState(hist, '') }
+function hayVentana(){ return !!$('.np-ven,.modal,.panel,.pop') }
+function hayCapa(){ var u = U(); return hayVentana() || !!$('.mv-lado.abierta') || !!(u && u.rol === 'tablet' && $('.tab-atras[data-atras]')) }
+function anotarCapa(){ if(!hist.capa && hayCapa()){ hist = {n:hist.n + 1, capa:1}; history.pushState(hist, '') } }
+function esc27(){ document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true})) }
+function cerrarCapa(){
+  if(!$('.np-ven,.pop') && modalAbierto && !modalAbierto.seguro && modalAbierto.el.dataset.tocado){
+    seguro('¿Salir sin guardar?', 'Se va a perder lo que capturaste.', 'Sí, salir', esc27); return;
+  }
+  if(hayVentana() || $('.mv-lado.abierta')){ esc27(); return }
+  var b = $('.tab-atras[data-atras]'); if(b) b.click();
+}
+window.addEventListener('popstate', function(e){
+  var antes = hist, st = e.state;
+  if(!st || st.n == null){ hist = {n:antes.n + 1}; history.replaceState(hist, ''); return }   // pantalla nueva del menú
+  hist = st;
+  if(!antes.capa || st.n >= antes.n) return;
+  if(!hayCapa()){ history.back(); return }
+  cerrarCapa();
+  if(hayCapa()) history.forward();   // todavía queda algo abierto: se regresa a su paso
+});
+new MutationObserver(anotarCapa).observe(document.body, {childList:true});
+// Lo que se escribe o escoge en una ventana cuenta como capturado
+function tocar(e){
+  var m = modalAbierto && modalAbierto.el; if(!m || !m.contains(e.target)) return;
+  if(e.type === 'input' || e.target.closest('.modal-b button') && $('input,textarea,.np-c', m)) m.dataset.tocado = '1';
+}
+document.addEventListener('input', tocar, true); document.addEventListener('click', tocar, true);
+window.UIx.anotarCapa = anotarCapa;
 // Arranca cuando datos.js ya leyó Supabase
 function arrancar(){
   UI.bodega = localStorage.getItem('bma-demo-bodega') || 'todas';

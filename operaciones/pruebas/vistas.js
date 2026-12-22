@@ -256,6 +256,8 @@ function esRem(v, q){
   var num = qRem(o.num), fin = '-' + qRem(o.sucursal), solo = o.sucursal && num.slice(-fin.length) === fin ? num.slice(0, -fin.length) : num;
   return solo.indexOf(q) === 0 || num.indexOf(q) === 0;
 }
+// Un aditamento por su remisión: la de su vehículo o, si se vende solo, la suya
+function esRemH(t, q){ return t.etapa !== 'montado' && (t.veh ? esRem(t.veh, q) : qRem((t.venta || {}).remision).indexOf(q) === 0) }
 Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   var vista = mem('prodVistaBod', 'lista'), para = mem('prodPara', 'ventas');
   // Tres pestañas: Ventas · Para stock · Herrería, cada una con su menú (pedido del usuario, 16-dic-2026)
@@ -274,7 +276,8 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   // Al buscar, la Lista deja solo las remisiones buscadas (sin importar la pestaña Ventas/Showroom)
   var vs = vista !== 'lista' ? base : q ? hallados : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : para === 'herreria' ? false : esVenta(v) });
   // Todos · En producción · Por armar · Esperan piezas (abre en Todos para que nada se esconda)
-  var esH = para === 'herreria' && vista === 'lista' && !qRem(PQ), est = esH ? mem('prodEstH', 'h-todos') : mem('prodEstado', 'todos'), cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0, cp:0};
+  // En Herrería el buscador filtra los aditamentos (22-dic-2026)
+  var esH = para === 'herreria' && vista === 'lista', est = esH ? mem('prodEstH', 'h-todos') : mem('prodEstado', 'todos'), cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0, cp:0};
   if(esH && !MENU_H.some(function(m){ return m[0] === est })) est = 'h-todos';
   if(!esH && est.indexOf('h-') === 0) est = 'todos';
   // CP pendiente (15-dic-2026): las ventas sin código postal, en cualquier paso menos entregadas
@@ -282,15 +285,15 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   if(vista === 'lista' && !q) vs = vs.filter(function(v){ var g = grupoDe(v); return est === 'todos' ? g !== 'entregado' : est === 'cp' ? g !== 'entregado' && sinCP(v) : g === est });
   // Herrería: los conjuntos de la pestaña Ventas (lo que lleva remisión) o Showroom (showroom y existencia)
   var tsTodos = deTaller(), nVenH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && esVentaH(t) }).length, nSrH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && !esVentaH(t) }).length;
-  var ts = tsTodos, nH = nVenH + nSrH;
+  var ts = esH && q ? tsTodos.filter(function(t){ return esRemH(t, q) }) : tsTodos, nH = nVenH + nSrH;
   var h = '<div class="pbar">' + seg([['lista', 'Lista', 'list'], ['mapa', 'Mapa', 'map']], vista, 'vista') +
     '<div class="busca busca-rem">' + ico('search') + '<input id="bRem" inputmode="search" placeholder="Remisión" autocomplete="off" value="' + esc(PQ) + '">' +
       (PQ ? '<button class="busca-x" id="bRemX" title="Borrar">' + ico('x') + '</button>' : '') + '</div>' +
-    (vista === 'lista' && !q ? seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Para stock', null, base.length - nVen], ['herreria', 'Herrería', null, nH]], para, 'para') : '') +
+    (vista === 'lista' && (!q || esH) ? seg([['ventas', 'Ventas', null, nVen], ['showroom', 'Para stock', null, base.length - nVen], ['herreria', 'Herrería', null, nH]], para, 'para') : '') +
     '<button class="btn pri" data-hnuevo style="margin-left:auto">' + ico('plus') + 'Nuevo pedido</button>' +
     (q && vista !== 'lista' ? '<span class="busca-n">' + (hallados.length ? hallados.length + (hallados.length === 1 ? ' vehículo' : ' vehículos') : 'No hay esa remisión') + '</span>' : '') + '</div>';
   if(vista === 'lista') h += '<div class="lst' + (q ? ' sin-menu' : '') + '">' + (q ? '' : esH ? menuLado(MENU_H, est, cuentaHerreria(ts), 'est') : menuLado(EST, est, cuentaEst, 'est')) + '<div class="lst-d">' +
-    (q && !vs.length ? '<div class="lista">' + vacio('No hay esa remisión', 'Revisa el número.') + '</div>' : esH && !q ? listaHerreria(ts, est) : listaGrupos(vs)) + '</div></div>';
+    (q && !(esH ? ts : vs).length ? '<div class="lista">' + vacio(esH ? 'No hay aditamentos de esa remisión' : 'No hay esa remisión', 'Revisa el número.') + '</div>' : esH ? listaHerreria(ts, q ? 'h-todos' : est) : listaGrupos(vs)) + '</div></div>';
   // Mapa: el de la bodega de la app de siempre, sin Recibir, Contenedores, Plan, Órdenes ni Control (mapa-bodega.js)
   // Mapa = la bodega de pie a la izquierda y la lista a la derecha (mapa-lista.js, 14-dic-2026)
   if(vista === 'mapa') h += '<div id="mpBod"></div>';
@@ -575,7 +578,8 @@ function pedidoVehiculo(tipo, opts){
         '<div><div class="lbl">Cantidad</div><span class="stepper"><button data-n="-1">−</button><input id="pvN" value="' + (f.n == null ? '' : f.n) + '" placeholder="0" inputmode="numeric"><button data-n="1">+</button></span></div></div>';
       if(f.esp){
         var hid = /hidr/i.test(x.conf), cs = [];
-        if(!hid) cs.push(campoNP('caja', 'Caja', f.caja || 'Ninguna', true));
+        // El hidráulico no lleva caja: el campo se queda en gris y dice por qué (22-dic-2026)
+        cs.push(hid ? '<button class="np-c" disabled><small>Caja</small><span class="np-v">No va con hidráulico</span></button>' : campoNP('caja', 'Caja', f.caja || 'Ninguna', true));
         if(!f.caja) cs.push(campoNP('trasera', 'Parte trasera', f.trasera || 'Pick up', true));
         if(!esToldo(f.caja)) cs.push(campoNP('toldo', 'Frente', f.toldo || 'Ninguno', true));
         if(cs.length === 1) cs.push('<span></span>');
@@ -1532,7 +1536,7 @@ function filaH(t){
 }
 // En el Mapa, Herrería muestra los aditamentos, no los vehículos (pedido del usuario, 14-dic-2026)
 Vistas.conjuntosMapa = function(q){
-  return deTaller().filter(function(t){ return t.etapa !== 'montado' && (!q || (t.veh ? esRem(t.veh, q) : String(t.venta.remision || '').toLowerCase().indexOf(q) === 0)) })
+  return deTaller().filter(function(t){ return t.etapa !== 'montado' && (!q || esRemH(t, q)) })
     .sort(function(a, b){ return a.llegada - b.llegada || a.real - b.real });
 };
 Vistas.filaAditMapa = function(t){
@@ -1836,6 +1840,7 @@ function recibirCont(ct){
   function abrirCont(){
     vista = 'cont'; edita = null; F = null;
     m = X.abrirModal(ct ? 'Corregir contenedor' : 'Recibir contenedor', '', '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" id="rcGuardar">' + (ct ? 'Guardar cambios' : 'Guardar contenedor') + '</button>', {sinFoco:true});
+    if(R.numero || R.lineas.length) m.dataset.tocado = '1';
     m.onclick = clic; dib();
   }
   function abrirVeh(i){

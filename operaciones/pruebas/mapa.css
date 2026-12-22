@@ -637,3 +637,23 @@ svg.linea.en-mapa .mp-num{font-size:2.1px}
 .tb-aviso .np-vh b{font-size:24px}
 .tb-aviso .np-vb p{font-size:20px!important;line-height:1.4}
 .tb-aviso .np-vp .btn{height:56px;padding:0 28px;font-size:19px}
+/* Mapa en laptop: todo el ancho, y la lista encima a la derecha (22-dic-2026) */
+.mv.lap{position:relative}
+.mv.lap .mv-lado{position:absolute;top:0;right:0;bottom:0;width:min(500px,60%);box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.mv.lap .mv-lado.cerrada{display:none}
+.mv.lap .mv-cab{grid-template-columns:44px minmax(0,1fr) 44px 44px}
+.mv-svg.lap .mv-t{font-size:31px}
+.mv-svg.lap .mv-st{font-size:24px}
+.mv-svg.lap .mv-n{font-size:22px}
+.mv-svg.lap .mv-mas{font-size:25px}
+/* Campo que no aplica: en gris y con el motivo */
+.np-c[disabled]{background:rgba(0,0,0,.05);box-shadow:none;cursor:default}
+.np-c[disabled] .np-v{font-weight:500}
+/* Tablet: un vehículo por renglón, dibujo chico a la izquierda (22-dic-2026) */
+.tvs{grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
+.tvs-o{flex-direction:row;align-items:center;gap:16px;padding:12px 16px 12px 12px}
+.tvs-o .sil-c{width:128px;flex:none}
+.tvs-o .tb-dat{min-width:0}
+.tvs-o .tb-dat .tb-rem{font-size:22px}
+/* Botón de la foto a todo lo ancho */
+.tb-ft.nueva{grid-column:1/-1;aspect-ratio:auto;flex-direction:row;min-height:76px;font-size:18px;gap:12px}
