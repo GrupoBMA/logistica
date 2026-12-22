@@ -417,7 +417,7 @@ var A = {
     anotar('Contenedor corregido', 'Contenedor ' + d.numero);
   },
   // Corregir la revisión de un contenedor ya revisado (página de pruebas, 15-dic-2026): rehace los kits que no se han usado
-  corregirRevision: function(c, recibido, danos, faltan){
+  corregirRevision: function(c, recibido, danos, faltan, motivo){
     if(c.estado !== 'revisado') throw 'Este contenedor todavía no se revisa';
     var de = S.kits.filter(function(k){ return k.contenedor === c.id }), usados = function(ver, col){ return de.filter(function(k){ return k.version === ver && k.color === col && k.estado !== 'disponible' }).length };
     de.filter(function(k){ return k.estado !== 'disponible' }).forEach(function(k){
@@ -427,7 +427,8 @@ var A = {
     for(var i = S.kits.length - 1; i >= 0; i--) if(S.kits[i].contenedor === c.id && S.kits[i].estado === 'disponible') S.kits.splice(i, 1);
     recibido.forEach(function(l){ for(var j = usados(l.ver, l.col); j < l.n; j++){ S.seq.kit++; S.kits.push({id:'K-' + S.seq.kit, bodega:c.bodega, version:l.ver, color:l.col, estado:'disponible', serie:serieNueva(l.ver), vehiculo:null, contenedor:c.id}) } });
     c.recibido = recibido; c.danos = danos; c.faltan = faltan;
-    anotar('Revisión corregida', 'Contenedor ' + (c.numero || c.id));
+    if(motivo) (c.correcciones = c.correcciones || []).push({ts:Date.now(), quien:usuarioActual(), motivo:motivo});
+    anotar('Revisión corregida', 'Contenedor ' + (c.numero || c.id) + (motivo ? ' · ' + motivo : ''));
   },
   anularContenedor: function(c){
     if(c.estado !== 'por revisar') throw 'Ya se revisó: ya no se puede anular';

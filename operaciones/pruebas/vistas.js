@@ -345,20 +345,24 @@ function menuLado(ops, actual, n, attr){
     return '<button class="lm-op' + (e[0] === actual ? ' on' : '') + '" data-' + attr + '="' + e[0] + '"><span class="lm-ic">' + ico(e[2]) + '</span><span class="lm-n">' + e[1] + '</span>' + (n[e[0]] == null ? '' : '<span class="lm-c">' + n[e[0]] + '</span>') + '</button>';
   }).join('') + '</nav>';
 }
-function repartirKits(vs){
-  var g = {}, usados = {};
+function repartirKits(vs){ return asignarKits(vs).g }
+// Regresa también qué kits ya tienen dueño. Un vehículo que no se ha guardado trae su orden en _o (Nuevo pedido, 22-dic-2026)
+function asignarKits(vs){
+  var g = {}, usados = {}, orden = function(v){ return v._o || B.ordenDe(v) };
   var pend = vs.filter(function(v){ return v.fase === 'orden' || v.fase === 'plan' });
   pend.sort(function(a, b){
-    var A = B.ordenDe(a), Z = B.ordenDe(b);
+    var A = orden(a), Z = orden(b);
     return (b.fase === 'plan') - (a.fase === 'plan') || (A.tipo === 'venta' ? 0 : 1) - (Z.tipo === 'venta' ? 0 : 1) || (A.fecha || 0) - (Z.fecha || 0);
   });
   pend.forEach(function(v){
+    // Lo que está en el plan ya tiene su kit reservado: no toma otro
+    if(v.fase === 'plan' && v.kit){ g[v.id] = 'armar'; return }
     if(v.estado === 'espera'){ g[v.id] = 'espera'; return }
     var k = B.kitsLibres(v.bodega, v.version, v.color).filter(function(k){ return !usados[k.id] })
       .sort(function(a, b){ return (b.color === v.color) - (a.color === v.color) })[0];
     if(k){ usados[k.id] = 1; g[v.id] = 'armar' } else g[v.id] = 'espera';
   });
-  return g;
+  return {g:g, usados:usados};
 }
 // En Todos van primero los de producción, luego Por armar y al final Esperan piezas, cada grupo con su título
 // Sin separar por grupo: el menú de la izquierda filtra. Van como en el Drive, en el orden en que se subieron
@@ -470,6 +474,8 @@ function menuFiltro(b, k, vs){
 
 /* ---------- Nueva orden en 3 pasos ---------- */
 /* Aviso encima de la ventana del pedido, sin cerrarla (el de siempre reemplazaba la ventana y se perdía lo capturado; pedido del usuario, 14-dic-2026) */
+// "Remisión, Vendedor y Destino"
+function listaY(a){ return a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0] || '' }
 function avisoEncima(t){
   var v = document.createElement('div'); v.className = 'np-velo';
   var w = document.createElement('div'); w.className = 'np-ven';
@@ -496,9 +502,22 @@ function pedidoVehiculo(tipo, opts){
     if(d > 0) return '<span class="chip naranja">Solo ' + (d === 1 ? 'hay 1 kit' : 'hay ' + d + ' kits') + '</span>';
     return '<span class="chip naranja">Sin kits · esperará piezas</span>';
   }
-  function disp(l, sinEsta){
-    var usados = P.lineas.filter(function(x){ return x !== sinEsta && x.ver === l.ver }).reduce(function(s, x){ return s + x.n }, 0);
-    return B.kitsLibres(P.bodega, l.ver).length - usados;
+  /* Los kits se cuentan por color y como se van a repartir al guardar: primero los pedidos que ya estaban y luego las líneas de
+     este pedido, en orden (22-dic-2026; antes contaba los de cualquier color y decía "Hay kits" de más) */
+  function reparto(lineas){
+    var vs = S().vehiculos.filter(function(v){ return v.bodega === P.bodega && (v.fase === 'orden' || v.fase === 'plan') });
+    lineas.forEach(function(l, i){ for(var k = 0; k < l.n; k++) vs.push({id:'_' + i + '_' + k, bodega:P.bodega, version:l.ver, color:l.col, fase:'orden', estado:'pendiente', _o:{tipo:tipo, fecha:Date.now() + B.DIA}}) });
+    return asignarKits(vs);
+  }
+  function disp(l){
+    var i = P.lineas.indexOf(l), g = reparto(P.lineas).g, n = 0;
+    for(var k = 0; k < l.n; k++) if(g['_' + i + '_' + k] === 'armar') n++;
+    return n;
+  }
+  // Kits de ese color que quedan libres para el vehículo que se está escogiendo
+  function libresColor(ver, col){
+    var us = reparto(P.lineas.filter(function(l, i){ return i !== edita })).usados;
+    return B.kitsLibres(P.bodega, ver, col).filter(function(k){ return !us[k.id] }).length;
   }
   function campoNP(id, lab, val, gris){ return '<button class="np-c' + (val && !gris ? ' lleno' : '') + '" data-np="' + id + '"><small>' + lab + '</small><span class="np-v">' + (val || 'Escoge') + '</span>' + ico('chevD') + '</button>' }
   function noVa(nombre, v){
@@ -566,9 +585,9 @@ function pedidoVehiculo(tipo, opts){
     }
   }
   function formHTML(){
-    var f = P.form, x = f.ver && B.ver(f.ver), k0 = x ? B.kitsLibres(P.bodega, x.id).length : 0, h = '<div class="np-fv">';
+    var f = P.form, x = f.ver && B.ver(f.ver), k0 = x ? (f.col ? libresColor(x.id, f.col) : B.kitsLibres(P.bodega, x.id).length) : 0, h = '<div class="np-fv">';
     h += x ? '<button class="np-mod" data-np="modelo">' + X.silVer(x.id, f.col) + '<span class="np-mt"><b>' + x.modelo + '</b><span class="vc-cars">' + carsDe(x).map(function(t){ return '<span>' + esc(t) + '</span>' }).join('') + '</span></span>' +
-      '<span class="vc-kits' + (k0 ? ' hay' : '') + '">' + kitsTxt(k0) + '</span><span class="np-cambiar">Cambiar</span></button>'
+      '<span class="vc-kits' + (k0 ? ' hay' : '') + '">' + kitsTxt(k0) + (f.col ? ' en ' + esc(B.color(f.col).nombre) : '') + '</span><span class="np-cambiar">Cambiar</span></button>'
       : '<button class="np-c" data-np="modelo"><span class="np-v">Escoge el modelo</span>' + ico('chevR') + '</button>';
     if(x){
       var colr = f.col && B.color(f.col);
@@ -609,7 +628,7 @@ function pedidoVehiculo(tipo, opts){
         '<div class="der"><span class="chip azul">Del plan de armado</span><button class="icb" data-quitarp="' + i + '" title="Quitar">' + ico('x') + '</button></div></div>';
     }).join('') + '</div>';
     if(P.lineas.length) h += '<div class="grupo">' + P.lineas.map(function(l, i){
-      var d = disp(l, l), xx = B.ver(l.ver), extra = [l.caja].concat(l.acc).filter(Boolean);
+      var d = disp(l), xx = B.ver(l.ver), extra = [l.caja].concat(l.acc).filter(Boolean);
       return '<div class="fila-h np-linea" data-editar="' + i + '" title="Cambiar este vehículo"><span class="np-cant">' + l.n + '</span>' + X.silVer(l.ver, l.col) + '<div><b>' + xx.modelo + (xx.conf && xx.conf !== 'Normal' ? ' · ' + xx.conf : '') + '</b><small>' + B.color(l.col).nombre + (extra.length ? ' · Especial: ' + esc(extra.join(', ')) : '') + '</small></div><div class="der">' +
         chipKits(d, l.n) + '<button class="icb" data-quitar="' + i + '" title="Quitar">' + ico('x') + '</button></div></div>';
     }).join('') + '</div>';
@@ -681,8 +700,8 @@ function pedidoVehiculo(tipo, opts){
     if(t.id === 'pvListo'){ if(agregar()) abrirPedido() }
     if(t.id === 'pvAtras'){ if(salirPedido) salirPedido(); return }
     if(t.id === 'pvGuardar'){
-      var falta = tipo === 'venta' && (!P.remision || !P.sucursal || !P.vendedor || !P.destino);
-      if(falta){ P.err = true; dib(); avisoEncima('Faltan datos del pedido.'); return }
+      var falta = tipo === 'venta' ? [['Remisión', P.remision], ['Sucursal', P.sucursal], ['Vendedor', P.vendedor], ['Destino', P.destino]].filter(function(x){ return !x[1] }).map(function(x){ return x[0] }) : [];
+      if(falta.length){ P.err = true; dib(); avisoEncima('Falta: ' + listaY(falta) + '.'); return }
       if(tipo === 'venta' && P.cp && !/^\d{5}$/.test(P.cp)){ P.err = true; dib(); avisoEncima('El código postal lleva 5 números.'); return }
       if(!P.lineas.length && !P.tomados.length){ dib(); avisoEncima('Agrega al menos un vehículo.'); return }
       var datos = {tipo:'vehiculo', para:tipo, bodega:BOD_SB[P.bodega] || 'bodega1', sucursal:tipo === 'venta' ? P.sucursal : null, tomados:P.tomados.slice(),
@@ -1771,12 +1790,14 @@ function fichaCont(ct){
   h += '<div class="lbl">Contenido</div><div class="grupo">' + (ct.esperado.length ? ct.esperado.map(function(l){
     var cont = (ct.recibido || []).filter(function(x){ return x.ver === l.ver && l.cols.indexOf(x.col) >= 0 }), n = cont.reduce(function(s, x){ return s + x.n }, 0);
     return '<div class="fila-h"><span class="np-cant">' + l.n + '</span>' + X.silVer(l.ver, l.cols.length === 1 ? l.cols[0] : null) + '<div style="flex:1"><b>' + esc(verTxt(l.ver)) + '</b><small>' + puntos(l.cols) + esc(coloresTxt(l.cols)) + '</small>' +
-      (cont.length ? '<small>Se contaron: ' + cont.filter(function(x){ return x.n }).map(function(x){ return B.color(x.col).nombre + ' ' + x.n }).join(', ') + '</small>' : '') + '</div>' +
+      (cont.length ? '<small style="display:block">Se contaron: ' + cont.filter(function(x){ return x.n }).map(function(x){ return B.color(x.col).nombre + ' ' + x.n }).join(', ') + '</small>' : '') + '</div>' +
       (cont.length && n !== l.n ? '<span class="chip naranja">' + (n < l.n ? 'Faltan ' + (l.n - n) : 'Sobran ' + (n - l.n)) + '</span>' : '') + '</div>';
   }).join('') : '<div style="padding:14px;color:var(--muted)">Este contenedor no tiene el detalle en la página de pruebas.</div>') + '</div>';
   if(ct.estado !== 'por revisar') h += '<div class="lbl">Piezas dañadas</div><div class="grupo">' + (dan.length ? dan.map(function(d){
     return '<div class="fila-h"><div style="flex:1"><b>' + d.n + ' × ' + esc(d.pieza) + '</b></div>' + (d.reparable == null ? '' : '<span class="chip ' + (d.reparable ? 'azul' : 'rojo') + '">' + (d.reparable ? 'Reparable' : 'Irreparable') + '</span>') + '</div>';
   }).join('') : '<div style="padding:14px;color:var(--muted)">No hubo daños</div>') + '</div>';
+  if((ct.correcciones || []).length) h += '<div class="lbl">Correcciones</div><div class="grupo">' + ct.correcciones.slice().reverse().map(function(x){
+    return '<div class="fila-h"><div style="flex:1"><b class="rc-mot">' + esc(x.motivo) + '</b><small>' + X.fecha(x.ts, true) + (x.quien ? ' · ' + esc(x.quien) : '') + '</small></div></div>' }).join('') + '</div>';
   var rv = ct.estado === 'por revisar' && ct.esperado.length && puedeCapturar();
   var m = X.abrirModal('Contenedor ' + esc(numCont(ct)), h, '<button class="btn sec" data-x>Cerrar</button>' + (rv ? '<button class="btn pri" data-ok>Revisar contenedor</button>' : ''), {chico:true});
   $('[data-x]', m).onclick = X.cerrarModal;
@@ -1868,7 +1889,7 @@ function recibirCont(ct){
     if(t.id === 'rcListo'){ if(agregar()) abrirCont() }
     if(t.id === 'rcGuardar'){
       R.numero = String(R.numero || '').trim().toUpperCase();
-      if(!R.numero || !R.fecha){ R.err = true; dib(); avisoEncima('Faltan datos del contenedor.'); return }
+      if(!R.numero || !R.fecha){ R.err = true; dib(); avisoEncima('Falta: ' + listaY([!R.numero && 'Número de contenedor', !R.fecha && 'Fecha de llegada'].filter(Boolean)) + '.'); return }
       // Punto 5 (17-dic-2026): solo cuentan letras y números (C-900 = c 900 = C900).
       if(S().contenedores.some(function(x){ return x !== ct && x.estado !== 'anulado' && numLimpio(numCont(x)) === numLimpio(R.numero) })){ R.err = true; dib(); avisoEncima('Ya hay un contenedor con ese número.'); return }
       if(!R.lineas.length){ avisoEncima('Agrega al menos un vehículo.'); return }
@@ -1894,12 +1915,48 @@ function recibirCont(ct){
   }, true);
   abrirCont();
 }
+/* Pieza dañada: lista con buscador, y al final "+ Escribir otra pieza" (22-dic-2026: escrita a mano, la misma pieza quedaba de varias formas).
+   Salen las del catálogo y las que ya se escribieron en otros contenedores. */
+function escogerPiezaP(actual, propias, fn){
+  var vis = {}, lista = [], cl = function(t){ return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim() };
+  var mete = function(n){ n = String(n || '').trim(); if(n && cl(n) !== 'piezas danadas' && !vis[cl(n)]){ vis[cl(n)] = n; lista.push(n) } };
+  Datos.piezas().forEach(mete); S().contenedores.forEach(function(c){ (c.danos || []).forEach(function(d){ mete(d.pieza) }) }); propias.forEach(mete);
+  lista.sort(function(a, b){ return a.localeCompare(b, 'es') });
+  var v = document.createElement('div'); v.className = 'np-velo';
+  var w = document.createElement('div'); w.className = 'np-ven';
+  document.body.appendChild(v); document.body.appendChild(w);
+  var cerrar = function(){ v.remove(); w.remove(); document.removeEventListener('keydown', tecla, true) };
+  var cab = function(t){ return '<div class="np-vh"><b>' + t + '</b><button class="icb" data-vx>' + ico('x') + '</button></div>' };
+  var usar = function(t){ t = String(t || '').replace(/\s+/g, ' ').trim(); if(!t) return; t = vis[cl(t)] || t.charAt(0).toUpperCase() + t.slice(1); cerrar(); fn(t) };
+  var ops = function(q){ return lista.filter(function(n){ return cl(n).indexOf(cl(q)) >= 0 }).map(function(n){
+    return '<button class="np-op' + (n === actual ? ' on' : '') + '" data-pz="' + esc(n) + '"><span>' + esc(n) + '</span>' + (n === actual ? ico('check') : '') + '</button>' }).join('') +
+    '<button class="np-op np-otra" data-otra><span>+ Escribir otra pieza</span></button>' };
+  function pintarL(){
+    w.innerHTML = cab('¿Qué pieza?') + '<div class="np-vb">' + (lista.length > 8 ? '<input class="np-bus" placeholder="Buscar pieza">' : '') + '<div class="np-ops">' + ops('') + '</div></div>';
+    var i = $('.np-bus', w); if(i) i.oninput = function(){ $('.np-ops', w).innerHTML = ops(i.value) };
+  }
+  function pintarT(t){
+    w.innerHTML = cab('Escribe la pieza') + '<div class="np-vb"><input class="np-bus" maxlength="60" value="' + esc(t) + '"><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn sec" data-volver>Atrás</button><button class="btn pri" data-lista>Listo</button></div></div>';
+    $('.np-bus', w).focus();
+  }
+  function tecla(e){
+    if(e.key === 'Escape'){ e.stopImmediatePropagation(); cerrar() }
+    if(e.key === 'Enter' && $('[data-lista]', w)){ e.preventDefault(); e.stopImmediatePropagation(); usar($('.np-bus', w).value) }
+  }
+  document.addEventListener('keydown', tecla, true);
+  v.onclick = cerrar;
+  w.onclick = function(e){
+    var b = e.target.closest('button'); if(!b) return; var d = b.dataset, i = $('.np-bus', w);
+    if(d.vx != null) cerrar(); else if(d.pz != null) usar(d.pz); else if(d.otra != null) pintarT(i ? i.value : ''); else if(d.volver != null) pintarL(); else if(d.lista != null) usar(i.value);
+  };
+  pintarL();
+}
 // Revisar: cuántos llegaron de cada color (con un solo color basta "Coincide") y las piezas dañadas
 function revisarContP(ct, corrige){
   // Las cantidades empiezan en blanco, con el 0 de fondo (pedido del usuario, 15-dic-2026); al corregir, con lo que se contó
   var ya = function(ver, col){ var r = (ct.recibido || []).filter(function(x){ return x.ver === ver && x.col === col })[0]; return r ? r.n : null };
   var rec = ct.esperado.map(function(l){ return {ver:l.ver, esp:l.n, cols:l.cols.map(function(c){ return {col:c, n:corrige ? ya(l.ver, c) : null} })} });
-  var danos = corrige ? (ct.danos || []).map(function(d){ return {pieza:d.pieza, n:d.n, reparable:d.reparable !== false} }) : [];
+  var danos = corrige ? (ct.danos || []).map(function(d){ return {pieza:d.pieza, n:d.n, reparable:d.reparable !== false} }) : [], motivo = '', errMot = false;
   var m = X.abrirModal((corrige ? 'Corregir revisión ' : 'Revisar contenedor ') + esc(numCont(ct)), '', '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>' + (corrige ? 'Guardar cambios' : 'Guardar revisión') + '</button>', {sinFoco:true});
   function suma(l){ return l.cols.reduce(function(s, c){ return s + (c.n || 0) }, 0) }
   function dib(){
@@ -1913,10 +1970,11 @@ function revisarContP(ct, corrige){
         }).join('') + '</div>';
     }).join('') + '</div>';
     h += '<div class="lbl">Piezas dañadas</div><div class="grupo">' + (danos.length ? danos.map(function(d, i){
-      return '<div class="campo rc-d"><input data-dp="' + i + '" value="' + esc(d.pieza) + '" placeholder="Qué pieza"><span class="stepper"><button data-dd="' + i + '">−</button><input data-dn="' + i + '" value="' + (d.n == null ? '' : d.n) + '" placeholder="0" inputmode="numeric"><button data-du="' + i + '">+</button></span>' +
-        '<button class="pil' + (d.reparable ? ' on' : '') + '" data-dr="' + i + '">' + (d.reparable ? 'Reparable' : 'Irreparable') + '</button><button class="icb" data-dq="' + i + '">' + ico('x') + '</button></div>';
+      return '<div class="campo rc-d"><button class="np-c' + (d.pieza ? ' lleno' : '') + '" data-dp="' + i + '"><small>Pieza</small><span class="np-v">' + esc(d.pieza || 'Escoge') + '</span>' + ico('chevD') + '</button><span class="stepper"><button data-dd="' + i + '">−</button><input data-dn="' + i + '" value="' + (d.n == null ? '' : d.n) + '" placeholder="0" inputmode="numeric"><button data-du="' + i + '">+</button></span>' +
+        '<span class="seg">' + [[true, 'Reparable'], [false, 'Irreparable']].map(function(o){ return '<button data-dr="' + i + '" data-rv="' + (o[0] ? 1 : 0) + '" class="' + (d.reparable === o[0] ? 'on' : '') + '">' + o[1] + '</button>' }).join('') + '</span><button class="icb" data-dq="' + i + '" title="Quitar">' + ico('x') + '</button></div>';
     }).join('') : '<div style="padding:14px;color:var(--muted);font-size:14px">No hay piezas dañadas</div>') + '</div>' +
       '<button class="np-add" data-addd>' + ico('plus') + 'Agregar pieza dañada</button>';
+    if(corrige) h += '<div class="lbl">¿Por qué se corrige?</div><div class="grupo"><div class="campo' + (errMot && !motivo.trim() ? ' err' : '') + '"><textarea id="rcMot" rows="2" maxlength="300">' + esc(motivo) + '</textarea></div></div>';
     $('.modal-b', m).innerHTML = h;
   }
   m.onclick = function(e){
@@ -1925,27 +1983,30 @@ function revisarContP(ct, corrige){
     if(d.co) rec[+d.co].cols[0].n = rec[+d.co].esp;
     if(d.d){ var c = ij(d.d); c.n = Math.max(0, (c.n || 0) - 1) }
     if(d.u){ var c2 = ij(d.u); c2.n = (c2.n || 0) + 1 }
-    if(d.addd != null) danos.push({pieza:'', n:null, reparable:true});
+    if(d.addd != null) danos.push({pieza:'', n:null, reparable:null});
+    if(d.dp){ var iz = +d.dp; escogerPiezaP(danos[iz].pieza, danos.map(function(x){ return x.pieza }), function(t){ danos[iz].pieza = t; m.dataset.tocado = '1'; dib() }); return }
     if(d.dd) danos[+d.dd].n = Math.max(1, (danos[+d.dd].n || 0) - 1);
     if(d.du) danos[+d.du].n = (danos[+d.du].n || 0) + 1;
-    if(d.dr) danos[+d.dr].reparable = !danos[+d.dr].reparable;
+    if(d.dr) danos[+d.dr].reparable = d.rv === '1';
     if(d.dq) danos.splice(+d.dq, 1);
     if(d.ok != null){
       if(rec.some(function(l){ return l.cols.length === 1 && l.cols[0].n == null })){ avisoEncima('Falta contar algunos vehículos.'); return }
       // Candado: cada color que dice la hoja debe tener al menos un vehículo contado
       var sinColor = []; rec.forEach(function(l){ l.cols.forEach(function(c){ if(!c.n) sinColor.push(B.color(c.col).nombre + ' (' + B.ver(l.ver).modelo + ')') }) });
       if(sinColor.length){ avisoEncima('La hoja dice que vienen estos colores y no contaste ninguno: ' + sinColor.join(', ') + '.'); return }
-      if(danos.some(function(x){ return !x.pieza.trim() })){ avisoEncima('Escribe qué pieza viene dañada.'); return }
+      if(danos.some(function(x){ return !x.pieza.trim() })){ avisoEncima('Escoge qué pieza viene dañada.'); return }
       if(danos.some(function(x){ return !x.n })){ avisoEncima('Escribe cuántas piezas vienen dañadas.'); return }
+      if(danos.some(function(x){ return x.reparable == null })){ avisoEncima('Escoge si la pieza dañada es Reparable o Irreparable.'); return }
+      if(corrige && !motivo.trim()){ errMot = true; dib(); avisoEncima('Escribe por qué se corrige.'); return }
       var recibido = [], faltan = [];
       rec.forEach(function(l){ l.cols.forEach(function(c){ recibido.push({ver:l.ver, col:c.col, n:c.n}) }); var n = suma(l); if(n < l.esp) faltan.push({pieza:'Kit ' + verTxt(l.ver), n:l.esp - n}) });
-      if(corrige){ if(X.hacer('corregirRevision', ct, recibido, danos.map(function(x){ return {pieza:x.pieza.trim(), n:x.n, reparable:x.reparable} }), faltan)){ X.cerrarModal(); X.toast('Revisión del contenedor ' + numCont(ct) + ' corregida') } return }
+      if(corrige){ if(X.hacer('corregirRevision', ct, recibido, danos.map(function(x){ return {pieza:x.pieza.trim(), n:x.n, reparable:x.reparable} }), faltan, motivo.trim())){ X.cerrarModal(); X.toast('Revisión del contenedor ' + numCont(ct) + ' corregida') } return }
       if(X.hacer('recibirContenedor', ct, recibido, danos.map(function(x){ return {pieza:x.pieza.trim(), n:x.n, reparable:x.reparable} }), faltan)){ X.cerrarModal(); X.toast('Contenedor ' + numCont(ct) + ' revisado: sus kits ya están en Inventario') }
       return;
     }
     dib();
   };
-  m.oninput = function(e){ var i = e.target.dataset; if(i.c){ var p = i.c.split('.'); rec[+p[0]].cols[+p[1]].n = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10) || 0) } if(i.dp) danos[+i.dp].pieza = e.target.value; if(i.dn) danos[+i.dn].n = e.target.value === '' ? null : Math.max(1, parseInt(e.target.value, 10) || 1) };
+  m.oninput = function(e){ var i = e.target.dataset; if(i.c){ var p = i.c.split('.'); rec[+p[0]].cols[+p[1]].n = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10) || 0) } if(e.target.id === 'rcMot') motivo = e.target.value; if(i.dn) danos[+i.dn].n = e.target.value === '' ? null : Math.max(1, parseInt(e.target.value, 10) || 1) };
   m.onchange = function(e){ if(e.target.dataset.c) dib() };
   dib();
 }
@@ -1992,7 +2053,6 @@ function agregarAlPlan(dia){
    Derecha: ventas que no han empezado, con su kit, para agregarlas al plan. */
 function diasEntre(a, b){ return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / B.DIA) }
 function hace(ms){ var d = Math.floor((Date.now() - ms) / B.DIA); return d <= 0 ? 'Hoy' : d === 1 ? '1 día' : d + ' días' }
-function kitPara(v){ return B.kitsLibres(v.bodega, v.version, v.color).length || B.kitsLibres(v.bodega, v.version).length }
 function nomVer(id){ var x = B.ver(id); return {m:x.modelo, c:x.conf && x.conf !== 'Normal' ? x.conf : ''} }
 function quitarDelPlan(v){
   if(!v) return;
@@ -2109,11 +2169,12 @@ Vistas.armado = {titulo:'Plan de armado', dibujar:function(c){
     '<span class="pa-cump"><b>' + (hecho.length + adH.length) + ' de ' + total + '</b> enviadas</span><i class="pa-bar"><em style="width:' + pct + '%"></em></i></div>' +
     '<div class="pa-envl">' + (hecho.length || adH.length ? hecho.map(filaH).join('') + adH.map(filaAH).join('') : '<div class="pa-vacio">Todavía no se envía nada a armado' + (dia === 'hoy' ? ' hoy' : '') + '.</div>') + '</div></div></div></section>';
 
-  // ---- Derecha: ventas que no han empezado
+  // ---- Derecha: ventas que no han empezado; Hay kit = de su color y con el mismo reparto de la Lista (22-dic-2026)
+  var conKit = repartirKits(vs);
   var ven = vs.filter(function(v){ return v.fase === 'orden' && B.ordenDe(v).tipo === 'venta' }).sort(function(a, b){ return (B.ordenDe(a).fecha || 0) - (B.ordenDe(b).fecha || 0) });
   var der = '<section class="pa-col"><header class="pa-h"><b>Ventas pendientes</b><span class="pa-n">' + ven.length + '</span></header><div class="pa-l">' +
     (ven.length ? ven.map(function(v){
-      var n = nomVer(v.version), o = B.ordenDe(v), hay = kitPara(v) && v.estado !== 'espera';
+      var n = nomVer(v.version), o = B.ordenDe(v), hay = conKit[v.id] === 'armar';
       return '<div class="pa-v" data-veh="' + v.id + '">' + remCorta(v) + X.sil(v) + '<div class="pa-t"><b>' + esc(n.m) + '</b>' + (n.c ? '<small>' + esc(n.c) + '</small>' : '') +
         '<small>' + X.pc(v.color) + esc(B.color(v.color).nombre) + '</small><small>' + esc(o.destino || '—') + ' · ' + hace(o.fecha || Date.now()) + '</small></div>' +
         '<div class="pa-vd"><span class="chip ' + (hay ? 'verde' : 'morado') + '">' + (hay ? 'Hay kit' : 'Sin kit') + '</span>' +

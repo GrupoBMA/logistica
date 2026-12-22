@@ -110,6 +110,8 @@ function chipEstado(v){
 function estadoDe(v){
   if(v.fase === 'orden' || v.fase === 'plan') return {nombre:'Por armar', color:''};
   if(v.fase === 'inventario') return {nombre:'En inventario', color:'verde'};
+  // Rojo = detenido por una falla (22-dic-2026)
+  if(v.fase === 'reparacion') return {nombre:'En reparación', color:'rojo'};
   if(v.estado === 'pendiente' || v.estado === 'trabajo') return {nombre:'En trabajo', color:'azul'};
   return B.ESTADOS[v.estado] || {nombre:'', color:''};
 }
@@ -124,7 +126,7 @@ function progreso(v){
   if(v.fase === 'embarcado' || v.fase === 'entregado' || v.fase === 'inventario') i = c.length;
   c.forEach(function(f, k){
     // Solo tres colores (pedido del usuario, 16-dic-2026): verde = terminado, amarillo = donde va ahora, rojo = detenido por una falla
-    var F = B.fase(f), cl = k < i ? 'ok' : k === i ? 'act' + (v.estado === 'bloqueado' ? ' bloq' : '') : '';
+    var F = B.fase(f), cl = k < i ? 'ok' : k === i ? 'act' + (v.estado === 'bloqueado' || f === 'reparacion' ? ' bloq' : '') : '';
     if(k) h += '<span class="l' + (k <= i ? ' ok' : '') + '"></span>';
     h += '<span class="p ' + cl + '" title="' + F.nombre + '">' + ico(k < i ? 'check' : F.ico) + '</span>';
   });
@@ -592,7 +594,11 @@ function modalResolver(v){
     (rep ? '<div class="aviso-b azul">' + ico('clipboard') + '<span>Regresa a ' + B.fase(v.problema && v.problema.regresa || 'revision').nombre + ' para revisarlo otra vez.</span></div>' : ''),
     '<button class="btn sec" data-x>Cancelar</button><button class="btn verde" data-ok>' + (rep ? 'Reparado, volver a revisar' : 'Marcar como resuelto') + '</button>', {chico:true});
   $('[data-x]', m).onclick = cerrarModal;
-  $('[data-ok]', m).onclick = function(){ if(hacer(rep ? 'reparado' : 'resolver', v, $('#sol', m).value.trim())){ cerrarModal(); toast(rep ? B.corto(v) + ' regresa a revisión' : 'Problema resuelto') } };
+  $('[data-ok]', m).onclick = function(){
+    // Sin escribir qué se hizo no se confirma (22-dic-2026)
+    var sol = $('#sol', m), txt = sol.value.trim();
+    if(!txt){ sol.closest('.campo').classList.add('err'); sol.oninput = function(){ sol.closest('.campo').classList.remove('err') }; sol.focus(); return }
+    if(hacer(rep ? 'reparado' : 'resolver', v, txt)){ cerrarModal(); toast(rep ? B.corto(v) + ' regresa a revisión' : 'Problema resuelto') } };
 }
 // Revisión que no pasó en la tablet: el encargado ve lo que encontraron y la confirma; el vehículo ya está en Reparación (consejo, 15-dic-2026)
 function modalConfirmarNoPaso(v){
@@ -628,12 +634,24 @@ function menuVeh(v, ancla){
     if(v.fase !== 'orden' && B.enFlujo(v) && v.fase !== 'listo' && !v.problema) items.push({t:'Registrar problema', fn:function(){ modalProblema(v) }});
     if(v.especial && ['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase) >= 0) items.push({t:'Avanzar caja a ' + B.faseCaja(['herreria', 'pintura', 'forrado', 'lista'][['pendiente', 'herreria', 'pintura', 'forrado'].indexOf(v.especial.fase)]).nombre, fn:function(){ if(hacer('caja', v)) toast('Caja de ' + v.id + ' avanzó') }});
     if(v.fase === 'plan') items.push({t:'Quitar del plan', fn:function(){ if(hacer('desprogramar', v)) toast(B.corto(v) + ' regresó a pedidos') }});
-    if(['armado', 'revision', 'pintura', 'montaje', 'final', 'listo'].indexOf(v.fase) >= 0 && !v.embarque) items.push({t:'Regresar a la fase anterior', fn:function(){ confirmar('¿Regresar ' + B.corto(v) + '?', 'Úsalo solo para corregir un error. Queda anotado en la bitácora y el historial no se borra.', 'Regresar', function(){ if(hacer('regresar', v)) toast(B.corto(v) + ' regresó') }) }});
+    if(['armado', 'revision', 'pintura', 'montaje', 'final', 'listo'].indexOf(v.fase) >= 0 && !v.embarque) items.push({t:'↩ Regresar a ' + faseAntes(v), fn:function(){ regresarVeh(v) }});
   }
   if((u.rol === 'gerente' || u.rol === 'admin') && v.problema) items.push({t:'Asignar responsable', fn:function(){ elegirResp(v, ancla) }});
   if(B.enFlujo(v) && v.fase !== 'listo' && (u.rol === 'gerente' || u.rol === 'admin' || u.rol === 'logistica')) items.push({t:v.prioridad === 'alta' ? 'Quitar prioridad' : (u.rol === 'logistica' ? 'Solicitar prioridad de producción' : 'Marcar como prioridad'), fn:function(){ hacer('prioridad', v, v.prioridad === 'alta' ? 'normal' : 'alta'); toast(v.prioridad === 'alta' ? 'Marcado como prioridad' : 'Prioridad normal') }});
   items.push({t:'Ver expediente', fn:function(){ abrirVeh(v.id) }});
   pop(ancla, items);
+}
+// A qué fase regresa (el mismo orden de "regresar" en core.js); antes de Armado, la Lista le dice Por armar (22-dic-2026)
+function faseAntes(v){
+  var c = ['plan', 'armado', 'revision', 'pintura'].concat(v.especial ? ['montaje'] : [], ['final', 'listo']), a = c[c.indexOf(v.fase) - 1];
+  return a === 'plan' ? 'Por armar' : B.fase(a).nombre;
+}
+function regresarVeh(v){
+  var a = faseAntes(v);
+  var m = abrirModal('¿Regresar a ' + esc(a) + '?', fichaVeh(v) + '<p class="cf-p">Úsalo para corregir un error. Queda anotado en el historial.</p>',
+    '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Sí, regresar a ' + esc(a) + '</button>', {chico:true});
+  $('[data-x]', m).onclick = cerrarModal;
+  $('[data-ok]', m).onclick = function(){ if(hacer('regresar', v)){ cerrarModal(); toast(B.corto(v) + ' regresó a ' + a) } };
 }
 function elegirResp(v, ancla){
   pop(ancla, [{titulo:'Responsable'}].concat(B.PERSONAS.filter(function(p){ return p.bodega === v.bodega }).map(function(p){
@@ -705,7 +723,7 @@ function lineaTiempo(v){
   c.forEach(function(f, k){
     var F = B.fase(f), ent = v.historial.filter(function(x){ return x.fase === f && x.accion === 'entra' });
     var t0 = ent.length ? ent[0].ts : null, sig = k < i ? (v.historial.filter(function(x){ return x.accion === 'entra' && x.fase === c[k + 1] })[0] || {}).ts : null;
-    var cl = k < i ? 'ok' : k === i ? 'act' + (v.estado === 'bloqueado' ? ' bloq' : '') : '';
+    var cl = k < i ? 'ok' : k === i ? 'act' + (v.estado === 'bloqueado' || f === 'reparacion' ? ' bloq' : '') : '';
     if(f === 'reparacion' && k < i) cl = 'rep';
     var der = k < i && t0 && sig ? dur((sig - t0) / B.HORA) : k === i ? dur(B.horasEn(v)) + ' de ' + B.objetivo(f) + ' h' : '';
     var veces = ent.length > 1 ? ' · ' + ent.length + ' veces' : '';

@@ -372,7 +372,9 @@ function opcionesAdit(){
   });
   return res;
 }
-window.Datos = {cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo, aditamentos:aditamentos, opcionesAdit:opcionesAdit,
+// Nombres de las piezas del catálogo (página de pruebas: pieza dañada)
+function piezas(){ return (CAT && CAT.piezas || []).filter(function(p){ return p.activo !== false }).map(function(p){ return p.nombre }) }
+window.Datos = {piezas:piezas, cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo, aditamentos:aditamentos, opcionesAdit:opcionesAdit,
   vendedores:vendedores, subirFoto:subirFoto, guardarPedido:guardarPedido, guardarAccion:guardarAccion, opId:opId};
 window.addEventListener('DOMContentLoaded', arrancar);
 })();
