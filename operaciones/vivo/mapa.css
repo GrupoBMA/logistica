@@ -1,0 +1,669 @@
+/* Estilos del Mapa de la bodega, copiados de ../../inventario.css (11-dic-2026). Colores de la app de siempre, solo dentro del mapa. */
+.mp-bod{--surface:#ffffff;--raised:#ebebe6;--active:#e0e0d9;--border:#e0e0da;--control:#cdcdc5;--text:#121310;--muted:#5d5f58;--neg:#b3261e;
+  display:flex;flex-direction:column;border-radius:18px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden;margin-top:4px}
+.mp-bod .mp-linea{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px}
+.mp-bod .mp-linea svg.linea{flex:1;min-height:0;height:100%}
+.mp-bod .ln-panel,.mp-bod .ln-velo{display:none!important}
+svg.linea{display:block;width:100%;height:auto}
+.ln-flujo{stroke:#fff;stroke-opacity:.55;stroke-width:.35;stroke-dasharray:1.4 1.6;fill:none;animation:lnAvanza 1.6s linear infinite}
+@keyframes lnAvanza{to{stroke-dashoffset:-3}}
+@media (prefers-reduced-motion:reduce){.ln-flujo{animation:none}}
+.ln-area,.ln-veh{cursor:pointer}
+.ln-area .fondo{transition:fill-opacity .18s}
+.ln-area:hover .fondo,.ln-area.sel .fondo{fill-opacity:.26}
+.ln-area.sel .orilla{stroke-width:.45;stroke-opacity:1}
+.ln-nombre{font-size:2.3px;font-weight:600;fill:var(--text)}
+.ln-sub{font-size:1.5px;font-weight:500;fill:var(--muted)}
+.ln-pill{fill:var(--text)} .ln-pill.cero{fill:var(--control)}
+.ln-cuenta{font-size:1.9px;font-weight:700;fill:var(--surface);text-anchor:middle;dominant-baseline:central}
+.ln-falta{font-size:1.5px;font-weight:600;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.ln-mas{fill:var(--surface);stroke:var(--control);stroke-width:.2}
+.ln-mas-t{font-size:1.7px;font-weight:700;fill:var(--text);text-anchor:middle;dominant-baseline:central}
+.mp-zona{cursor:pointer;outline:none}
+.mp-zona .fondo{transition:fill-opacity .18s}
+.mp-zona .orilla{stroke-opacity:.45;stroke-width:.3}
+@media (hover:hover){ .mp-zona:hover .fondo{fill-opacity:.24} .mp-zona:hover .orilla{stroke-opacity:.9} }
+.mp-zona:focus-visible .orilla{stroke-width:.6;stroke-opacity:1}
+.mp-nombre{font-size:3px;font-weight:600;fill:var(--text)}
+.mp-chico{font-size:1.8px;font-weight:500;fill:var(--muted)}
+.mp-num{font-size:1.7px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central;letter-spacing:.02em}
+.mp-globo{fill:var(--text)} .mp-globo.cero{fill:var(--muted);fill-opacity:.5}
+.mp-cuenta{font-size:2.2px;font-weight:700;fill:var(--surface);text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums}
+.mp-anaquel{fill:#8a8d93;fill-opacity:.3;stroke:#8a8d93;stroke-opacity:.6;stroke-width:.2}
+.mp-banda{stroke:#2c5f6c} .mp-banda-f{fill:#2c5f6c}
+.mp-flujo{stroke:#fff;stroke-opacity:.55;stroke-width:.3;stroke-dasharray:1.2 1.4;fill:none;animation:mpAvanza 1.6s linear infinite}
+@keyframes mpAvanza{to{stroke-dashoffset:-2.6}}
+.mp-respira{animation:mpRespira 2.4s ease-in-out infinite}
+@keyframes mpRespira{50%{opacity:.45}}
+.mp-excl{font-size:3.6px;font-weight:800;fill:#fff;text-anchor:middle;pointer-events:none}
+.mp-salta{animation:mpSalta 1.6s ease-in-out infinite}
+@keyframes mpSalta{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px)}}
+svg.linea.en-mapa .ln-nombre{font-size:4.1px}
+svg.linea.en-mapa .ln-sub{font-size:2px}
+svg.linea.en-mapa .ln-cuenta{font-size:3.3px}
+svg.linea.en-mapa .ln-falta{font-size:2.6px}
+svg.linea.en-mapa .ln-mas-t{font-size:2.9px}
+svg.linea.en-mapa .mp-chico{font-size:2.4px}
+svg.linea.en-mapa .mp-num{font-size:2.1px}
+.mp-tapete{font-size:2.6px;font-weight:700;fill:#8a6414;text-anchor:middle;dominant-baseline:central;letter-spacing:.05em}
+.mp-paso-t{font-size:3.4px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+@media (prefers-reduced-motion:reduce){.mp-salta{animation:none}}
+/* Lista de la página de bodegas (11-dic-2026): la remisión más grande, con la sucursal abajo, y la fecha de compra */
+.lr .rm.grande b{font-size:21px;letter-spacing:-.02em}
+.lr .rm.grande small{font-size:12.5px;font-weight:600}
+.lr .fcompra{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Buscador de remisión, a la derecha de Lista · Flujo · Mapa (12-dic-2026) */
+.busca.busca-rem{display:block;width:220px}
+.busca-rem input{font-size:16px;padding-right:34px}
+.busca-x{position:absolute;right:6px;top:7px;width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.busca-x:hover{background:rgba(0,0,0,.06)}
+.busca-n{font-size:13px;color:var(--muted)}
+.tv.hallada{box-shadow:0 0 0 2.5px var(--blue),var(--shadow)}
+@media (max-width:700px){.busca.busca-rem{width:100%}}
+
+/* Remisión sola y la sucursal abajo también en Flujo y en el panel del Mapa (12-dic-2026) */
+.rm.grande.l6 b{font-size:17px}
+.rm.grande.l7 b{font-size:14px}
+.tv .rm.grande{flex-direction:column;align-items:flex-start;gap:0}
+.tv .rm.grande b{font-size:19px}
+.tv .rm.grande small{font-size:12px;font-weight:600}
+.fila-rem .rm{width:64px;flex:none;padding-right:10px;border-right:1px solid var(--line);align-self:stretch}
+.fila-rem .rm.grande b{font-size:20px}
+.fila-rem .rm.grande.l6 b{font-size:16px}
+.fila-rem .rm.grande.l7 b{font-size:13px}
+.fila-rem .rm.grande small{font-size:12px;font-weight:600}
+.fila-rem b,.fila-rem small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila-rem b .pc{margin-right:6px;vertical-align:1px}
+.fila-rem .rm.otro b{font-size:11px}
+
+/* Lista con todo: En producción, Por armar y Esperan piezas (12-dic-2026) */
+.lgrupo{padding:16px 16px 8px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line-2);background:var(--raised)}
+.lgrupo span{font-weight:600;color:var(--faint);margin-left:4px}
+.chip.morado{background:#F1EAFB;color:#7A4FC2}
+
+/* Mapa y lista al mismo tiempo (14-dic-2026): la bodega de pie a la izquierda y la lista a la derecha */
+.mv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px}
+.mv-mapa{min-width:0;height:100%}
+.mv-svg{width:100%;height:100%;display:block}
+.mv-banda{fill:none;stroke:#1D4049;stroke-width:18;stroke-linejoin:round;stroke-opacity:.85}
+.mv-banda.del{stroke-width:10}
+.mv-flujo{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:2;stroke-dasharray:8 10;animation:mvAvanza 1.6s linear infinite}
+@keyframes mvAvanza{to{stroke-dashoffset:-18}}
+@media (prefers-reduced-motion:reduce){.mv-flujo{animation:none}}
+.mv-z{cursor:pointer}
+.mv-halo{fill:none;stroke-width:5;stroke-opacity:.35}
+.mv-ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mv-t{font:700 25px var(--font);fill:var(--text)}
+.mv-st{font:500 20px var(--font);fill:var(--muted)}
+.mv-n{font:700 19px var(--font);fill:#fff;text-anchor:middle}
+.mv-mas{font:700 20px var(--font);fill:var(--muted);text-anchor:middle}
+.mv-paso{font:700 17px var(--font)}
+.mv-pn{font:700 18px var(--font);fill:var(--text);text-anchor:middle}
+.mv-v{cursor:pointer}
+.mv-v .aro{fill:none;stroke:transparent;stroke-width:4}
+.mv-v:hover .aro,.mv-v.hi .aro{stroke:var(--blue);stroke-opacity:.5}
+.mv-v.sel .aro{stroke:var(--blue)}
+.mv-lado{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.mv-cab{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.mv-tit{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.mv-tit .mv-ic{width:22px;height:22px;flex:none}
+.mv-tit b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-tit .n{font-weight:600;color:var(--muted)}
+.mv-fl{width:44px;height:44px;border:0;border-radius:12px;background:rgba(0,0,0,.05);display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.mv-fl:hover{background:rgba(0,0,0,.09)}
+.mv-fl:active{transform:scale(.95)}
+.mv-fl[disabled]{opacity:.3;pointer-events:none}
+.mv-fl svg.i{width:22px;height:22px}
+.mv-filas{flex:1;overflow:auto;min-height:0}
+.mv-gr{display:flex;align-items:center;gap:8px;width:100%;padding:12px 16px 8px;font-size:13px;font-weight:700;color:var(--muted);background:var(--raised);border:0;border-bottom:1px solid var(--line-2);text-align:left;cursor:pointer;position:sticky;top:0;z-index:1}
+.mv-gr span{font-weight:600;color:var(--faint)}
+.mv-gr:hover{color:var(--text)}
+.mv-f{display:grid;grid-template-columns:72px 56px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line-2);cursor:pointer}
+.mv-f:hover{background:#FAFAFC}
+.mv-f.sel{background:var(--blue-bg)}
+.mv-f .rm{padding-right:8px;border-right:1px solid var(--line);align-self:stretch}
+.mv-f .rm.grande b{font-size:20px}
+.mv-f .rm.grande.l6 b{font-size:16px}
+.mv-f .rm.grande.l7 b{font-size:12px}
+.mv-f .rm.grande small{font-size:12px;font-weight:600}
+.mv-f .rm.otro b{font-size:11px}
+.mv-f .sil-c{width:56px}
+.mv-q{min-width:0}
+.mv-q b{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-q b span{font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.mv-q small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-caja{display:flex;align-items:center;gap:8px;margin-top:4px}
+.mv-caja small{flex:none}
+@media (max-width:899px){
+  .mv{grid-template-columns:1fr}
+  .mv-mapa{height:auto;aspect-ratio:1;max-height:80vh;margin:0 auto}
+  .mv-lado{max-height:none}
+  .mv-f{grid-template-columns:56px 48px minmax(0,1fr) auto}
+}
+
+.mv-a .btn{min-height:32px;padding:0 12px;font-size:13px}
+.content:has(#mpBod){max-width:none}
+@media (max-width:899px){.mv-f{grid-template-columns:56px 48px minmax(0,1fr)}.mv-a{grid-column:3}}
+.mv-caja{min-width:0;overflow:hidden}
+
+/* Lista con su menú a la izquierda (14-dic-2026), a todo lo ancho */
+.content:has(.lst){max-width:none}
+.lst{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.lst.sin-menu{grid-template-columns:minmax(0,1fr)}
+.lmenu{display:flex;flex-direction:column;gap:2px;position:sticky;top:16px}
+.lm-op{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:12px;background:none;font:inherit;font-size:15px;color:var(--text);text-align:left;cursor:pointer}
+.lm-op:hover{background:rgba(0,0,0,.04)}
+.lm-op:active{transform:scale(.98)}
+.lm-op.on{background:rgba(0,0,0,.07);font-weight:600}
+/* CP pendiente va aparte, abajo de Entregados (15-dic-2026) */
+.lm-op[data-est="cp"]{margin-top:14px}
+.lm-ic{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.lm-ic svg.i{width:18px;height:18px}
+.lm-n{flex:1;min-width:0}
+.lm-c{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (max-width:899px){
+  .lst{grid-template-columns:minmax(0,1fr)}
+  .lmenu{flex-direction:row;overflow-x:auto;position:static}
+  .lm-op{width:auto;flex:none}
+}
+
+/* Kits chicos (14-dic-2026): dibujo a la izquierda, versión, colores y el número a la derecha */
+.kits.ch{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.kits.ch .kit{flex-direction:row;align-items:center;gap:10px;padding:8px 12px 8px 8px}
+.kits.ch .kit .sil-c{width:64px;flex:none}
+.kits.ch .kit-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.kits.ch .kit-t b{font-size:13.5px;font-weight:600;line-height:1.25}
+.kits.ch .kit-n{font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kits.ch .cols span{font-size:11.5px;padding:1px 7px 1px 4px}
+.lst-d .fam{margin:12px 4px 6px}
+.lst-d .fam:first-child{margin-top:0}
+
+/* Herrería (14-dic-2026) */
+.content:has(.hr-f){max-width:none}
+.hr-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-6px 0 14px}
+.hr-f{display:grid;grid-template-columns:96px minmax(220px,1.6fr) 120px minmax(180px,1fr) 150px 170px;align-items:center;gap:12px;padding:0 16px;min-height:64px;border-bottom:1px solid var(--line-2)}
+.hr-f[data-veh]{cursor:pointer}
+.hr-f[data-veh]:hover{background:#FAFAFC}
+.hr-f:last-child{border-bottom:0}
+.hr-f.hr-h{min-height:38px;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line)}
+.hr-f .veh{display:flex;align-items:center;gap:12px;min-width:0}
+.hr-f .veh .sil-c{width:58px;flex:none}
+.hr-f .veh b{display:block;font-size:14px;font-weight:600;line-height:1.25}
+.hr-f .veh small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr-f .acc{display:flex;justify-content:flex-end}
+.hr-donde{font-size:13px;color:var(--muted)}
+.hr-esp{color:var(--orange-t);font-weight:600}
+.hr-caja{display:grid;place-items:center;aspect-ratio:8/5;color:#9A9CA3}
+.hr-caja svg.i{width:26px;height:26px}
+.hr-sec{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--line-2)}
+.hr-sec:last-child{border-bottom:0}
+.hr-car{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.hr-car small{color:var(--muted);font-size:12.5px}
+.pilds{display:flex;flex-wrap:wrap;gap:8px}
+.pild{border:1px solid transparent;background:var(--gray-bg);border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+.pild.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-t);font-weight:600}
+.hr-in{font:inherit;font-size:16px;background:var(--gray-bg);border:0;border-radius:10px;padding:10px 12px}
+.hr-cuantos{display:flex;align-items:center;gap:14px}
+.hr-cuantos b{font-size:20px;min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+@media (max-width:1440px){
+  .hr-f{grid-template-columns:80px minmax(0,1fr) auto auto;row-gap:4px;padding:10px 14px}
+  .hr-f.hr-h{display:none}
+  .hr-f>:nth-child(1){grid-row:1/3}
+  .hr-f>:nth-child(2){grid-column:2;grid-row:1}
+  .hr-f>:nth-child(5){grid-column:3;grid-row:1}
+  .hr-f>:nth-child(6){grid-column:4;grid-row:1}
+  .hr-f>:nth-child(3){grid-column:2;grid-row:2;display:flex;align-items:center;gap:10px}
+  .hr-f>:nth-child(4){grid-column:3/5;grid-row:2;text-align:right}
+}
+.chip.gris{background:var(--gray-bg);color:var(--muted)}
+.mv-ir{width:100%;justify-content:center;margin-bottom:8px}
+.hr-adit svg{width:100%;height:100%}
+/* Mapa · Herrería: un aditamento por renglón (14-dic-2026) */
+.mv-h .mv-q small{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mv-h .mv-q .hr-donde{margin-top:2px}
+.mv-h .prog{margin-top:6px}
+.content:has(#hmBod){max-width:none}
+#hmBod .mv-mapa{height:auto;align-self:start}#hmBod .mv-svg{height:auto}
+.lm-tit{margin:14px 0 4px;padding:7px 10px;border-radius:10px;background:#E9ECF1;font-size:13px;font-weight:700;color:var(--text)}
+.lmenu>.lm-tit:first-child{margin-top:0}
+/* Catálogo de Nuevo pedido: una fila por cilindraje, que se desliza si no cabe */
+.esc-fila{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:6px;scroll-snap-type:x proximity}
+.esc-fila .esc-o{flex:0 0 170px;scroll-snap-align:start}
+/* Tarjeta del catálogo: todas del mismo tamaño, una característica por renglón y los kits abajo */
+.esc-fila .vcard{flex:0 0 172px;height:236px;padding:10px;gap:6px}
+.vcard>b{font-size:15px}
+.vc-cars{display:flex;flex-direction:column;gap:1px;font-size:12.5px;color:var(--muted);line-height:1.35}
+.vc-kits{margin-top:auto;align-self:stretch;text-align:center;padding:6px 8px;border-radius:10px;font-size:13px;font-weight:700;background:#EEF0F3;color:var(--muted)}
+.vc-kits.hay{background:#DCF5E3;color:#15803D}
+/* Nuevo pedido: cada dato es un campo que abre su ventana (como la app original) */
+.np-c{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;border-radius:12px;background:var(--surface);box-shadow:var(--shadow);text-align:left;cursor:pointer}
+.np-c small{font-size:12px;color:var(--muted);white-space:nowrap}
+.np-c .np-v{flex:1;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--muted)}
+.np-c.lleno .np-v{color:var(--text)}
+.np-c .i{width:16px;height:16px;color:var(--muted)}
+.np-g{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+.np-g.tres{grid-template-columns:repeat(3,1fr)}
+.np-sw{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.np-mod{display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);text-align:left;cursor:pointer}
+.np-mod .sil-c{width:110px;flex:none}
+.np-mt{flex:1;display:flex;flex-direction:column;gap:4px}
+.np-mt b{font-size:16px}
+.np-mod .vc-kits{margin:0;align-self:center;min-width:90px}
+.np-cambiar{font-size:13px;font-weight:600;color:var(--blue,#2563eb)}
+.np-velo{position:fixed;inset:0;background:rgba(20,22,30,.25);z-index:80}
+.np-ven{position:fixed;z-index:81;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:80vh;display:flex;flex-direction:column;background:var(--bg);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.np-ven.ancha{width:min(860px,94vw)}
+.np-vh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.np-vh b{font-size:16px}
+.np-vb{overflow:auto;padding:4px 16px 16px}
+.np-ops{display:flex;flex-direction:column;background:var(--surface);border-radius:14px;overflow:hidden}
+.np-op{display:flex;align-items:center;gap:10px;padding:12px 14px;text-align:left;border-bottom:1px solid var(--line-2);font-size:14px;cursor:pointer}
+.np-op:last-child{border-bottom:0}
+.np-op span{flex:1;display:flex;flex-direction:column}
+.np-op small{font-size:12px;color:var(--muted)}
+.np-op.on{background:#EEF2F8;font-weight:600}
+.np-op:disabled{opacity:.45;cursor:default}
+.np-op .i{width:16px;height:16px;color:var(--blue,#2563eb)}
+.np-g.dos{grid-template-columns:repeat(2,1fr)}
+/* Pedido de vehículos: el formulario va en su tarjeta y "Agregar vehículo" como renglón (como agregar otra parada en Uber) */
+.np-form{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:14px;display:flex;flex-direction:column}
+.np-form .np-c,.np-form .np-mod{box-shadow:none;background:var(--bg)}
+.np-form-p{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.np-add{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);font-size:15px;font-weight:600;color:var(--blue,#2563eb);cursor:pointer}
+.np-add .i{width:18px;height:18px;padding:4px;border-radius:50%;background:#E8EEFB;box-sizing:content-box}
+.np-fv{display:flex;flex-direction:column}
+.np-linea{cursor:pointer}
+.np-linea:hover{background:var(--bg)}
+.np-cant{flex:0 0 auto;min-width:38px;padding-right:12px;border-right:1px solid var(--line-2);font-size:22px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.mv-banda.esp{stroke:#7C5CC4}
+/* Ficha del vehículo en las ventanas de confirmar */
+.cf-veh{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--bg);margin-bottom:12px}
+.cf-veh .sil-c{width:96px}
+.cf-d{min-width:0}
+.cf-d b{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.cf-d span{display:block;font-size:14.5px;font-weight:500;margin-top:2px}
+.cf-d small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:3px}
+.cf-p{margin:0 2px 4px;color:#3A3A3F}
+.cf-adit{background:#F1ECFB}
+.cf-adit .cf-d small{margin:0 0 2px}
+.lr .dest small{display:block}
+/* Ventas sin código postal (15-dic-2026): se marcan en la lista; con la tabla angosta (sin Destino) va abajo del vehículo */
+.lr .cp-pend{margin-top:5px;font-size:12px}
+.lr .cp-angosto{display:none}
+@container (max-width:760px){.lst-d .lr .cp-angosto{display:inline-flex}}
+.cp-agregar{margin-left:8px;font-size:13px;font-weight:600;color:var(--blue,#0071e3);background:none;border:0;padding:0;cursor:pointer}
+/* Barra de Producción más grande, como app (pedido del usuario, 14-dic-2026) */
+.pbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.pbar .seg{padding:4px;border-radius:14px;gap:3px;background:rgba(118,118,128,.12)}
+.pbar .seg button{height:40px;padding:0 18px;border-radius:10px;font-size:15.5px;font-weight:600;letter-spacing:-.01em;transition:background .18s ease,box-shadow .18s ease,color .18s ease}
+.pbar .seg button.on{box-shadow:0 1px 2px rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.06)}
+.pbar .seg button svg.i{width:18px;height:18px}
+.pbar .seg button .n{font-variant-numeric:tabular-nums;font-size:14px}
+.pbar .seg button:active{transform:scale(.97)}
+.pbar .busca.busca-rem{width:280px}
+.pbar .busca input{height:48px;border-radius:14px;padding-left:44px;font-size:16.5px;background:rgba(118,118,128,.12)}
+.pbar .busca > svg.i{left:15px;top:15px;width:18px;height:18px}
+.pbar .busca-x{top:11px;right:9px;width:26px;height:26px}
+.pbar .btn.pri{height:48px;padding:0 22px;border-radius:14px;font-size:15.5px;font-weight:600;gap:8px;box-shadow:0 1px 2px rgba(0,113,227,.25),0 4px 12px rgba(0,113,227,.18);transition:transform .15s ease,background .15s ease}
+.pbar .btn.pri svg.i{width:19px;height:19px}
+.pbar .btn.pri:active{transform:scale(.97)}
+.pbar .busca-n{font-size:14px}
+/* Herrería separada de Vehículos en el menú */
+.lmenu>.lm-tit:not(:first-child){margin-top:28px}
+
+/* Lista en laptop (14-dic-2026): la tabla se acomoda al ancho que le queda (sin cortar la acción)
+   y el submenú se queda abajo de la barra de arriba al bajar la página */
+@media (min-width:900px){.lmenu{top:76px;max-height:calc(100vh - 92px);overflow-y:auto}}
+.lst-d{container-type:inline-size;min-width:0}
+.lst-d .lr .acc .btn{white-space:normal;text-align:center;line-height:1.2}
+@container (max-width:1069px){
+  .lst-d .lh,.lst-d .lr{grid-template-columns:92px minmax(150px,1.4fr) minmax(100px,1fr) 180px 140px}
+  .lst-d .lh>:nth-child(3),.lst-d .lr>:nth-child(3){display:block}
+  .lst-d .lh>:nth-child(5),.lst-d .lr>:nth-child(5),.lst-d .lh>:nth-child(6),.lst-d .lr>:nth-child(6){display:none}
+}
+@container (max-width:760px){
+  .lst-d .lh,.lst-d .lr{grid-template-columns:92px minmax(150px,1fr) 180px 140px}
+  .lst-d .lh>:nth-child(3),.lst-d .lr>:nth-child(3){display:none}
+}
+@container (max-width:620px){
+  .lst-d .lh,.lst-d .lr{grid-template-columns:84px minmax(0,1fr) 130px}
+  .lst-d .lh>:nth-child(4),.lst-d .lr>:nth-child(4){display:none}
+}
+
+/* Ficha del aditamento (14-dic-2026) */
+.fa-dib{display:flex;justify-content:center;margin-bottom:14px}
+.exp-top .fa-dib .sil-c{width:200px;margin:0}
+.fa-veh{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--raised);cursor:pointer}
+.fa-veh:active{transform:scale(.99)}
+.fa-veh .sil-c{width:72px;flex:none}
+.fa-veh b{display:flex;align-items:center;gap:6px;font-size:15px}
+.fa-veh small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.fa-ir{margin-left:auto;display:flex;align-items:center;gap:2px;color:var(--blue);font-size:13.5px;font-weight:600;white-space:nowrap}
+.fa-ir svg.i{width:16px;height:16px}
+[data-adit]{cursor:pointer}
+/* Contenedores y Plan de armado (15-dic-2026) */
+.ct-f,.pl-f{cursor:pointer;gap:14px}
+.ct-f:hover,.pl-f:hover{background:var(--bg)}
+.ct-num{min-width:76px;padding-right:14px;border-right:1px solid var(--line-2);display:flex;flex-direction:column;gap:2px}
+.ct-num b{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.ct-num b.l{font-size:15px}
+.ct-num small{font-size:12.5px;font-weight:600;color:var(--muted)}
+.ct-dib{display:flex;gap:4px}
+.fila-h .der{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.ct-datos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:6px}
+.np-vp{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px 14px}
+.rc-l{border-bottom:1px solid var(--line-2)}
+.rc-l:last-child{border-bottom:0}
+.rc-c{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px 10px 76px;font-size:14px}
+.rc-c>span:first-child{display:flex;align-items:center;gap:6px}
+.rc-d{display:flex;align-items:center;gap:8px}
+.rc-d input[data-dp]{flex:1}
+.pl-fecha{margin-left:auto;font-size:15px;font-weight:600;color:var(--muted)}
+.pl-cab{display:flex;align-items:center;gap:18px;padding:16px 18px;margin:4px 0 8px;background:var(--surface);border-radius:16px;box-shadow:var(--shadow)}
+.pl-cab b{display:block;font-size:17px}
+.pl-cab small{font-size:13px;color:var(--muted)}
+.pl-cab .barra{flex:1;height:10px;border-radius:5px;background:var(--line-2);overflow:hidden}
+.pl-cab .barra i{display:block;height:100%;background:#34C759;border-radius:5px}
+/* Cantidades en blanco con el 0 de fondo, opaco (15-dic-2026) */
+.stepper input::placeholder{color:var(--muted);opacity:.35}
+
+/* Modo tablet de la página de pruebas (15-dic-2026) */
+.tb-nota{text-align:center;color:var(--muted);font-size:15px;margin-top:18px}
+.tb-link{margin-top:8px;font-size:15px;color:var(--blue);font-weight:600;background:none}
+.tb-busca{display:flex;align-items:center;gap:10px;height:60px;padding:0 18px;border-radius:18px;background:var(--surface);box-shadow:var(--shadow);margin-bottom:18px}
+.tb-busca svg.i{width:24px;height:24px;color:var(--muted)}
+.tb-busca input{flex:1;border:0;background:none;font-size:20px;outline:0;height:100%}
+.tb-dat{display:flex;flex-direction:column;gap:3px;font-size:15px;color:var(--muted)}
+.tb-dat .tb-rem{font-size:24px;font-weight:800;color:var(--text);letter-spacing:-.01em}
+.tb-dat .chip{align-self:flex-start;margin-top:4px}
+.tb-dat.grande{font-size:17px;margin-top:12px}
+.tb-dat.grande .tb-rem{font-size:30px}
+.tb-tri button{min-width:76px;height:56px}
+.tb-tri button svg.i{width:26px;height:26px;stroke-width:2.6}
+.tb-det{font-size:17px;min-height:90px;border-radius:16px;padding:14px;background:var(--surface);box-shadow:var(--shadow);border:0;width:100%}
+.tb-fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tb-ft{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow)}
+.tb-ft img{width:100%;height:100%;object-fit:cover;display:block}
+.tb-ft button{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
+.tb-ft button svg.i{width:18px;height:18px}
+.tb-ft.nueva{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:var(--blue);font-weight:700;font-size:15px;text-align:center;padding:10px;border:2px dashed var(--blue-bg)}
+.tb-ft.nueva svg.i{width:34px;height:34px}
+.foto-f{margin:0;display:flex;flex-direction:column;gap:6px}
+.foto-f figcaption{font-size:12.5px;color:var(--muted);line-height:1.35}
+.foto-f figcaption b{display:block;color:var(--text);font-weight:600}
+.prob-fotos{display:flex;gap:8px;margin:-4px 0 12px;flex-wrap:wrap}
+.prob-fotos img{width:96px;height:72px;object-fit:cover;border-radius:10px;display:block}
+.demo-top{display:none;background:none;padding:0;margin-left:10px}
+.demo-top .av{width:38px;height:38px;font-size:13px}
+@media (max-width:760px){.demo-top{display:grid}}
+/* Tablet de 7" (15-dic-2026): la barra de arriba en un renglón */
+@media (max-width:760px){.tab-top{padding:12px 16px;gap:10px;height:64px}.tab-top h1{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.tab-top .tab-atras,.tab-top .chip{flex:0 0 auto}}
+.tb-act svg.i{transition:transform .2s}
+.tb-act.gira svg.i{animation:tbGira .8s linear infinite}
+@keyframes tbGira{to{transform:rotate(360deg)}}
+@media (max-width:760px){.tb-act span{display:none}}
+.tb-esp{flex:1}
+.tb-tit{margin:0;padding:4px 28px 10px;font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+@media (max-width:760px){.tb-tit{padding:2px 16px 8px;font-size:22px}}
+.tb-hecho div{padding:44px 52px;font-size:28px;text-align:center;max-width:90vw}
+.tb-hecho div small{font-size:20px!important;color:#3A3A3F!important}
+.tb-hecho svg.i{width:88px;height:88px;padding:18px}
+.tb-hecho.rep svg.i{background:var(--orange,#E8890C)}
+.chip.por-conf{margin-top:4px;width:max-content}
+.modal.ancha{width:min(940px,94vw)}
+
+/* Pasos: el actual en amarillo pollo (pedido del usuario, 16-dic-2026); detenido por falla, rojo */
+.prog .p.act{background:#FFD60A;color:#3a2f00;box-shadow:0 0 0 3px #FFF6C2}
+.prog .p.act.bloq{background:var(--red);color:#fff;box-shadow:0 0 0 3px var(--red-bg)}
+
+/* Plan de armado: menú de kits disponibles a la izquierda (16-dic-2026) */
+.lm-kit .sil-c{width:44px;flex:none}
+.lm-kit .lm-n{display:flex;flex-direction:column;font-size:14px;line-height:1.2}
+.lm-kit .lm-n small{font-size:12px;font-weight:500;color:var(--muted)}
+.lm-vacio{padding:8px 10px;font-size:13px;color:var(--muted)}
+
+/* Plan de armado como lista de trabajo: tres columnas (16-dic-2026) */
+.content:has(.pa3){max-width:none}
+.pa3{display:grid;grid-template-columns:minmax(320px,360px) minmax(0,1fr) minmax(320px,370px);gap:14px;min-height:420px}
+.pa-col{background:var(--surface);border-radius:16px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.pa-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line, #EEF0F3);flex-wrap:wrap}
+.pa-h>b{font-size:15px}
+.pa-n{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.pa-l{flex:1;overflow-y:auto;padding:6px 8px 10px}
+.pa-t{min-width:0;display:flex;flex-direction:column;gap:1px}
+.pa-t b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.pa-t b span{font-weight:500;color:var(--muted)}
+.pa-t small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+/* Kits */
+.pa-kh,.pa-k{display:grid;grid-template-columns:minmax(0,1fr) 36px 36px 40px 32px;align-items:center;gap:4px}
+.pa-kh{padding:6px 16px 2px 16px;font-size:11px;font-weight:600;color:var(--muted);text-align:center}
+.pa-k{grid-template-columns:48px minmax(0,1fr) 36px 36px 40px 32px;padding:6px 8px;border-radius:12px}
+.pa-kh{grid-template-columns:48px minmax(0,1fr) 36px 36px 40px 32px}
+.pa-k:hover{background:rgba(0,0,0,.03)}
+.pa-k .sil-c{width:48px}
+.pa-k.agotado{opacity:.55}
+.pa-num{text-align:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.pa-num.m{color:var(--muted);font-weight:600}
+.pa-num.v{color:var(--green-t)}
+.pa-mas{width:30px;height:30px}
+/* Plan del día */
+.pa-c .pa-h .seg{margin:0}
+.pa-fecha{font-size:13px;color:var(--muted)}
+.pa-cump{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.pa-cump b{color:var(--text);font-variant-numeric:tabular-nums}
+.pa-cump i{width:90px;height:6px;border-radius:3px;background:var(--gray-bg);overflow:hidden;display:block}
+.pa-cump em{display:block;height:100%;background:var(--green);border-radius:3px}
+.pa-c .pa-h>.btn{margin-left:0}
+.pa-cump+.btn{margin-left:4px}
+.pa-h .pa-fecha+.btn{margin-left:auto}
+.pa-p,.pa-v{display:grid;align-items:center;gap:10px;padding:8px;border-radius:12px;cursor:pointer;position:relative}
+.pa-p{grid-template-columns:auto 56px 52px minmax(0,1fr);row-gap:6px}
+.pa-p>:nth-child(-n+3){grid-row:1/3}
+.pa-pie{grid-column:4;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pa-pie .pa-tags{justify-content:flex-start}
+.pa-p:hover,.pa-v:hover{background:rgba(0,0,0,.03)}
+.pa-p .sil-c,.pa-v .sil-c{width:56px}
+.pa-p .ct-num b,.pa-v .ct-num b{font-size:20px}
+.pa-grip{color:var(--faint);cursor:grab;display:grid;place-items:center;width:18px}
+.pa-grip svg.i{width:18px;height:18px;stroke-width:3}
+.pa-tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.pa-acc{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.pa-p.arrastra{opacity:.4}
+.pa-p.antes::before,.pa-p.despues::after{content:'';position:absolute;left:8px;right:8px;height:2px;background:var(--blue);border-radius:2px}
+.pa-p.antes::before{top:-1px}
+.pa-p.despues::after{bottom:-1px}
+.pa-p.pa-hecho{opacity:.7}
+.pa-p.pa-hecho .pa-t b{text-decoration:line-through;text-decoration-color:var(--faint)}
+.pa-ok{width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center}
+.pa-ok svg.i{width:13px;height:13px;stroke-width:3}
+.pa-env{font-size:12.5px;color:var(--green-t);font-weight:600}
+.pa-sub{margin:14px 8px 4px;font-size:12px;font-weight:600;color:var(--muted)}
+.pa-vacio{padding:28px 16px;text-align:center;color:var(--muted);font-size:14px}
+/* Ventas pendientes */
+.pa-v{grid-template-columns:56px 56px minmax(0,1fr) auto}
+.pa-vd{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+@media (max-width:1099px){.pa3{grid-template-columns:minmax(0,1fr)}.pa-col{max-height:none}.pa-l{overflow:visible}}
+@media (max-width:1499px){
+  .pa3{grid-template-columns:minmax(270px,300px) minmax(0,1fr) minmax(280px,310px);gap:10px}
+  .pa-kh,.pa-k{grid-template-columns:42px minmax(0,1fr) 28px 30px 32px 30px}
+  .pa-k .sil-c{width:42px}
+  .pa-fecha{display:none}
+  .pa-v{grid-template-columns:48px 48px minmax(0,1fr) auto;gap:8px}
+  .pa-v .sil-c{width:48px}
+}
+/* Kits del plan por modelo y color (16-dic-2026) */
+.pa-fam{margin:12px 0 4px;padding:0 6px 0 12px;font-size:13px;font-weight:700;display:grid;grid-template-columns:minmax(0,1fr) 34px 38px 42px 30px;gap:4px;align-items:end}
+.pa-fam i{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);text-align:center}
+.pa-fam:first-child{margin-top:4px}
+.pa-fam small{font-weight:500;color:var(--muted);margin-left:4px}
+.pa-kv{background:var(--bg);border-radius:12px;padding:4px 6px 6px;margin-bottom:6px}
+.pa-kvh,.pa-kc{display:grid;grid-template-columns:minmax(0,1fr) 34px 38px 42px 30px;align-items:center;gap:4px}
+.pa-kvh{display:flex;padding:2px 0 2px}
+.pa-kvh .sil-c{width:44px}
+.pa-kvh b{font-size:13.5px;font-weight:600;min-width:0;line-height:1.25}
+.pa-kvh>span{font-size:11px;font-weight:600;color:var(--muted);text-align:center}
+.pa-kc{padding:4px 0 4px 8px;border-radius:9px;background:var(--surface);margin-top:3px}
+.pa-kc.agotado{opacity:.55}
+.pa-col-n{display:flex;align-items:center;gap:6px;font-size:13.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa-fam>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-fila{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap}
+/* "Para stock" en lugar de la remisión (16-dic-2026): chico, para que quepa */
+.ct-num b.l.st,.pa-p .ct-num b.l.st,.pa-v .ct-num b.l.st{font-size:13px;font-weight:600;color:var(--muted);white-space:normal;line-height:1.15}
+/* Plan arriba (70 %) y ventas pendientes abajo (30 %), cada una con su barra (16-dic-2026) */
+.pa3{grid-template-columns:minmax(300px,360px) minmax(0,1fr)!important}
+.pa-der{display:grid;grid-template-rows:minmax(0,7fr) minmax(0,3fr);gap:14px;min-height:0}
+.pa-der>.pa-col{min-height:0}
+.pa-h .pa-fecha+.btn{margin-left:0}
+.pa-c .pa-h>.btn{margin-left:auto}
+.pa-c .pa-h .pa-cump{margin-left:12px}
+.pa-bts{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.pa-v{grid-template-columns:56px 56px minmax(0,1fr) auto!important}
+@media (max-width:1099px){.pa-der{grid-template-rows:none}}
+.pa-der>.pa-col:last-child .pa-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:2px 8px;align-content:start}
+/* Plan: encabezado en tres partes y una tarjeta por vehículo (16-dic-2026) */
+.pa-h3{display:grid!important;grid-template-columns:1fr auto 1fr;gap:12px}
+.pa-hl{display:flex;align-items:center;gap:10px;min-width:0}
+.pa-hc{display:flex;justify-content:center}
+.pa-hr{display:flex;justify-content:flex-end}
+.pa-hr .btn{height:44px;padding:0 18px;font-size:15px}
+.pa-c .pa-h .pa-cump{margin:0}
+.pa-c .pa-h .pa-cump i{width:140px}
+.pa-c .pa-l{background:var(--bg);padding:10px;display:flex;flex-direction:column;gap:8px}
+.pa-c .pa-p{grid-template-columns:auto 72px 120px minmax(0,1fr) auto!important;grid-template-rows:auto!important;background:var(--surface);border-radius:16px;padding:10px 14px 10px 8px;gap:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.pa-c .pa-p:hover{background:var(--surface);box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.pa-c .pa-p>*{grid-row:auto!important}
+.pa-c .pa-p .sil-c{width:120px}
+.pa-c .pa-p .ct-num b{font-size:26px}
+.pa-c .pa-p .ct-num b.l.st{font-size:15px}
+.pa-c .pa-t b{font-size:17px}
+.pa-c .pa-t small{font-size:13.5px}
+.pa-c .pa-tags{justify-content:flex-start;margin-top:6px}
+.pa-c .pa-acc{gap:10px}
+.pa-c .pa-bts .btn{min-width:200px;height:38px}
+.pa-c .pa-sub{margin:10px 4px 0}
+.pa-c .pa-p.pa-hecho{opacity:.75;box-shadow:none}
+.pa-c .pa-p.antes::before{top:-5px}
+.pa-c .pa-p.despues::after{bottom:-5px}
+@media (max-width:1499px){.pa-c .pa-p{grid-template-columns:auto 60px 96px minmax(0,1fr) auto!important}.pa-c .pa-p .sil-c{width:96px}.pa-c .pa-bts .btn{min-width:170px}.pa-hr .btn{padding:0 14px;font-size:14px}.pa-c .pa-h .pa-cump i{width:90px}}
+.pa-fecha{white-space:nowrap}
+.pa-h3{grid-template-columns:auto minmax(0,1fr) auto!important}
+@media (max-width:1499px){.pa-c .pa-h .pa-cump i{display:none}.pa-cump{white-space:nowrap}}
+.pa-cump{white-space:nowrap}.pa-c .pa-h .pa-cump i{width:100px}
+@media (max-width:1749px){.pa-c .pa-fecha{display:none}}
+/* Kits: más espacio entre cilindradas y título más grande (16-dic-2026) */
+.pa-fam{margin-top:26px;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.pa-fam:first-child{margin-top:6px}
+.pa-fam small{font-size:13px}
+/* Título de cada cilindraje como encabezado con color (16-dic-2026) */
+.pa-fam{background:#E9ECF1;border-radius:10px;padding:8px 6px 8px 12px;align-items:center}
+/* Plan 70/30: programados a la izquierda, enviados a armado a la derecha con su barra (16-dic-2026) */
+.pa-dos{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:10px;background:var(--bg);padding:10px}
+.pa-dos>.pa-l{padding:0;min-height:0;overflow:auto}
+.pa-envs{display:flex;flex-direction:column;min-height:0;background:var(--surface);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.pa-envh{padding:12px 14px 10px;border-bottom:1px solid var(--line,#ECEEF2);display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+.pa-envh>b{font-size:15px}
+.pa-envh .pa-cump{margin:0;font-size:13px}
+.pa-bar{grid-column:1/-1;display:block;height:8px;border-radius:4px;background:var(--gray-bg);overflow:hidden}
+.pa-bar em{display:block;height:100%;background:var(--green);border-radius:4px;transition:width .3s}
+.pa-envl{flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.pa-e{display:grid;grid-template-columns:auto 64px minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--bg);cursor:pointer}
+.pa-e .sil-c{width:64px}
+.pa-e .ct-num b{font-size:18px}
+.pa-e .pa-t b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa-e .pa-t small{font-size:12.5px}
+.pa-e .pa-env{display:flex;align-items:center;gap:4px;margin-top:3px}
+.pa-e .pa-env svg{width:14px;height:14px}
+.pa-envl .pa-vacio{font-size:13px}
+@media (max-width:1099px){.pa-dos{grid-template-columns:1fr}}
+/* Si la lista del plan queda angosta, los botones bajan a su propio renglón; enviados en dos renglones */
+.pa-dos>.pa-l{container-type:inline-size}
+@container (max-width:640px){
+  .pa-c .pa-dos .pa-p{grid-template-columns:auto auto 90px minmax(0,1fr)!important;row-gap:8px}
+  .pa-c .pa-dos .pa-p .sil-c{width:90px}
+  .pa-c .pa-dos .pa-acc{grid-column:1/-1;justify-content:flex-end}
+  .pa-c .pa-dos .pa-bts{flex-direction:row}
+  .pa-c .pa-dos .pa-bts .btn{min-width:0}
+}
+.pa-envs{container-type:inline-size}
+.pa-envh{grid-template-columns:1fr}
+.pa-envh .pa-cump{justify-self:start}
+@container (max-width:280px){
+  .pa-e{grid-template-columns:auto minmax(0,1fr)}
+  .pa-e .pa-t{grid-column:1/-1}
+}
+/* 16-dic-2026: plan 65/35, remisión angosta, ventas pendientes con fondo, pestañas en el menú de Producción */
+.pa-dos{grid-template-columns:minmax(0,65fr) minmax(0,35fr)}
+.pa-c .pa-p{grid-template-columns:auto 56px 120px minmax(0,1fr) auto!important}
+.pa-c .pa-p .ct-num b{font-size:21px}
+.pa-c .pa-p .ct-num b.l.st{font-size:12px}
+@media (max-width:1499px){.pa-c .pa-p{grid-template-columns:auto 50px 96px minmax(0,1fr) auto!important}}
+@container (max-width:640px){.pa-c .pa-dos .pa-p{grid-template-columns:auto 50px 90px minmax(0,1fr)!important}}
+.pa-e{grid-template-columns:44px 56px minmax(0,1fr)!important;gap:8px}
+.pa-e .sil-c{width:56px}
+.pa-e .ct-num{min-width:0;overflow:hidden}
+.pa-e .ct-num b{font-size:15px}
+.pa-e .ct-num b.l.st{font-size:11px}
+.pa-e .pa-t b{font-size:13px;white-space:normal;line-height:1.2}
+.pa-e .pa-t small{font-size:12px}
+.pa-e .pa-t{grid-column:auto!important}
+.pa-der>.pa-col:last-child .pa-l{background:var(--bg);padding:10px;gap:8px}
+.pa-der>.pa-col:last-child .pa-v{background:var(--surface);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.pa-ad .hr-adit,.pa-ad .hr-caja{width:120px}
+@media (max-width:1499px){.pa-ad .hr-adit,.pa-ad .hr-caja{width:96px}}
+.pa-e .hr-adit,.pa-e .hr-caja{width:56px}
+.lm-seg{display:flex;gap:3px;padding:4px;border-radius:12px;background:rgba(118,118,128,.12);margin-bottom:10px}
+.lm-seg button{flex:1;height:36px;border:0;background:transparent;border-radius:9px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.lm-seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.pa-e .pa-env{white-space:nowrap}
+
+/* Menú principal más grande y con más espacio entre opciones (pedido del usuario, 16-dic-2026) */
+@media (min-width:1101px){
+  .app{grid-template-columns:264px 1fr}
+  .side{padding:22px 14px}
+  .nav{display:flex;flex-direction:column;gap:8px}
+  .nav a{height:52px;padding:0 14px;gap:14px;font-size:16px;border-radius:12px}
+  .nav a svg.i{width:23px;height:23px}
+  .nav a .n{font-size:14px}
+}
+@media (min-width:761px) and (max-width:1100px){
+  .app{grid-template-columns:84px 1fr}
+  .nav{display:flex;flex-direction:column;gap:12px}
+  .nav a{width:58px;height:54px;border-radius:12px}
+  .nav a svg.i{width:25px;height:25px}
+}
+/* Tablet: aviso grande cuando alguien más movió el vehículo (punto 6, 17-dic-2026) */
+.np-ven.tb-aviso{width:min(560px,92vw)}
+.tb-aviso .np-vh b{font-size:24px}
+.tb-aviso .np-vb p{font-size:20px!important;line-height:1.4}
+.tb-aviso .np-vp .btn{height:56px;padding:0 28px;font-size:19px}
+/* Mapa en laptop: todo el ancho, y la lista encima a la derecha (22-dic-2026) */
+.mv.lap{position:relative}
+.mv.lap .mv-lado{position:absolute;top:0;right:0;bottom:0;width:min(500px,60%);box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.mv.lap .mv-lado.cerrada{display:none}
+.mv.lap .mv-cab{grid-template-columns:44px minmax(0,1fr) 44px 44px}
+.mv-svg.lap .mv-t{font-size:31px}
+.mv-svg.lap .mv-st{font-size:24px}
+.mv-svg.lap .mv-n{font-size:22px}
+.mv-svg.lap .mv-mas{font-size:25px}
+/* Campo que no aplica: en gris y con el motivo */
+.np-c[disabled]{background:rgba(0,0,0,.05);box-shadow:none;cursor:default}
+.np-c[disabled] .np-v{font-weight:500}
+/* Tablet: un vehículo por renglón, dibujo chico a la izquierda (22-dic-2026) */
+.tvs{grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
+.tvs-o{flex-direction:row;align-items:center;gap:16px;padding:12px 16px 12px 12px}
+.tvs-o .sil-c{width:128px;flex:none}
+.tvs-o .tb-dat{min-width:0}
+.tvs-o .tb-dat .tb-rem{font-size:22px}
+/* Botón de la foto a todo lo ancho */
+.tb-ft.nueva{grid-column:1/-1;aspect-ratio:auto;flex-direction:row;min-height:76px;font-size:18px;gap:12px}
+
+/* Pieza dañada y motivo de la corrección (22-dic-2026) */
+.rc-d{flex-wrap:wrap}
+.rc-d .np-c{flex:1 1 200px;min-width:0}
+.np-bus{width:100%;height:44px;padding:0 14px;margin-bottom:10px;border:0;border-radius:12px;background:var(--surface);font:inherit;font-size:16px;outline:none}
+.np-otra{color:var(--blue-t);font-weight:600}
+.rc-mot{white-space:normal;overflow-wrap:anywhere}
+
+/* Campo que falta escoger (28-dic-2026) */
+.np-c.falta{box-shadow:inset 0 0 0 2px var(--red)}

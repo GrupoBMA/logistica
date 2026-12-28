@@ -7,12 +7,33 @@
 var B = window.BMA;
 var SUPABASE_URL = 'https://jlfendrdwptwmttrahre.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_RNnR7jV42dGEGLFWdRVfvQ_cP1xSwuO';
+/* En vivo (28-dic-2026, operaciones/vivo): Bodega 1 y las tablets. Usa la misma sesión de la app de Logística (por pestaña, ver
+   PESTANA en index.html), lee con ops_leer y guarda con ops_guardar en logistica.ops_registros. Las demás páginas siguen igual. */
+var VIVO = !!window.EN_VIVO;
+var PESTANA = VIVO ? (function(){ try{ return sessionStorage.getItem('logistica.pestana') || 'unica' }catch(e){ return 'unica' } })() : null;
+if(VIVO && !window.DATOS_VIVO){
+  var latido = function(){ try{ localStorage.setItem('logistica-vivo-' + PESTANA, String(Date.now())) }catch(e){} };
+  latido(); setInterval(latido, 5000);
+  window.addEventListener('pagehide', function(){ try{ localStorage.setItem('logistica-vivo-' + PESTANA, String(Date.now() - 600000)) }catch(e){} });
+  window.addEventListener('pageshow', latido);
+}
+var CUBETA = VIVO ? 'ops-fotos' : 'prueba-fotos';
 // Su propia sesión, para no pisar la de la app de Logística en otras pestañas
-var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, storageKey:'operaciones-sesion'}});
+var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, storageKey:VIVO ? 'logistica-sesion-' + PESTANA : 'operaciones-sesion'}});
 // Solo funciones que leen: aunque la sesión es admin, desde aquí no se puede cambiar nada
 var LECTURA = ['inv_sesion', 'inv_catalogo', 'inv_produccion', 'inv_ventas', 'inv_taller', 'inv_inventario', 'inv_contenedores', 'inv_plan', 'inv_vehiculo', 'logistica_ver_como'];
 // Página de pruebas: sus pedidos sí se guardan, en su propia tabla (logistica.prueba_pedidos), aparte de todo lo demás
 if(window.SIN_VEHICULOS) LECTURA.push('prueba_pedidos', 'prueba_pedido_guardar');
+if(VIVO) LECTURA = ['ops_leer', 'ops_guardar'];
+// Pruebas de la página en vivo en la computadora, sin Supabase (no está en el repo)
+function rpcVivoLocal(f, args){
+  var k = 'ops-local', l = JSON.parse(localStorage.getItem(k) || '[]');
+  if(window.SIN_INTERNET) return Promise.reject(new Error('Failed to fetch'));
+  if(f === 'ops_leer') return Promise.resolve(Object.assign({}, window.DATOS_VIVO, {registros:(window.DATOS_VIVO.registros || []).concat(l)}));
+  var ya = l.filter(function(x){ return x._uid === args.p_uid })[0]; if(ya) return Promise.resolve(ya.id);
+  var d = JSON.parse(JSON.stringify(args.p_datos)); d.id = 1000 + l.length; d._uid = args.p_uid; d.creado = new Date().toISOString(); l.push(d);
+  localStorage.setItem(k, JSON.stringify(l)); return Promise.resolve(d.id);
+}
 function rpcLocal(f, args){
   var l = JSON.parse(localStorage.getItem('prueba-pedidos') || '[]');
   if(f === 'prueba_pedidos') return Promise.resolve(l);
@@ -22,6 +43,7 @@ function rpcLocal(f, args){
 function rpc(f, args){
   if(LECTURA.indexOf(f) < 0) return Promise.reject(new Error('Aquí no se guarda nada.'));
   // Pruebas en la computadora: una copia de las respuestas (no está en el repo)
+  if(VIVO && window.DATOS_VIVO) return rpcVivoLocal(f, args);
   if(window.DATOS_PRUEBA && /^prueba_/.test(f)) return rpcLocal(f, args);
   if(window.DATOS_PRUEBA) return Promise.resolve(window.DATOS_PRUEBA[f + (args && args.p_bodega && f === 'inv_plan' ? ':' + args.p_bodega : '')] || null);
   return sb.rpc(f, args || {}).then(function(r){ if(r.error) throw r.error; return r.data });
@@ -33,7 +55,7 @@ var SUCURSALES = [['ZAP','Zapopan'],['GDL','Guadalajara'],['AGS','Aguascalientes
   ['TIJ','Tijuana'],['PUE','Puebla'],['QRO','Querétaro'],['MAZ','Mazatlán'],['LPZ','La Paz']];
 var BOD = {bodega1:'b1', bodega2:'b2'};
 var ETAPA = {armado:'armado', revision:'revision', reparacion:'reparacion', detallado:'pintura', herreria:'pintura', forrado:'pintura',
-  montaje:'montaje', revision_final:'final', listo:'listo'};
+  montaje:'montaje', revision_final:'final', listo:'listo', entregado:'entregado', inventario:'inventario', cancelado:'cancelado'};
 var CAJA = {porhacer:'pendiente', herreria:'herreria', forrado:'forrado', pintura:'pintura', listo:'lista', montado:'montada'};
 
 function sinAcentos(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') }
@@ -167,7 +189,7 @@ function traducir(r){
     var v = {id:'V-' + h.id, real:h.id, unidad:h.unidad_id, orden:o.id, version:version(h.modelo_id, h.opciones), color:h.color_id != null ? 'c' + h.color_id : null,
       bodega:BOD[h.bodega], serie:h.serie || null, fase:ETAPA[h.etapa] || 'pintura', estado:'pendiente', desde:ms(h.etapa_desde),
       prioridad:'normal', especial:null, accesorios:[], problema:null, kit:null, embarque:null, revisiones:[], historial:[], resp:null,
-      parte:vt.partes > 1 ? vt.parte + ' de ' + vt.partes : null, mecanica:!!h.mecanica_pendiente, importado:!!h.importado};
+      parte:vt.partes > 1 ? vt.parte + ' de ' + vt.partes : null, mecanica:!!h.mecanica_pendiente, importado:!!h.importado, motor:h.motor || null};
     v.historial.push({ts:v.desde, fase:v.fase, accion:'entra', quien:''});
     v.especial = especial(h.unidad_id, h.especial, vt.especial_que);
     if(h.no_paso) problema(v, 'No pasó la revisión', 'Revisión final');
@@ -190,6 +212,12 @@ function traducir(r){
   });
   S.ordenes = Object.keys(ord).map(function(k){ return ord[k] });
 
+  // En vivo cada kit trae su serie (los chasis que había en Odoo el día que empezó)
+  (r.kits || []).forEach(function(k){
+    S.seq.kit++;
+    S.kits.push({id:'K-' + S.seq.kit, bodega:BOD[k.bodega], version:version(k.modelo_id, k.opciones), color:k.color_id != null ? 'c' + k.color_id : null,
+      estado:'disponible', serie:k.serie || null, vehiculo:null, contenedor:null, nombre:k.kit || null});
+  });
   // Kits libres: Supabase los manda contados; aquí van uno por uno
   (inv.kits || []).forEach(function(k){
     ['bodega1', 'bodega2'].forEach(function(b){
@@ -202,7 +230,7 @@ function traducir(r){
   });
   // Contenedores
   (r.cont || []).filter(function(c){ return c.estado !== 'anulado' }).forEach(function(c){
-    S.contenedores.push({id:'Contenedor ' + c.numero, real:c.id, bodega:BOD[c.bodega], llegada:ms(c.fecha), estado:c.estado === 'revisado' ? 'revisado' : 'por revisar',
+    S.contenedores.push({id:VIVO ? 'CT-' + c.id : 'Contenedor ' + c.numero, numero:VIVO ? c.numero : undefined, real:c.id, bodega:BOD[c.bodega], llegada:ms(c.fecha), estado:c.estado === 'revisado' ? 'revisado' : 'por revisar',
       esperado:(c.lineas || []).map(function(l){ return {ver:version(l.modelo_id, l.opciones || []), cols:(l.colores || []).map(function(x){ return 'c' + x }), n:+l.n || 1} }),
       recibido:[], danos:+c.danos ? [{pieza:'Piezas dañadas', n:+c.danos}] : [], faltan:[], prueba:!!c.prueba, nota:c.nota || ''});
   });
@@ -220,12 +248,14 @@ function vendedoresDe(ventas){
 function vendedores(suc){ return Object.keys(VEND[suc] || {}).sort(function(a, b){ return a.localeCompare(b, 'es') }) }
 /* ---------- Pedidos de la página de pruebas: se vuelven órdenes y conjuntos de Herrería como los de Supabase ---------- */
 function dePedidos(ps){
-  var ventas = [], taller = [], conts = [];
+  var ventas = [], taller = [], conts = [], prod = [], kits = [];
   ps.forEach(function(p){
-    if(p.tipo === 'accion') return;
+    if(p.tipo === 'accion' || p.tipo === 'foto') return;
+    // Lo que se cargó del Drive el día que empezó (28-dic-2026)
+    if(p.tipo === 'inicial'){ prod = prod.concat(p.prod || []); ventas = ventas.concat(p.ventas || []); taller = taller.concat(JSON.parse(JSON.stringify(p.taller || []))); kits = kits.concat(p.kits || []); return }
     // Contenedores recibidos en la página de pruebas (15-dic-2026)
     if(p.tipo === 'contenedor'){ conts.push({id:'P' + p.id, numero:p.numero, bodega:p.bodega, fecha:p.fecha, estado:'por revisar', danos:0, lineas:p.lineas || [], nota:p.nota || '', prueba:true}); return }
-    var tipo = p.para === 'venta' ? 'cliente' : p.para, suc = p.sucursal === 'IND' ? null : p.sucursal || null, dia = String(p.creado || '').slice(0, 10);
+    var tipo = p.para === 'venta' ? 'cliente' : p.para, suc = p.sucursal === 'IND' ? null : p.sucursal || null, dia = diaLocal(p.creado);
     var base = {tipo:tipo, remision:p.remision || null, sucursal:suc, vendedor:p.vendedor || null, destino:p.destino || null, cp:p.cp || null, fecha:dia, creado:p.creado};
     var total = (p.lineas || []).reduce(function(s, l){ return s + (+l.n || 1) }, 0) + (p.tomados || []).length, parte = 0;
     (p.lineas || []).forEach(function(l, i){
@@ -252,13 +282,61 @@ function dePedidos(ps){
       taller.forEach(function(t){ if(t.unidad_id === un) t.venta = Object.assign({}, base, {partes:total, parte:parte}) });
     });
   });
-  return {ventas:ventas, taller:taller, conts:conts};
+  return {ventas:ventas, taller:taller, conts:conts, prod:prod, kits:kits};
 }
-function guardarAccion(d){ return rpc('prueba_pedido_guardar', {p_datos:d}) }
+// El día de aquí, no el de Greenwich (en la tarde ya era "mañana")
+function diaLocal(f){ var d = f ? new Date(f) : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
+/* ---------- Guardar en vivo: una fila en orden ----------
+   Cada acción espera su turno y se guarda en Supabase una por una, así llegan en el orden en que se hicieron. Si se va el
+   internet, se quedan en este navegador (también si se cierra la página) y se vuelven a intentar solas; arriba sale un aviso.
+   Cada una lleva su clave (uid) para que un reintento no la guarde dos veces. */
+var CUENTA = {}, FILA = 'ops-fila-' + PESTANA, vaciando = null, movs = 0;
+function nuevoUid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 12) }
+function fila(){ try{ return JSON.parse(localStorage.getItem(FILA) || '[]').filter(function(x){ return x.cuenta === CUENTA.id }) }catch(e){ return [] } }
+function ponerFila(l){ localStorage.setItem(FILA, JSON.stringify(l)); avisoFila(l.length) }
+// Rechazada por la base (no es falla de internet): reintentar no sirve
+function rechazada(e){ return !!(e && e.code && /^(P0001|42501|22|23)/.test(e.code)) }
+function avisoFila(n, falla){
+  var d = document.getElementById('sinGuardar');
+  if(!n || !falla){ if(!n && d) d.remove(); return }
+  if(!d){ d = document.createElement('div'); d.id = 'sinGuardar'; d.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:400;background:#B3261E;color:#fff;font-weight:600;font-size:15px;padding:10px 18px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)'; document.body.appendChild(d) }
+  d.textContent = 'Sin internet · ' + n + (n === 1 ? ' cambio por guardar' : ' cambios por guardar');
+}
+function vaciar(){
+  if(vaciando) return vaciando;
+  function sigue(){
+    var l = fila(); if(!l.length){ avisoFila(0); return Promise.resolve() }
+    return rpc('ops_guardar', {p_datos:l[0].d, p_uid:l[0].uid}).then(function(){ ponerFila(fila().slice(1)); return sigue() }, function(e){
+      if(rechazada(e)){
+        ponerFila(fila().slice(1));
+        if(window.UIx && UIx.toastError) UIx.toastError('No se guardó: ' + e.message);
+        setTimeout(function(){ cargar().catch(function(){}) }, 0);
+        return sigue();
+      }
+      avisoFila(fila().length, true); throw e;
+    });
+  }
+  vaciando = sigue().then(function(){ vaciando = null }, function(e){ vaciando = null; throw e });
+  return vaciando;
+}
+if(VIVO){
+  setInterval(function(){ if(CUENTA.id && fila().length) vaciar().catch(function(){}) }, 5000);
+  window.addEventListener('online', function(){ if(CUENTA.id) vaciar().catch(function(){}) });
+}
+function guardarAccion(d){
+  if(!VIVO) return rpc('prueba_pedido_guardar', {p_datos:d});
+  if(CUENTA.ver) return Promise.reject(new Error('Aquí solo consultas: no se guarda nada'));
+  movs++;
+  // Las fotos esperan a guardarse de verdad; las acciones van a la fila
+  if(d.tipo === 'foto') return vaciar().then(function(){ return rpc('ops_guardar', {p_datos:d, p_uid:nuevoUid()}) });
+  ponerFila(fila().concat([{uid:nuevoUid(), cuenta:CUENTA.id, d:d}]));
+  vaciar().catch(function(){});
+  return Promise.resolve();
+}
 // Fotos de la página de pruebas (15-dic-2026): Supabase Storage 'prueba-fotos'; en prueba.html (sin sesión) se guarda la foto misma
 function subirFoto(ruta, blob, url){
-  if(window.DATOS_PRUEBA) return Promise.resolve(url);
-  return sb.storage.from('prueba-fotos').upload(ruta, blob, {contentType:'image/jpeg'}).then(function(r){ if(r.error) throw r.error; return ruta });
+  if(window.DATOS_PRUEBA || window.DATOS_VIVO) return Promise.resolve(url);
+  return sb.storage.from(CUBETA).upload(ruta, blob, {contentType:'image/jpeg'}).then(function(r){ if(r.error) throw r.error; return ruta });
 }
 var urlsFoto = {};
 function ponerFotos(renglones){
@@ -268,15 +346,28 @@ function ponerFotos(renglones){
     if(!src) faltan.push(p.ruta);
     (S.fotos[p.veh] = S.fotos[p.veh] || []).push({ts:p.ts, fase:p.fase, ruta:p.ruta, src:src, quien:p.quien, nota:p.nota});
   });
-  if(!faltan.length || window.DATOS_PRUEBA) return;
-  sb.storage.from('prueba-fotos').createSignedUrls(faltan, 60 * 60 * 12).then(function(r){
+  if(!faltan.length || window.DATOS_PRUEBA || window.DATOS_VIVO) return;
+  sb.storage.from(CUBETA).createSignedUrls(faltan, 60 * 60 * 12).then(function(r){
     if(r.error || !r.data) return;
     r.data.forEach(function(x){ if(x.signedUrl) urlsFoto[x.path] = x.signedUrl });
     Object.keys(B.S.fotos).forEach(function(k){ B.S.fotos[k].forEach(function(f){ if(!f.src && urlsFoto[f.ruta]) f.src = urlsFoto[f.ruta] }) });
     B.avisar();
   });
 }
-function guardarPedido(d){ return rpc('prueba_pedido_guardar', {p_datos:d}).then(function(id){ return cargar().then(function(){ return id }) }) }
+var pedAntes = null;   // si se reintenta el mismo pedido porque falló el internet, lleva la misma clave
+function guardarPedido(d){
+  if(VIVO){
+    if(CUENTA.ver) return Promise.reject(new Error('Aquí solo consultas: no se guarda nada'));
+    var j = JSON.stringify(d); if(!pedAntes || pedAntes.j !== j) pedAntes = {j:j, uid:nuevoUid()};
+    movs++;
+    return vaciar().then(function(){ return rpc('ops_guardar', {p_datos:d, p_uid:pedAntes.uid}) }).then(function(id){
+      pedAntes = null; movs++;
+      // Ya quedó guardado: si falla volver a leer, no se dice que no se guardó
+      return cargar().then(function(){ return id }, function(){ return id });
+    });
+  }
+  return rpc('prueba_pedido_guardar', {p_datos:d}).then(function(id){ return cargar().then(function(){ return id }) });
+}
 // Id de una opción del catálogo por su nombre (En chasis, Caja venta…)
 function opId(nombre){ var r = null; (CAT ? CAT.caracteristicas : []).forEach(function(c){ (c.opciones || []).forEach(function(o){ if(!r && sinAcentos(o.nombre) === sinAcentos(nombre)) r = o.id }) }); return r }
 
@@ -284,7 +375,26 @@ function opId(nombre){ var r = null; (CAT ? CAT.caracteristicas : []).forEach(fu
 var hoy = new Date(), hoyISO = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
 // Lo que regresa Supabase tal cual (lo usa el Mapa de la bodega de operaciones/bodegas)
 var crudo = {};
+// En vivo: lee todo lo capturado y lo vuelve a hacer en orden. Antes guarda lo que falte; si mientras se leía se hizo algo, lee otra vez
+function cargarVivo(){
+  var m0;
+  return vaciar().then(function(){ m0 = movs; return rpc('ops_leer') }).then(function(r){
+    if(m0 !== movs) return cargarVivo();
+    CUENTA.rol = r.rol; CUENTA.bodega = r.bodega; CUENTA.ver = r.rol === 'admin';
+    Datos.personas = (r.personas || []).map(function(p){ return {id:p.id, nombre:p.nombre, bodega:BOD[p.bodega], pin:p.pin} });
+    if(!CAT) prepararCatalogo(r.catalogo);
+    var regs = r.registros || [], pp = dePedidos(regs);
+    var v = {}; (r.vendedores || []).forEach(function(x){ (v[x[1]] = v[x[1]] || {})[x[0]] = true }); VEND = v;
+    B.VERS.length = 0;
+    crudo.prod = pp.prod; crudo.taller = pp.taller; crudo.inv = {};
+    var S = traducir({prod:pp.prod, ventas:pp.ventas, taller:pp.taller, inv:{}, kits:pp.kits, cont:pp.conts, plan:[]});
+    todasVersiones(); ordenarVersiones();
+    B.ponerS(S); Pruebas.repetir(regs); ponerFotos(regs); B.avisar();
+    return S;
+  });
+}
 function cargar(){
+  if(VIVO) return cargarVivo();
   return Promise.all([
     rpc('inv_produccion', {p_bodega:null}), rpc('inv_ventas', {p_bodega:null}), rpc('inv_taller', {p_bodega:null}),
     rpc('inv_inventario', {p_bodega:null}), rpc('inv_contenedores', {p_bodega:null}),
@@ -308,7 +418,7 @@ function cargar(){
 // Historial real de un vehículo (se pide al abrir su ficha)
 var detalles = {};
 function detalle(v){
-  if(!v || !v.real) return Promise.resolve(null);
+  if(!v || !v.real || VIVO) return Promise.resolve(null);
   if(detalles[v.real]) return Promise.resolve(detalles[v.real]);
   return rpc('inv_vehiculo', {p_id:v.real}).then(function(f){
     detalles[v.real] = f;
@@ -344,8 +454,29 @@ function pantallaMensaje(t){
     '<button class="btn sec" id="salirOp">Salir</button></div>';
   document.getElementById('salirOp').onclick = salir;
 }
-function salir(){ sb.auth.signOut({scope:'local'}).then(function(){ location.reload() }) }
+function salir(){
+  if(VIVO){
+    if(CUENTA.ver || window.DATOS_VIVO){ location.replace('../../'); return }
+    vaciar().then(function(){ return sb.auth.signOut({scope:'local'}) }).then(function(){ location.replace('../../') }, function(){ UIx.toastError('Hay cambios sin guardar. Espera a que regrese el internet para salir.') });
+    return;
+  }
+  sb.auth.signOut({scope:'local'}).then(function(){ location.reload() });
+}
+function arrancarVivo(){
+  document.body.className = 'entrar';
+  document.getElementById('app').innerHTML = '<div class="login"><span class="brand-m">BMA</span><p>Leyendo los datos…</p></div>';
+  (window.DATOS_VIVO ? Promise.resolve({data:{session:{user:{id:'local'}}}}) : sb.auth.getSession()).then(function(r){
+    if(!r.data.session){ location.replace('../../'); return }
+    CUENTA.id = r.data.session.user.id;
+    return cargar().then(function(){ window.UIx.arrancar() });
+  }).catch(function(e){
+    console.error(e);
+    document.getElementById('app').innerHTML = '<div class="login"><span class="brand-m">BMA</span><h1>Operaciones</h1><p>' + (rechazada(e) ? 'Esta cuenta no tiene acceso.' : 'No se pudieron leer los datos. Revisa tu conexión.') + '</p><button class="btn pri" id="otraVez">Volver a intentar</button></div>';
+    document.getElementById('otraVez').onclick = function(){ rechazada(e) ? location.replace('../../') : arrancarVivo() };
+  });
+}
 function arrancar(){
+  if(VIVO) return arrancarVivo();
   (window.DATOS_PRUEBA ? Promise.resolve({data:{session:true}}) : sb.auth.getSession()).then(function(r){
     if(!r.data.session) return pantallaEntrar();
     document.body.className = 'entrar';
@@ -374,7 +505,7 @@ function opcionesAdit(){
 }
 // Nombres de las piezas del catálogo (página de pruebas: pieza dañada)
 function piezas(){ return (CAT && CAT.piezas || []).filter(function(p){ return p.activo !== false }).map(function(p){ return p.nombre }) }
-window.Datos = {piezas:piezas, cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo, aditamentos:aditamentos, opcionesAdit:opcionesAdit,
+window.Datos = {cuenta:CUENTA, personas:null, piezas:piezas, cargar:cargar, detalle:detalle, salir:salir, sb:sb, crudo:crudo, aditamentos:aditamentos, opcionesAdit:opcionesAdit,
   vendedores:vendedores, subirFoto:subirFoto, guardarPedido:guardarPedido, guardarAccion:guardarAccion, opId:opId};
 window.addEventListener('DOMContentLoaded', arrancar);
 })();

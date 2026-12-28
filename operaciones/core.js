@@ -32,7 +32,8 @@ var FASES = [
   {id:'listo', nombre:'Listo', corto:'Listo', ico:'flag', obj:72},
   {id:'embarcado', nombre:'Embarcado', corto:'Embarcado', ico:'truck', obj:0},
   {id:'entregado', nombre:'Entregado', corto:'Entregado', ico:'check', obj:0},
-  {id:'inventario', nombre:'Inventario', corto:'Inventario', ico:'layers', obj:0}
+  {id:'inventario', nombre:'Inventario', corto:'Inventario', ico:'layers', obj:0},
+  {id:'cancelado', nombre:'Cancelado', corto:'Cancelado', ico:'x', obj:0}
 ];
 var FASES_CAJA = [
   {id:'pendiente', nombre:'Pendiente de fabricación', corto:'Pendiente', ico:'inbox', obj:24},
@@ -92,6 +93,8 @@ function vacio(){
   return S;
 }
 function serieNueva(verId, R){
+  // En vivo no se inventa: la serie se escribe al terminar armado (28-dic-2026)
+  if(window.EN_VIVO) return null;
   var pre = {'150s':'L5Y15', '150c':'L5Y15', '200s':'L5Y20', '200c':'L5Y20', '300d':'L5Y30', '300h':'L5Y30', '300cc':'L5Y3C', '350':'L5Y35', 'mt200':'L5T20'}[verId] || 'L5Y00';
   return pre + 'A' + String(Math.floor((R ? R() : Math.random()) * 900000) + 100000);
 }
@@ -117,7 +120,7 @@ function atraso(v){
   var o = objetivo(v.fase); if(!o || v.fase === 'embarcado' || v.fase === 'entregado') return 0;
   var h = horasEn(v); return h > 2 * o ? 2 : h > o ? 1 : 0;
 }
-function enFlujo(v){ return v.fase !== 'embarcado' && v.fase !== 'entregado' && v.fase !== 'inventario' }
+function enFlujo(v){ return v.fase !== 'cancelado' && v.fase !== 'embarcado' && v.fase !== 'entregado' && v.fase !== 'inventario' }
 function enProduccion(v){ return ['armado', 'revision', 'reparacion', 'pintura', 'montaje', 'final'].indexOf(v.fase) >= 0 }
 function nombreVeh(v){ var x = ver(v.version); return x.modelo + ' · ' + x.conf }
 function etiqueta(v){
@@ -148,6 +151,30 @@ function recorrido(v){
 }
 var ORDEN_F = FASES.map(function(f){ return f.id });
 function antesDe(a, b){ return ORDEN_F.indexOf(a) < ORDEN_F.indexOf(b) }
+
+/* Serie escogida al terminar armado (28-dic-2026): el vehículo se queda con el kit de esa serie. Si el kit estaba apartado
+   para otro, se intercambian; si la serie no es de ningún kit, el suyo queda libre otra vez (si se sabía su serie). */
+function kitPorSerie(b, serie){ return S.kits.filter(function(k){ return k.serie === serie && k.bodega === b })[0] }
+function seriesPara(v){
+  return S.kits.filter(function(k){ return k.serie && k.bodega === v.bodega && k.version === v.version && (k.estado !== 'usado' || k.vehiculo === v.id) && !S.vehiculos.some(function(x){ return x.serie === k.serie && x.id !== v.id }) })
+    .sort(function(a, b){ return (b.color === v.color) - (a.color === v.color) || String(a.serie).localeCompare(b.serie) });
+}
+function tomarKit(v, serie){
+  var mio = S.kits.filter(function(k){ return k.id === v.kit })[0], k = kitPorSerie(v.bodega, serie);
+  if(k && k === mio) return;
+  if(k && k.estado === 'usado' && k.vehiculo !== v.id) throw 'El kit de esa serie ya se usó en otro vehículo';
+  if(!k){ if(mio && mio.serie){ mio.estado = 'disponible'; mio.vehiculo = null; v.kit = null } return }
+  var otro = k.estado === 'reservado' ? V(k.vehiculo) : null;
+  if(mio){
+    if(otro && mio.version === k.version){ mio.estado = 'reservado'; mio.vehiculo = otro.id; otro.kit = mio.id; otro = null }
+    else { mio.estado = 'disponible'; mio.vehiculo = null }
+  }
+  if(otro){
+    var r = kitsLibres(otro.bodega, otro.version, otro.color).filter(function(x){ return x !== k })[0];
+    otro.kit = r ? r.id : null; if(r){ r.estado = 'reservado'; r.vehiculo = otro.id }
+  }
+  k.estado = 'usado'; k.vehiculo = v.id; v.kit = k.id;
+}
 
 /* ---------- Bitácora ---------- */
 var usuarioActual = function(){ return 'Sistema' };
@@ -233,6 +260,9 @@ var A = {
   iniciar: function(v){
     if(v.fase !== 'plan') throw 'Primero hay que programarlo';
     var k = S.kits.filter(function(x){ return x.id === v.kit })[0];
+    // Si su kit se lo llevó otro (se escogió esa serie), toma otro igual
+    if(!k || k.estado === 'usado' && k.vehiculo !== v.id) k = kitsLibres(v.bodega, v.version, v.color)[0] || kitsLibres(v.bodega, v.version)[0];
+    if(k) v.kit = k.id;
     if(!k || k.estado === 'usado' && k.vehiculo !== v.id) throw 'El kit ya fue usado por otro vehículo';
     k.estado = 'usado'; k.vehiculo = v.id; v.armadoDia = isoDia(Date.now());
     moverA(v, 'armado', 'Se tomó el kit ' + k.id);
@@ -252,8 +282,9 @@ var A = {
         if(!motor) throw 'Falta el número de motor';
         var otroM = S.vehiculos.filter(function(x){ return x.motor === motor && x.id !== v.id })[0];
         if(otroM) throw 'Ese número de motor ya lo tiene ' + (window.BMA && BMA.corto || corto)(otroM);
-        v.motor = motor;
       }
+      tomarKit(v, serie);
+      if(motor !== undefined) v.motor = motor;
       v.serie = serie;
       moverA(v, 'revision', 'Serie ' + serie + (v.motor ? ' · Motor ' + v.motor : ''));
     } else if(v.fase === 'pintura'){
@@ -319,6 +350,7 @@ var A = {
   regresar: function(v){
     var c = ['plan', 'armado', 'revision', 'pintura'].concat(v.especial ? ['montaje'] : [], ['final', 'listo']);
     var i = c.indexOf(v.fase); if(i <= 0) throw 'No se puede regresar';
+    if(v.fase === 'armado'){ v.serie = null; v.motor = null }
     moverA(v, c[i - 1], 'Regresado por corrección');
   },
   prioridad: function(v, p){ var a = v.prioridad; v.prioridad = p; anotar('Cambio de prioridad', v.id, {antes:a, despues:p}) },
@@ -459,7 +491,7 @@ window.BMA = {
   FASES:FASES, FASES_CAJA:FASES_CAJA, ESTADOS:ESTADOS, CHECK_REV:CHECK_REV, CHECK_FINAL:CHECK_FINAL, PERSONAS:PERSONAS, USUARIOS:USUARIOS,
   get S(){ return S }, ver:ver, color:color, fase:fase, faseCaja:faseCaja, bodega:bodega, suc:suc, persona:persona,
   V:V, O:O, E:E, ruta:ruta, rutaDe:rutaDe, ordenDe:ordenDe, destinoDe:destinoDe, horasEn:horasEn, objetivo:objetivo, atraso:atraso,
-  enFlujo:enFlujo, enProduccion:enProduccion, nombreVeh:nombreVeh, etiqueta:etiqueta, corto:corto, kitsLibres:kitsLibres, recorrido:recorrido, antesDe:antesDe,
+  enFlujo:enFlujo, enProduccion:enProduccion, nombreVeh:nombreVeh, etiqueta:etiqueta, corto:corto, kitsLibres:kitsLibres, seriesPara:seriesPara, recorrido:recorrido, antesDe:antesDe,
   siguiente:siguiente, puede:puede, hacer:hacer, anotar:anotar, guardar:guardar, restablecer:restablecer,
   alCambiar:function(f){ oyentes.push(f) }, avisar:function(){ oyentes.forEach(function(f){ f() }) }, ponerS:ponerS, bloquear:function(t){ bloqueo = t }, vacio:vacio, setUsuario:function(f){ usuarioActual = f }
 };

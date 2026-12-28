@@ -110,6 +110,7 @@ function chipEstado(v){
 function estadoDe(v){
   if(v.fase === 'orden' || v.fase === 'plan') return {nombre:'Por armar', color:''};
   if(v.fase === 'inventario') return {nombre:'En inventario', color:'verde'};
+  if(v.fase === 'cancelado') return {nombre:'Cancelado', color:'rojo'};
   // Rojo = detenido por una falla (22-dic-2026)
   if(v.fase === 'reparacion') return {nombre:'En reparación', color:'rojo'};
   if(v.estado === 'pendiente' || v.estado === 'trabajo') return {nombre:'En trabajo', color:'azul'};
@@ -183,7 +184,7 @@ function montar(){
   var nav = NAV[u.rol];
   $('#app').innerHTML =
     '<div class="app"><aside class="side">' +
-      '<div class="brand"><span class="brand-m">BMA</span><div><b>Operaciones</b><small>Pruebas</small></div></div>' +
+      '<div class="brand"><span class="brand-m">BMA</span><div><b>Operaciones</b><small>' + (window.EN_VIVO ? 'Grupo BMA' : 'Pruebas') + '</small></div></div>' +
       '<nav class="nav">' + nav.map(function(n){ return '<a href="#/' + n[0] + '" data-r="' + n[0] + '">' + ico(n[2]) + '<span>' + n[1] + '</span><i class="n" data-n="' + n[0] + '"></i></a>' }).join('') + '</nav>' +
       '<div class="side-pie"><button class="demo" id="demo"><span class="av" style="background:' + u.color + '">' + u.ini + '</span><div><b>' + esc(u.nombre) + '</b><small>' + esc(u.detalle) + '</small></div>' + ico('chevU') + '</button></div>' +
     '</aside><main class="main"><header class="top" id="top"><h1 id="titulo"></h1><span class="esp"></span>' +
@@ -220,14 +221,21 @@ var USU = B.USUARIOS.filter(function(x){ return x.rol === 'bodega' }).concat([{i
 var COMO = new URLSearchParams(location.search).get('como');
 function entrar(uid, mantener){
   var u = USU.filter(function(x){ return x.id === uid })[0] || USU[0];
-  UI.usuario = u; UI.persona = null; if(!COMO) localStorage.setItem('bma-bodegas-usuario', u.id);
+  UI.usuario = u; UI.persona = null; if(!COMO && !window.EN_VIVO) localStorage.setItem('bma-bodegas-usuario', u.id);
   // Página de pruebas: aquí sí se guarda todo (eventos.js)
-  B.bloquear(null);
+  B.bloquear(window.EN_VIVO && Datos.cuenta.ver ? 'Aquí solo consultas: no se guarda nada.' : null);
   cerrarPanel(); cerrarModal();
   montar();
   if(u.rol !== 'tablet'){ if(!mantener) location.hash = '#/' + NAV[u.rol][0][0]; pintar() }
 }
 function menuDemo(ancla){
+  // En vivo cada quien es su cuenta: no hay "Ver la app como" (28-dic-2026)
+  if(window.EN_VIVO){
+    pop(ancla && ancla.nodeType ? ancla : $('#demo'), [{t:ico('refresh') + 'Volver a leer los datos', html:true, fn:function(){
+      Datos.cargar().then(function(){ toast('Datos al día') }, function(){ toastError('No se pudieron leer los datos. Revisa tu conexión.') });
+    }}, {t:ico('x') + (Datos.cuenta.ver ? 'Volver a mi cuenta' : 'Cerrar sesión'), html:true, fn:function(){ Datos.salir() }}], ancla && ancla.nodeType ? undefined : 'arriba');
+    return;
+  }
   var items = [{titulo:'Ver la app como'}].concat(USU.map(function(u){
     return {t:'<span class="av" style="background:' + u.color + ';width:26px;height:26px;font-size:10px">' + u.ini + '</span><span><b style="display:block;font-weight:600">' + esc(u.nombre) + '</b><small style="color:var(--muted)">' + esc(u.detalle) + '</small></span>',
       on:U() && U().id === u.id, fn:function(){ entrar(u.id) }, html:true};
@@ -511,6 +519,7 @@ function pasar(v, titulo, destino, fn, btn, noPaso){
   inicio();
 }
 function pedirSerie(v){
+  if(window.EN_VIVO) return pedirSerieLista(v);
   var k = B.S.kits.filter(function(x){ return x.id === v.kit })[0];
   var m = abrirModal('Terminar armado', fichaVeh(v) + '<div class="grupo"><div class="campo"><label>Número de serie</label><input id="serie" value="' + esc(k && k.serie || '') + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div>' +
     '<div class="campo"><label>Número de motor</label><input id="motor" value="' + esc(v.motor || '') + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div></div>' +
@@ -532,6 +541,36 @@ function pedirSerie(v){
     }
     cerrarModal(); toast(B.corto(v) + ' pasa a Revisión') };
   $$('#serie,#motor', m).forEach(function(i){ i.oninput = function(){ i.closest('.campo').classList.remove('err') } });
+}
+/* En vivo (28-dic-2026, pedido del usuario): la serie se escoge de una lista con las de los kits de ese mismo modelo y versión,
+   primero las de su color; al usarse una, ya no sale. "Escribir otra serie" por si no está. El motor se escribe a mano. */
+function pedirSerieLista(v){
+  var serie = v.serie || '', aMano = false;
+  var m = abrirModal('Terminar armado', '', '<button class="btn sec" data-x>Cancelar</button><button class="btn pri" data-ok>Terminar y pasar a Revisión</button>', {chico:true, sinFoco:true});
+  var motor = v.motor || '', mal = {};
+  function leer(){ var s = $('#serie', m), mo = $('#motor', m); if(s) serie = s.value; if(mo) motor = mo.value }
+  function dib(){
+    $('.modal-b', m).innerHTML = fichaVeh(v) + (aMano ? '' : '<button class="np-c' + (serie ? ' lleno' : '') + (mal.serie ? ' falta' : '') + '" data-serie><small>Número de serie</small><span class="np-v">' + esc(serie || 'Escoge') + '</span>' + ico('chevD') + '</button>') +
+      '<div class="grupo" style="margin-top:10px">' + (aMano ? '<div class="campo' + (mal.serie ? ' err' : '') + '"><label>Número de serie</label><input id="serie" value="' + esc(serie) + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div>' : '') +
+      '<div class="campo' + (mal.motor ? ' err' : '') + '"><label>Número de motor</label><input id="motor" value="' + esc(motor) + '" style="text-transform:uppercase;font-weight:600;letter-spacing:.03em"></div></div>' +
+      (aMano ? '<button class="link" data-serie style="margin-top:10px">Escoger de la lista</button>' : '');
+    $$('#serie,#motor', m).forEach(function(i){ i.oninput = function(){ mal[i.id] = false; i.closest('.campo').classList.remove('err') } });
+    var b = $('[data-serie]', m); if(b) b.onclick = function(){ leer(); Vistas.escogerSerie(v, aMano ? '' : serie, function(s){ aMano = s === null; serie = s || ''; mal.serie = false; m.dataset.tocado = '1'; dib(); var i = $(aMano ? '#serie' : '#motor', m); if(i) i.focus() }) };
+  }
+  dib();
+  $('[data-x]', m).onclick = cerrarModal;
+  $('[data-ok]', m).onclick = function(){
+    leer(); mal = {serie:!serie.trim(), motor:!motor.trim()};
+    if(mal.serie || mal.motor){ dib(); return }
+    try{ B.hacer('terminar', v, serie, motor) }
+    catch(err){
+      var t = typeof err === 'string' ? err : err.message, esM = /motor/i.test(t);
+      mal = {serie:!esM, motor:esM}; dib();
+      seguro('No se puede', t + '.', 'Entendido', null, null);
+      return;
+    }
+    cerrarModal(); toast(B.corto(B.V(v.id)) + ' pasa a Revisión');
+  };
 }
 // Agregar el código postal que quedó pendiente (15-dic-2026)
 function pedirCP(v, listo){
@@ -632,7 +671,7 @@ function menuVeh(v, ancla){
   var u = U(), items = [], s = B.siguiente(v);
   if(B.puede(u, v) && u.rol !== 'logistica'){
     if(v.fase !== 'orden' && B.enFlujo(v) && v.fase !== 'listo' && !v.problema) items.push({t:'Registrar problema', fn:function(){ modalProblema(v) }});
-    if(v.especial && ['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase) >= 0) items.push({t:'Avanzar caja a ' + B.faseCaja(['herreria', 'pintura', 'forrado', 'lista'][['pendiente', 'herreria', 'pintura', 'forrado'].indexOf(v.especial.fase)]).nombre, fn:function(){ if(hacer('caja', v)) toast('Caja de ' + v.id + ' avanzó') }});
+    if(v.especial && ['pendiente', 'herreria', 'forrado', 'pintura'].indexOf(v.especial.fase) >= 0) items.push({t:'Avanzar caja a ' + B.faseCaja(['herreria', 'pintura', 'forrado', 'lista'][['pendiente', 'herreria', 'pintura', 'forrado'].indexOf(v.especial.fase)]).nombre, fn:function(){ if(Pruebas.cajaDe(v)) toast('La caja de ' + B.corto(v) + ' avanzó') }});
     if(v.fase === 'plan') items.push({t:'Quitar del plan', fn:function(){ if(hacer('desprogramar', v)) toast(B.corto(v) + ' regresó a pedidos') }});
     if(['armado', 'revision', 'pintura', 'montaje', 'final', 'listo'].indexOf(v.fase) >= 0 && !v.embarque) items.push({t:'↩ Regresar a ' + faseAntes(v), fn:function(){ regresarVeh(v) }});
   }
@@ -820,6 +859,11 @@ document.addEventListener('input', tocar, true); document.addEventListener('clic
 window.UIx.anotarCapa = anotarCapa;
 // Arranca cuando datos.js ya leyó Supabase
 function arrancar(){
+  if(window.EN_VIVO){
+    var c = Datos.cuenta;
+    entrar(c.rol === 'tablet' ? 'tablets' : c.ver ? 'bodega1' : c.bodega, true);
+    return;
+  }
   UI.bodega = localStorage.getItem('bma-demo-bodega') || 'todas';
   var guardado = COMO || localStorage.getItem('bma-bodegas-usuario');
   if(!USU.some(function(u){ return u.id === guardado })) guardado = 'bodega1';

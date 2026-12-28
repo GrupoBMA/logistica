@@ -1336,7 +1336,17 @@ body.cuenta-carlos.en-inventario main > .find{display:none}
     });
   }
   // Al entrar se pregunta el rol (inv_sesion). Las bodegas solo ven Inventario: no se lee el Drive ni lo de Logística.
+  // Bodega 1 y las tablets usan la pantalla nueva (operaciones/vivo, 28-dic-2026), con esta misma sesión.
   function entrar(){
+    sb.rpc('ops_rol').then(function(r){
+      if(r.error){ sesionVisible(false); $('lErr').textContent = 'No se pudo entrar. Revisa tu conexión y vuelve a abrir la página.'; return; }
+      if(r.data==='bodega' || r.data==='tablet'){ location.replace('operaciones/vivo/'); return; }
+      OPS_LISTO = r.data==='admin';
+      entrarNormal();
+    });
+  }
+  var OPS_LISTO = false;
+  function entrarNormal(){
     sb.rpc('inv_sesion').then(function(r){
       if(r.error){
         if(r.error.code==='42501'){ sb.auth.signOut({scope: 'local'}); sesionVisible(false); $('lErr').textContent='Esta cuenta no tiene acceso a Logística.'; return; }
@@ -1395,6 +1405,8 @@ body.cuenta-carlos.en-inventario main > .find{display:none}
   /* Ver como otra cuenta: las mismas pestañas y botones que tendría, sin poder cambiar nada (las acciones revisan
      esAdmin(), que en este modo dice que no). Los datos son los mismos: grupobma y carlos ven lo mismo que admin. */
   function verComo(p){
+    // Bodega 1 ya usa la pantalla nueva: se ve allá, solo para consultar (28-dic-2026)
+    if(p && p.usuario==='bodega1' && OPS_LISTO){ location.href = 'operaciones/vivo/'; return; }
     var eraBodega = COMO && COMO.rol==='bodega';
     COMO = p; franjaVerComo(); // la franja primero: Showrooms y el mapa miden lo que queda de la ventana
     if(eraBodega) salirDeBodega();

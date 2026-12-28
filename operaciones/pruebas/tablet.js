@@ -55,7 +55,9 @@ function guardar(v, prep, nota, fase){
 window.Fotos = {preparar:preparar, guardar:guardar};
 
 /* ---------- Tablet ---------- */
-function persona(id){ return PERSONAS.filter(function(p){ return p.id === id })[0] }
+// En vivo los nombres y su PIN vienen de Supabase (logistica.ops_personas)
+function gente(){ return window.EN_VIVO ? Datos.personas || [] : PERSONAS }
+function persona(id){ return gente().filter(function(p){ return p.id === id })[0] }
 function bodNom(id){ var b = B.bodega(id); return b ? b.nombre + (b.apodo ? ' · ' + b.apodo : '') : id }
 function deEst(id){
   return B.S.vehiculos.filter(function(v){ return v.bodega === T.bod && v.fase === id })
@@ -86,7 +88,7 @@ function pintar(){
     return '<div class="tab-top">' + (atras ? '<button class="tab-atras" data-atras="' + atras + '">' + ico('chevL') + 'Atrás</button>' : '') + '<span class="tb-esp"></span>' +
       (T.bod && !T.rev ? '<button class="tab-atras tb-act' + (T.actualizando ? ' gira' : '') + '" data-act title="Actualizar">' + ico('refresh') + '<span>Actualizar</span></button>' : '') +
       (T.persona ? '<span class="chip" style="height:40px;font-size:16px">' + esc(T.persona.nombre) + '</span><button class="tab-atras" data-salir>Salir</button>'
-        : '<button class="tab-atras" data-demo>' + ico('users') + 'Ver la app como</button>') + '</div>' +
+        : '<button class="tab-atras" data-demo>' + ico('users') + (window.EN_VIVO ? 'Cuenta' : 'Ver la app como') + '</button>') + '</div>' +
       // El título de la estación va en su propio renglón, abajo de la barra (pedido del usuario, 15-dic-2026: no se alcanzaba a ver)
       '<h1 class="tb-tit">' + esc(titulo) + '</h1>' };
   var h = '';
@@ -97,13 +99,13 @@ function pintar(){
   } else if(T.cambio === 'pin'){
     h = top('Cambiar bodega', 'cambio') + teclado('Escribe el PIN de alguien de ' + B.bodega(T.bod).nombre, '');
   } else if(!T.persona && !T.elegido){
-    var ps = PERSONAS.filter(function(p){ return p.bodega === T.bod });
+    var ps = gente().filter(function(p){ return p.bodega === T.bod });
     h = top('¿Quién eres?') + '<div class="tab-b"><div class="pin"><div class="quien">' + ps.map(function(p){
       return '<button data-p="' + p.id + '"><span class="av" style="background:#8E8E93">' + esc(p.nombre.split(' ').map(function(x){ return x[0] }).join('').slice(0, 2)) + '</span>' + esc(p.nombre) + '</button>' }).join('') + '</div>' +
       '<button class="tb-link" data-cambod>' + esc(bodNom(T.bod)) + ' · Cambiar bodega</button></div></div>';
   } else if(!T.persona){
     var pp = persona(T.elegido);
-    h = top(pp.nombre, 'quien') + teclado('Escribe tu PIN', 'PIN de prueba: ' + pp.pin);
+    h = top(pp.nombre, 'quien') + teclado('Escribe tu PIN', window.EN_VIVO ? '' : 'PIN de prueba: ' + pp.pin);
   } else if(!T.est){
     h = top('¿Qué vas a revisar?') + '<div class="tab-b"><div class="est">' + ESTACIONES.map(function(e){
       var n = deEst(e.id).length;
@@ -222,7 +224,7 @@ function clic(e){
     if(d.k === '⌫') T.pin = T.pin.slice(0, -1); else if(T.pin.length < 4) T.pin += d.k;
     if(T.cambio === 'pin'){
       if(T.pin.length === 4){
-        if(PERSONAS.some(function(x){ return x.bodega === T.bod && x.pin === T.pin })) T.cambio = 'escoger'; else T.pinMal = true;
+        if(gente().some(function(x){ return x.bodega === T.bod && x.pin === T.pin })) T.cambio = 'escoger'; else T.pinMal = true;
         T.pin = '';
       }
       pintar(); return;

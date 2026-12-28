@@ -61,7 +61,7 @@ function filaLista(v){
     '<div class="acc">' + (GRUPO[v.id] === 'espera' ? '<span class="chip morado">' + ico('lock') + 'Esperan piezas</span>' : X.botonAccion(v, true)) + '</div></div>';
 }
 // Venta sin código postal (puede quedar pendiente, pero se marca en la lista; pedido del usuario, 15-dic-2026)
-function sinCP(v){ var o = B.ordenDe(v); return o.tipo === 'venta' && !o.cp && !v.entregaDatos }
+function sinCP(v){ var o = B.ordenDe(v); return o.tipo === 'venta' && !o.cp && !v.entregaDatos && v.fase !== 'cancelado' && v.fase !== 'entregado' }
 function fechaCorta(iso){ var p = String(iso || '').split('-'); return p.length === 3 ? +p[2] + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][+p[1] - 1] + ' ' + p[0] : iso || '' }
 function fechaCompra(o){
   if(o.tipo !== 'venta' || !o.fecha) return '<span style="color:var(--muted)">—</span>';
@@ -277,12 +277,12 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
   var vs = vista !== 'lista' ? base : q ? hallados : base.filter(function(v){ return para === 'showroom' ? !esVenta(v) : para === 'herreria' ? false : esVenta(v) });
   // Todos · En producción · Por armar · Esperan piezas (abre en Todos para que nada se esconda)
   // En Herrería el buscador filtra los aditamentos (22-dic-2026)
-  var esH = para === 'herreria' && vista === 'lista', est = esH ? mem('prodEstH', 'h-todos') : mem('prodEstado', 'todos'), cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0, cp:0};
+  var esH = para === 'herreria' && vista === 'lista', est = esH ? mem('prodEstH', 'h-todos') : mem('prodEstado', 'todos'), cuentaEst = {todos:0, listo:0, prod:0, armar:0, espera:0, entregado:0, cp:0, cancelado:0};
   if(esH && !MENU_H.some(function(m){ return m[0] === est })) est = 'h-todos';
   if(!esH && est.indexOf('h-') === 0) est = 'todos';
   // CP pendiente (15-dic-2026): las ventas sin código postal, en cualquier paso menos entregadas
-  vs.forEach(function(v){ var g = grupoDe(v); cuentaEst[g]++; if(g !== 'entregado') cuentaEst.todos++; if(g !== 'entregado' && sinCP(v)) cuentaEst.cp++ });
-  if(vista === 'lista' && !q) vs = vs.filter(function(v){ var g = grupoDe(v); return est === 'todos' ? g !== 'entregado' : est === 'cp' ? g !== 'entregado' && sinCP(v) : g === est });
+  vs.forEach(function(v){ var g = grupoDe(v); cuentaEst[g]++; if(g !== 'entregado' && g !== 'cancelado') cuentaEst.todos++; if(g !== 'entregado' && sinCP(v)) cuentaEst.cp++ });
+  if(vista === 'lista' && !q) vs = vs.filter(function(v){ var g = grupoDe(v); return est === 'todos' ? g !== 'entregado' && g !== 'cancelado' : est === 'cp' ? g !== 'entregado' && sinCP(v) : g === est });
   // Herrería: los conjuntos de la pestaña Ventas (lo que lleva remisión) o Showroom (showroom y existencia)
   var tsTodos = deTaller(), nVenH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && esVentaH(t) }).length, nSrH = tsTodos.filter(function(t){ return t.etapa !== 'montado' && !esVentaH(t) }).length;
   var ts = esH && q ? tsTodos.filter(function(t){ return esRemH(t, q) }) : tsTodos, nH = nVenH + nSrH;
@@ -323,8 +323,8 @@ Vistas.produccion = {titulo:'Producción', dibujar:function(c){
    Al que le toca kit queda "Por armar"; al que no (o está marcado esperando piezas), "Esperan piezas". */
 var GRUPO = {};
 // Orden del menú pedido por el usuario (14-dic-2026); Todos no lleva los entregados
-var EST = [['todos','Todos','list'],['listo','Listos para enviar','flag'],['prod','En producción','wrench'],['armar','Por armar','package'],['espera','Esperando piezas','lock'],['entregado','Entregados','check'],['cp','CP pendiente','pin']];
-function grupoDe(v){ return !B.enFlujo(v) ? 'entregado' : v.fase === 'listo' ? 'listo' : GRUPO[v.id] || 'prod' }
+var EST = [['todos','Todos','list'],['listo','Listos para enviar','flag'],['prod','En producción','wrench'],['armar','Por armar','package'],['espera','Esperando piezas','lock'],['entregado','Entregados','check'],['cp','CP pendiente','pin'],['cancelado','Cancelados','x']];
+function grupoDe(v){ return v.fase === 'cancelado' ? 'cancelado' : !B.enFlujo(v) ? 'entregado' : v.fase === 'listo' ? 'listo' : GRUPO[v.id] || 'prod' }
 // Menú de la izquierda de la Lista, como el de la app de Logística (pedido del usuario, 14-dic-2026)
 function menuEst(est, n){ return menuLado(EST, est, n, 'est') }
 function botonesLado(ops, actual, n, attr){
@@ -704,6 +704,8 @@ function pedidoVehiculo(tipo, opts){
       if(falta.length){ P.err = true; dib(); avisoEncima('Falta: ' + listaY(falta) + '.'); return }
       if(tipo === 'venta' && P.cp && !/^\d{5}$/.test(P.cp)){ P.err = true; dib(); avisoEncima('El código postal lleva 5 números.'); return }
       if(!P.lineas.length && !P.tomados.length){ dib(); avisoEncima('Agrega al menos un vehículo.'); return }
+      // La misma remisión del mismo vendedor no se captura dos veces (28-dic-2026)
+      if(window.EN_VIVO && tipo === 'venta' && S().ordenes.some(function(o){ return o.tipo === 'venta' && o.vendedor === P.vendedor && (o.sucursal || 'IND') === P.sucursal && String(o.num || '').split(' - ')[0].trim().toUpperCase() === String(P.remision).trim().toUpperCase() })){ avisoEncima('Ya hay un pedido con la remisión ' + P.remision + ' de ' + P.vendedor + '.'); return }
       var datos = {tipo:'vehiculo', para:tipo, bodega:BOD_SB[P.bodega] || 'bodega1', sucursal:tipo === 'venta' ? P.sucursal : null, tomados:P.tomados.slice(),
         remision:tipo === 'venta' ? P.remision : null, vendedor:tipo === 'venta' ? P.vendedor : null, destino:tipo === 'venta' ? P.destino : null, cp:tipo === 'venta' ? P.cp || null : null,
         lineas:P.lineas.map(function(l){
@@ -1623,6 +1625,22 @@ function escogerLista(tit, ops, actual, alPicar){
   v.onclick = cerrar;
   w.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; cerrar(); if(b.dataset.vx == null) alPicar(b.dataset.val) };
 }
+// Series de los kits de esa versión (en vivo, 28-dic-2026). Regresa null si se quiere escribir otra
+Vistas.escogerSerie = function(v, actual, fn){
+  var ks = B.seriesPara(v), v0 = document.createElement('div'), w = document.createElement('div'); v0.className = 'np-velo'; w.className = 'np-ven';
+  var ops = function(q){
+    var l = ks.filter(function(k){ return !q || k.serie.indexOf(q) >= 0 });
+    return l.map(function(k){ return '<button class="np-op' + (k.serie === actual ? ' on' : '') + '" data-s="' + esc(k.serie) + '"><span>' + esc(k.serie) + (k.color ? '<small>' + esc(B.color(k.color).nombre) + '</small>' : '') + '</span>' + (k.serie === actual ? ico('check') : '') + '</button>' }).join('') +
+      '<button class="np-op np-otra" data-otra><span>+ Escribir otra serie</span></button>';
+  };
+  w.innerHTML = '<div class="np-vh"><b>Número de serie · ' + esc(B.nombreVeh(v)) + '</b><button class="icb" data-vx>' + ico('x') + '</button></div><div class="np-vb">' + (ks.length > 8 ? '<input class="np-bus" placeholder="Buscar serie">' : '') + '<div class="np-ops">' + ops('') + '</div></div>';
+  document.body.appendChild(v0); document.body.appendChild(w);
+  var cerrar = function(){ v0.remove(); w.remove(); document.removeEventListener('keydown', t, true) };
+  var t = function(e){ if(e.key === 'Escape'){ e.stopImmediatePropagation(); cerrar() } };
+  document.addEventListener('keydown', t, true); v0.onclick = cerrar;
+  var i = $('.np-bus', w); if(i) i.oninput = function(){ $('.np-ops', w).innerHTML = ops(i.value.trim().toUpperCase()) };
+  w.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; cerrar(); if(b.dataset.s) fn(b.dataset.s); else if(b.dataset.otra != null) fn(null) };
+};
 /* Aditamento: Caja y Frente con su lista cada uno, nada de botones regados (pedido del usuario, 16-dic-2026).
    En Caja también va el "Toldo" (solo ese: el toldo corto y la cachucha no). */
 function hacerAditamento(para, op){
@@ -1792,7 +1810,7 @@ function fichaCont(ct){
     return '<div class="fila-h"><span class="np-cant">' + l.n + '</span>' + X.silVer(l.ver, l.cols.length === 1 ? l.cols[0] : null) + '<div style="flex:1"><b>' + esc(verTxt(l.ver)) + '</b><small>' + puntos(l.cols) + esc(coloresTxt(l.cols)) + '</small>' +
       (cont.length ? '<small style="display:block">Se contaron: ' + cont.filter(function(x){ return x.n }).map(function(x){ return B.color(x.col).nombre + ' ' + x.n }).join(', ') + '</small>' : '') + '</div>' +
       (cont.length && n !== l.n ? '<span class="chip naranja">' + (n < l.n ? 'Faltan ' + (l.n - n) : 'Sobran ' + (n - l.n)) + '</span>' : '') + '</div>';
-  }).join('') : '<div style="padding:14px;color:var(--muted)">Este contenedor no tiene el detalle en la página de pruebas.</div>') + '</div>';
+  }).join('') : '<div style="padding:14px;color:var(--muted)">Este contenedor no tiene detalle.</div>') + '</div>';
   if(ct.estado !== 'por revisar') h += '<div class="lbl">Piezas dañadas</div><div class="grupo">' + (dan.length ? dan.map(function(d){
     return '<div class="fila-h"><div style="flex:1"><b>' + d.n + ' × ' + esc(d.pieza) + '</b></div>' + (d.reparable == null ? '' : '<span class="chip ' + (d.reparable ? 'azul' : 'rojo') + '">' + (d.reparable ? 'Reparable' : 'Irreparable') + '</span>') + '</div>';
   }).join('') : '<div style="padding:14px;color:var(--muted)">No hubo daños</div>') + '</div>';
